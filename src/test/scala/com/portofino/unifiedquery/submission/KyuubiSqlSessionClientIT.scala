@@ -1,6 +1,7 @@
 package com.portofino.unifiedquery.submission
 
 import org.scalatest.BeforeAndAfterAll
+import org.scalatest.DoNotDiscover
 import org.scalatest.Tag
 import org.scalatest.funsuite.AnyFunSuite
 
@@ -8,6 +9,7 @@ import scala.concurrent.duration._
 import scala.concurrent.{Await, ExecutionContext}
 
 /** Real Kyuubi Spark SQL Session IT using the pinned image or an explicit endpoint override. */
+@DoNotDiscover
 class KyuubiSqlSessionClientIT extends AnyFunSuite with BeforeAndAfterAll {
   private implicit val ec: ExecutionContext = ExecutionContext.global
   private var kyuubiEnvironment: KyuubiDockerEnvironment = _

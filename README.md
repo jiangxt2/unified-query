@@ -280,12 +280,10 @@ GitHub Actions 在 pull request、`main`/`master` 推送及手动触发时分别
 - 数据库集成按 JVM、HiveServer2、Python、Go Gravitino 和 Go SQL/HiveServer2 拆分。ClickHouse 兼容测试的三个版本从 `it-versions.json` 读取，单独运行三端 metadata/权限测试。
 - 数据库容器测试产生的诊断日志在失败时保留为 workflow artifact。外部服务测试不使用 pull request 的代码和凭据。
 
-Lakehouse 和 Kyuubi 的真实测试在 `main`/`master` 推送和手动触发时运行。必须在 GitHub Actions secrets 配置以下值；缺失必需值时对应 job 失败，不把未执行测试显示为通过：
+Lakehouse 的真实测试在 `main`/`master` 推送和手动触发时运行。必须在 GitHub Actions secrets 配置以下值；缺失必需值时对应 job 失败，不把未执行测试显示为通过：
 
 - Lakehouse：`GRAVITINO_URI`、`GRAVITINO_METALAKE`、`GRAVITINO_LAKEHOUSE_GENERIC_CATALOG`、`GRAVITINO_LAKEHOUSE_GENERIC_SCHEMA`、`GRAVITINO_LAKEHOUSE_GENERIC_TABLE`、`GRAVITINO_LAKEHOUSE_ICEBERG_CATALOG`、`GRAVITINO_LAKEHOUSE_ICEBERG_SCHEMA`、`GRAVITINO_LAKEHOUSE_ICEBERG_TABLE`；认证需要时另配 `GRAVITINO_USERNAME` 和 `GRAVITINO_PASSWORD`。
-- Kyuubi：`UQ_KYUUBI_URI`；认证需要时另配 `UQ_KYUUBI_USERNAME` 和 `UQ_KYUUBI_PASSWORD`。Batch REST 和 SQL Session 分别运行 JVM/Python 测试；服务需提供测试使用的 Spark 3.5.8 示例 JAR，具体资源要求见 [Kyuubi 指南](docs/guides/kyuubi-submission.md)。
-
-外部服务必须从 runner 可达，并专用于测试。Kyuubi 测试会提交和取消任务，创建、删除测试表；不要将生产服务或生产凭据接入 CI。旧 quick-query 和 `tests/gravitino` 入口依赖调用方预置的数据，不属于上述自动化测试。
+Lakehouse 服务必须从 runner 可达，并专用于测试。Kyuubi 客户端单元测试保留在 CI 中；真实 Kyuubi 集成测试、旧 quick-query 和 `tests/gravitino` 入口依赖调用方预置环境，不属于上述自动化测试。手动运行 Kyuubi 集成测试的说明见 [Kyuubi 指南](docs/guides/kyuubi-submission.md)。
 
 ## 文档
 

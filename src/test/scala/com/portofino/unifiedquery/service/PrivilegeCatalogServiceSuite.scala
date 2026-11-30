@@ -23,7 +23,7 @@ class PrivilegeCatalogServiceSuite extends AnyFunSuite with BeforeAndAfterAll {
     println("========== Starting PrivilegeCatalogService Test Suite ==========")
     val privilegeUrl = sys.env.get("CATALOG_PRIVILEGE_URL")
       .filter(_.nonEmpty)
-      .getOrElse("http://localhost:10086/api/v1/catalog/privileges")
+      .getOrElse("http://localhost:18080/api/v1/catalog/privileges")
     val privilegeToken = sys.env.getOrElse("CATALOG_PRIVILEGE_ACCESS_TOKEN", "")
     val privilegeClient = new CatalogPrivilegeClient(privilegeUrl, privilegeToken)
     val chConfig = ClickHouseConfig("/application.yml")

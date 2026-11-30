@@ -41,10 +41,10 @@ def test_catalog_privilege_initialization_log_redacts_uri_secrets(caplog):
         logging.INFO,
         logger="unified_query_api.connectors.catalog_privilege_client",
     ):
-        CatalogPrivilegeClient("http://admin:s3cr3t@privileges:10086/api?token=query-secret#fragment-secret")
+        CatalogPrivilegeClient("http://admin:s3cr3t@privileges:18080/api?token=query-secret#fragment-secret")
 
     message = caplog.records[-1].getMessage()
-    assert message == "CatalogPrivilegeClient initialized: http://privileges:10086/api"
+    assert message == "CatalogPrivilegeClient initialized: http://privileges:18080/api"
     for secret in ("admin", "s3cr3t", "query-secret", "fragment-secret"):
         assert secret not in message
 

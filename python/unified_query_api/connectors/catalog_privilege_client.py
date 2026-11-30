@@ -40,7 +40,7 @@ class CatalogPrivilegeClient:
         client = CatalogPrivilegeClient(config)
 
         # 方式2：直接传参
-        client = CatalogPrivilegeClient("http://localhost:10086/api/v1/catalog/privileges")
+        client = CatalogPrivilegeClient("http://localhost:18080/api/v1/catalog/privileges")
 
         # 方式3：使用默认配置
         client = CatalogPrivilegeClient()

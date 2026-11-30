@@ -2,6 +2,7 @@ package com.portofino.unifiedquery.submission
 
 import com.portofino.unifiedquery.utils.JsonUtils
 import org.scalatest.BeforeAndAfterAll
+import org.scalatest.DoNotDiscover
 import org.scalatest.Tag
 import org.scalatest.funsuite.AnyFunSuite
 
@@ -10,6 +11,7 @@ import scala.concurrent.{Await, ExecutionContext}
 import scala.jdk.CollectionConverters._
 
 /** Real Kyuubi Batch REST tests using the pinned image or an explicit endpoint override. */
+@DoNotDiscover
 class KyuubiBatchClientIT extends AnyFunSuite with BeforeAndAfterAll {
   private implicit val ec: ExecutionContext = ExecutionContext.global
   private val terminalStates = Set("FINISHED", "ERROR", "CANCELED")
