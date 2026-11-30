@@ -1,0 +1,52 @@
+# IDE
+.idea/
+python/tests/integration/.env.test
+*.iml
+*.ipr
+*.iws
+.vscode/
+*.swp
+*.swo
+
+# Claude local state
+.claude/
+docs/.claude/
+
+# Build output
+/target/
+*/target/
+*.class
+*.jar
+*.war
+*.ear
+
+# Logs
+/logs/
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.env
+.venv/
+/python/offline-packages/
+*.whl
+*.tar.gz
+/python/logs/
+/python/.pytest_cache/
+
+# Local runtime / test data
+clickhouse-*/
+doris-*/
+
+# Docs that should not be pushed (keep *.md)
+docs/*.html
+docs/*.pdf
+
+# Maven
+dependency-reduced-pom.xml

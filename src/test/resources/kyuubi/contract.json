@@ -1,0 +1,27 @@
+{
+  "request": {
+    "batchType": "SPARK",
+    "resource": "hdfs:///jobs/example.jar",
+    "className": "example.Main",
+    "name": "example-batch",
+    "conf": {
+      "spark.master": "yarn"
+    },
+    "args": ["--dry-run"]
+  },
+  "batch": {
+    "id": "batch-1",
+    "batchType": "SPARK",
+    "name": "example-batch",
+    "appId": "application_1",
+    "state": "PENDING"
+  },
+  "log": {
+    "logRowSet": ["line-1", "line-2"],
+    "rowCount": 2
+  },
+  "cancel": {
+    "success": true,
+    "msg": "canceled"
+  }
+}

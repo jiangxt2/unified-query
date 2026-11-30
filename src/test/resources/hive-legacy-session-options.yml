@@ -1,0 +1,10 @@
+hive:
+  host: legacy-hive
+  port: 10000
+  username: legacy-user
+  password: ""
+  database: default
+  sessionVariables:
+    auth: noSasl
+    transportMode: http
+    httpPath: legacy/cliservice

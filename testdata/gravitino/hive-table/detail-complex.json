@@ -1,0 +1,131 @@
+{
+  "code": 0,
+  "table": {
+    "name": "events",
+    "comment": "complex Hive table",
+    "columns": [
+      {
+        "name": "id",
+        "type": "integer",
+        "nullable": false,
+        "comment": "identifier"
+      },
+      {
+        "name": "tags",
+        "type": {
+          "type": "list",
+          "containsNull": true,
+          "elementType": "string"
+        },
+        "nullable": true
+      },
+      {
+        "name": "required_tags",
+        "type": {
+          "type": "list",
+          "containsNull": false,
+          "elementType": "integer"
+        },
+        "nullable": true
+      },
+      {
+        "name": "attributes",
+        "type": {
+          "type": "map",
+          "valueContainsNull": true,
+          "keyType": "string",
+          "valueType": "integer"
+        },
+        "nullable": true
+      },
+      {
+        "name": "required_values",
+        "type": {
+          "type": "map",
+          "valueContainsNull": false,
+          "keyType": "string",
+          "valueType": {
+            "type": "list",
+            "containsNull": false,
+            "elementType": "string"
+          }
+        },
+        "nullable": true
+      },
+      {
+        "name": "payload",
+        "type": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "label",
+              "type": "string",
+              "nullable": true
+            },
+            {
+              "name": "score",
+              "type": "integer",
+              "nullable": false
+            },
+            {
+              "name": "nested",
+              "type": {
+                "type": "list",
+                "containsNull": true,
+                "elementType": "string"
+              },
+              "nullable": true
+            }
+          ]
+        },
+        "nullable": true
+      },
+      {
+        "name": "choice",
+        "type": {
+          "type": "union",
+          "types": [
+            "integer",
+            "string",
+            {
+              "type": "list",
+              "containsNull": true,
+              "elementType": "boolean"
+            }
+          ]
+        },
+        "nullable": true
+      },
+      {
+        "name": "raw_value",
+        "type": {
+          "type": "unparsed",
+          "unparsedType": "custom_type"
+        },
+        "nullable": true
+      },
+      {
+        "name": "external_value",
+        "type": {
+          "type": "external",
+          "catalogString": "array<decimal(40,2)>"
+        },
+        "nullable": true
+      },
+      {
+        "name": "region",
+        "type": "string",
+        "nullable": true,
+        "comment": "partition region"
+      }
+    ],
+    "partitioning": [
+      {
+        "strategy": "identity",
+        "fieldName": [
+          "region"
+        ]
+      }
+    ]
+  }
+}

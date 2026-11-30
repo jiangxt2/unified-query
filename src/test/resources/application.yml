@@ -1,0 +1,90 @@
+# IT 测试配置 — 端口由 UQContainers (Testcontainers) 动态分配
+# 此文件不再作为实际配置来源，仅保留结构参考。
+# 实际连接参数通过 UQContainers.getInstance() 在运行时注入 BaseIT / GravitinoClientSuite。
+
+clickhouse:
+  host: placeholder   # 运行时由 UQContainers 注入
+  port: 0             # 运行时由 UQContainers 注入
+  username: default
+  password: clickhouse
+  protocol: clickhouse
+  database: default
+
+doris:
+  host: placeholder   # 运行时由 UQContainers 注入
+  port: 0             # 运行时由 UQContainers 注入
+  username: root
+  password: ""
+  database: test
+
+mysql:
+  host: mysql-placeholder
+  port: 3306
+  username: test_user
+  password: test_password
+  database: test_db
+  sslMode: disabled
+  connectTimeoutMs: 12000
+  socketTimeoutMs: 3000
+  readOnly: true
+  connectionInitSql: SET time_zone = '+00:00'
+  extraProperties:
+    useUnicode: true
+  dataSourceProperties:
+    trustCertificateKeyStorePassword: local-test-secret
+
+postgresql:
+  host: postgres-placeholder
+  port: 5432
+  username: test_user
+  password: test_password
+  database: test_db
+  schema: analytics
+  sslMode: prefer
+  connectTimeoutSeconds: 12
+  socketTimeoutSeconds: 3
+  queryTimeoutSeconds: 30
+  applicationName: unified-query-test
+  readOnly: true
+  connectionInitSql: SET TIME ZONE 'UTC'
+  extraProperties:
+    tcpKeepAlive: true
+  dataSourceProperties:
+    sslpassword: local-test-secret
+
+hive:
+  host: hive-placeholder
+  port: 10000
+  username: hive
+  password: ""
+  database: default
+  fetchSize: 256
+  driverClass: org.apache.hive.jdbc.HiveDriver
+  queryTimeoutSeconds: 30
+  sessionVariables:
+    hive.server2.logging.operation.enabled: false
+
+gravitino:
+  host: placeholder   # 运行时由 UQContainers 注入
+  port: 0             # 运行时由 UQContainers 注入
+  metalake: it_test_metalake
+  username: ""
+  password: ""
+
+metadata:
+  mode: GRAVITINO_THEN_DIRECT
+  direct:
+    engine: mysql
+    host: mysql-placeholder
+    port: 3306
+    username: metadata-user
+    password: metadata-password
+    database: analytics
+    catalog: sales
+  gravitino:
+    connection:
+      host: gravitino-placeholder
+      port: 8090
+      username: gravitino-user
+      password: gravitino-password
+    metalake: sales_metalake

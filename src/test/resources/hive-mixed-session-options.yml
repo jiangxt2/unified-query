@@ -1,0 +1,13 @@
+hive:
+  host: mixed-hive
+  port: 10000
+  username: mixed-user
+  password: ""
+  database: default
+  sessionVariables:
+    auth: noSasl
+    transportMode: http
+    httpPath: legacy/cliservice
+  sslEnabled: true
+  sslTrustStore: /secure/mixed-truststore.jks
+  sslTrustStorePassword: mixed-trust-secret

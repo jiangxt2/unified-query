@@ -1,0 +1,86 @@
+name: ClickHouse metadata compatibility
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: clickhouse-compatibility-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  versions:
+    name: Read ClickHouse versions
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - id: matrix
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          from pathlib import Path
+
+          versions = json.loads(Path('it-versions.json').read_text())
+          components = ('clickhouse_legacy', 'clickhouse_24_8', 'clickhouse_26_8')
+          matrix = {'include': [{'component': name, 'image': versions[name]['image'],
+                                 'version': versions[name]['version']} for name in components]}
+          print('matrix=' + json.dumps(matrix, separators=(',', ':')))
+          PY
+
+  metadata:
+    name: ClickHouse ${{ matrix.version }} / JVM, Python, Go
+    needs: versions
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.versions.outputs.matrix) }}
+    services:
+      clickhouse:
+        image: ${{ matrix.image }}
+        env:
+          CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: '1'
+        ports:
+          - 9000/tcp
+        options: >-
+          --health-cmd "clickhouse-client --query 'SELECT 1'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '11'
+          cache: maven
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.21'
+          cache-dependency-path: go/sqlmetadata/integration/go.sum
+      - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10
+        with:
+          python-version: '3.12'
+      - run: uv sync --locked --extra dev --extra postgres --extra hive --extra integration
+        working-directory: python
+      - name: Run three-language metadata compatibility
+        env:
+          UQ_CI_PYTHON: ${{ github.workspace }}/python/.venv/bin/python
+          UQ_CLICKHOUSE_COMPAT_HOST: 127.0.0.1
+          UQ_CLICKHOUSE_COMPAT_PORT: ${{ job.services.clickhouse.ports['9000'] }}
+          UQ_CLICKHOUSE_COMPAT_COMPONENT: ${{ matrix.component }}
+          UQ_CLICKHOUSE_COMPAT_ISOLATED: '1'
+          UQ_CLICKHOUSE_COMPAT_STATE_FILE: ${{ runner.temp }}/clickhouse-fixture.json
+        run: bash scripts/ci_clickhouse_metadata.sh

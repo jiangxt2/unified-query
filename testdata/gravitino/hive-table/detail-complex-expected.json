@@ -1,0 +1,24 @@
+{
+  "table": "events",
+  "columns": [
+    {"name": "id", "dataType": "integer", "nullable": false},
+    {"name": "tags", "dataType": "list<string>", "nullable": true},
+    {"name": "required_tags", "dataType": "list<integer, NOT NULL>", "nullable": true},
+    {"name": "attributes", "dataType": "map<string,integer>", "nullable": true},
+    {
+      "name": "required_values",
+      "dataType": "map<string,list<string, NOT NULL>, NOT NULL>",
+      "nullable": true
+    },
+    {
+      "name": "payload",
+      "dataType": "struct<label:string NULL,score:integer NOT NULL,nested:list<string> NULL>",
+      "nullable": true
+    },
+    {"name": "choice", "dataType": "union<integer,string,list<boolean>>", "nullable": true},
+    {"name": "raw_value", "dataType": "unparsed(custom_type)", "nullable": true},
+    {"name": "external_value", "dataType": "array<decimal(40,2)>", "nullable": true},
+    {"name": "region", "dataType": "string", "nullable": true}
+  ],
+  "partitionKeys": ["region"]
+}

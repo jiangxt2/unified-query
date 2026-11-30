@@ -1,0 +1,13 @@
+<clickhouse>
+  <mysql_port>9004</mysql_port>
+  <remote_servers>
+    <uq_test_cluster>
+      <shard>
+        <replica>
+          <host>localhost</host>
+          <port>9000</port>
+        </replica>
+      </shard>
+    </uq_test_cluster>
+  </remote_servers>
+</clickhouse>

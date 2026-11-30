@@ -1,0 +1,172 @@
+name: Database integration
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: database-integration-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UQ_IT_LOG_DIR: /tmp/unified-query-ci-logs
+
+jobs:
+  jvm:
+    name: JVM / databases and metadata
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '11'
+          cache: maven
+      - run: mvn --batch-mode --no-transfer-progress test -Pintegration
+      - name: Upload integration logs
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: jvm-database-logs
+          path: |
+            /tmp/unified-query-ci-logs
+            target/surefire-reports
+          if-no-files-found: ignore
+
+  jvm-hive:
+    name: JVM / HiveServer2, LDAP and TLS
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '11'
+          cache: maven
+      - run: mvn --batch-mode --no-transfer-progress test -Phive,hive-integration
+      - name: Upload Hive logs
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: jvm-hive-logs
+          path: |
+            /tmp/unified-query-ci-logs
+            target/surefire-reports
+          if-no-files-found: ignore
+
+  python:
+    name: Python / database workflows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      UQ_NATIVE_IT_REQUIRED: '1'
+      UQ_RELATIONAL_IT_REQUIRED: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '11'
+          cache: maven
+      - name: Resolve Hive MySQL JDBC driver
+        shell: bash
+        run: |
+          version="$(python3 -c 'import xml.etree.ElementTree as ET; print((ET.parse("pom.xml").findtext("{http://maven.apache.org/POM/4.0.0}properties/{http://maven.apache.org/POM/4.0.0}mysql.version") or "").strip())')"
+          test -n "$version"
+          mvn --batch-mode --no-transfer-progress org.apache.maven.plugins:maven-dependency-plugin:3.6.1:get -Dartifact="com.mysql:mysql-connector-j:$version" -Dtransitive=false
+          test -s "$HOME/.m2/repository/com/mysql/mysql-connector-j/$version/mysql-connector-j-$version.jar"
+      - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10
+        with:
+          python-version: '3.12'
+      - run: uv sync --locked --extra dev --extra postgres --extra hive --extra integration
+        working-directory: python
+      - name: Run self-contained integration tests
+        working-directory: python
+        run: >-
+          uv run --locked --no-sync pytest -v -m integration
+          tests/integration tests/clickhouse
+          --ignore=tests/integration/test_clickhouse_legacy_compatibility.py
+      - name: Upload integration logs
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: python-database-logs
+          path: /tmp/unified-query-ci-logs
+          if-no-files-found: ignore
+
+  go-gravitino:
+    name: Go / Gravitino and MySQL
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.21'
+          cache-dependency-path: go/go.sum
+      - name: Run self-contained Gravitino integration tests
+        working-directory: go
+        shell: bash
+        run: |
+          set -o pipefail
+          go test -mod=readonly -tags=integration -json -count=1 -run '^TestIT_(List|Fetch|Get|Metadata|Nonexistent|Load)' . | tee "$RUNNER_TEMP/go-gravitino.json"
+          python3 -c 'import json,sys; events=[json.loads(line) for line in open(sys.argv[1])]; tests={e["Test"] for e in events if e.get("Action")=="run" and e.get("Test")}; skipped=[e["Test"] for e in events if e.get("Action")=="skip" and e.get("Test")]; print("Integration tests:", len(tests), "skipped:", skipped); sys.exit(not tests or bool(skipped))' "$RUNNER_TEMP/go-gravitino.json"
+      - name: Upload integration logs
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: go-gravitino-logs
+          path: |
+            /tmp/unified-query-ci-logs
+            ${{ runner.temp }}/go-gravitino.json
+          if-no-files-found: ignore
+
+  go-databases:
+    name: Go / SQL and HiveServer2 metadata
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '11'
+          cache: maven
+      - name: Resolve Hive MySQL JDBC driver
+        shell: bash
+        run: |
+          version="$(python3 -c 'import xml.etree.ElementTree as ET; print((ET.parse("pom.xml").findtext("{http://maven.apache.org/POM/4.0.0}properties/{http://maven.apache.org/POM/4.0.0}mysql.version") or "").strip())')"
+          test -n "$version"
+          mvn --batch-mode --no-transfer-progress org.apache.maven.plugins:maven-dependency-plugin:3.6.1:get -Dartifact="com.mysql:mysql-connector-j:$version" -Dtransitive=false
+          test -s "$HOME/.m2/repository/com/mysql/mysql-connector-j/$version/mysql-connector-j-$version.jar"
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.21'
+          cache-dependency-path: go/sqlmetadata/integration/go.sum
+      - name: Run database and Hive integration tests
+        working-directory: go/sqlmetadata/integration
+        run: go test -mod=readonly -tags=integration -timeout=40m -count=1 -v -run '^TestReal(SQLMetadataProviders|HiveServer2MetadataProviderAndGravitinoParity)$' .
+      - name: Upload integration logs
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: go-database-logs
+          path: /tmp/unified-query-ci-logs
+          if-no-files-found: ignore

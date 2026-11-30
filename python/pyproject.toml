@@ -1,0 +1,60 @@
+[project]
+name = "unified-query-api"
+version = "2.1.0"
+description = "Python SDK for querying Doris, ClickHouse, MySQL, PostgreSQL and Hive"
+license = {text = "Apache-2.0"}
+#readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "mysql-connector-python>=9.1.0",
+    "clickhouse-connect>=1.4.1",
+    "pydantic>=2.10.0",
+    "pydantic-settings>=2.14.2",
+    "python-dotenv>=1.2.2",
+    "pyroaring>=0.4.0",
+    "idna>=3.18",
+    "clickhouse-driver>=0.2.11",
+]
+
+[project.optional-dependencies]
+postgres = [
+    "psycopg[binary,pool]>=3.2.0,<4.0.0",
+]
+hive = [
+    "impyla>=0.24.0,<0.25.0",
+]
+integration = [
+    "pytest>=8.3.0",
+    "docker>=7.1.0",
+    "testcontainers>=4.12.0",
+]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.24.0",
+    "httpx>=0.28.0",
+    "ruff>=0.8.0",
+    "docker>=7.1.0",
+    "testcontainers>=4.12.0",
+]
+
+[project.urls]
+Repository = "https://github.com/jiangxt2/unified-query"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+addopts = "-s"
+markers = [
+    "integration: self-contained integration tests backed by repository-managed infrastructure",
+    "external_integration: integration tests requiring caller-provisioned external services",
+]

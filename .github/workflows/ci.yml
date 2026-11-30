@@ -1,0 +1,98 @@
+name: Language CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: language-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  jvm:
+    name: JVM / JDK ${{ matrix.java }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        java: ['11', '17']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+          cache: maven
+      - name: Unit tests on the Java 11 baseline
+        if: matrix.java == '11'
+        run: mvn --batch-mode --no-transfer-progress test
+      - name: Compile on Java 17
+        if: matrix.java == '17'
+        run: mvn --batch-mode --no-transfer-progress test-compile
+
+  python:
+    name: Python / ${{ matrix.python }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.12', '3.13']
+    defaults:
+      run:
+        working-directory: python
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10
+        with:
+          python-version: ${{ matrix.python }}
+      - run: uv sync --locked --extra dev --extra postgres --extra hive
+      - name: Lint
+        if: matrix.python == '3.12'
+        run: uv run --locked --no-sync ruff check .
+      - run: >-
+          uv run --locked --no-sync pytest -q tests/unit
+          tests/clickhouse/test_config.py tests/integration/test_it_versions.py
+      - name: Build wheel and source distribution
+        if: matrix.python == '3.12'
+        run: uv build
+
+  go:
+    name: Go / ${{ matrix.go }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        go: ['1.21', '1.27']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: ${{ matrix.go }}
+          cache-dependency-path: |
+            go/go.sum
+            go/sqlmetadata/integration/go.sum
+      - name: Unit tests on the Go 1.21 baseline
+        if: matrix.go == '1.21'
+        working-directory: go
+        run: go test -mod=readonly ./...
+      - name: Compile on Go 1.27
+        if: matrix.go == '1.27'
+        working-directory: go
+        run: go test -mod=readonly -run '^$' ./...
+      - name: Compile nested integration module
+        working-directory: go/sqlmetadata/integration
+        run: go test -mod=readonly -tags=integration -run '^$' ./...

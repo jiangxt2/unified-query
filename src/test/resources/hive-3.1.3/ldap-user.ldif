@@ -1,0 +1,17 @@
+dn: ou=people,dc=example,dc=org
+objectClass: organizationalUnit
+ou: people
+
+dn: uid=hiveuser,ou=people,dc=example,dc=org
+objectClass: inetOrgPerson
+cn: Hive Test User
+sn: User
+uid: hiveuser
+userPassword: hive-password
+
+dn: uid=hiveadmin,ou=people,dc=example,dc=org
+objectClass: inetOrgPerson
+cn: Hive Test Administrator
+sn: Administrator
+uid: hiveadmin
+userPassword: hive-admin-password

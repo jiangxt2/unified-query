@@ -1,0 +1,16 @@
+{
+  "code": 0,
+  "table": {
+    "name": "events",
+    "columns": [
+      {
+        "name": "payload",
+        "type": {
+          "type": "future_type",
+          "secret": "must-not-appear"
+        },
+        "nullable": true
+      }
+    ]
+  }
+}

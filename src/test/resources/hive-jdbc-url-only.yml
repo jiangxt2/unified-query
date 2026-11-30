@@ -1,0 +1,2 @@
+hive:
+  jdbcUrl: jdbc:hive2://hive.example:10000/default

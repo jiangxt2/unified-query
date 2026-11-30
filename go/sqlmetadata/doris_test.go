@@ -1,0 +1,242 @@
+package sqlmetadata
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"reflect"
+	"strings"
+	"testing"
+
+	uq "github.com/jiangxt2/unified-query/go/v2"
+)
+
+func TestDorisIdentifierQuotingAndTypeNormalization(t *testing.T) {
+	quoted, err := quoteDorisSegment("销售.明细 `2026`", "database")
+	if err != nil || quoted != "`销售.明细 ``2026```" {
+		t.Fatalf("unexpected quoted Doris identifier %q, error=%v", quoted, err)
+	}
+	qualified, err := dorisQualifiedName("space db", "table.name")
+	if err != nil || qualified != "`internal`.`space db`.`table.name`" {
+		t.Fatalf("unexpected qualified Doris name %q, error=%v", qualified, err)
+	}
+	for _, value := range []string{"", "bad\x00name", "bad\nname", "bad\x7fname"} {
+		_, err := quoteDorisSegment(value, "database")
+		var metadataErr *uq.MetadataError
+		if !errors.As(err, &metadataErr) || metadataErr.Class != uq.MetadataInvalidRequest {
+			t.Fatalf("expected invalid Doris identifier %q, got %v", value, err)
+		}
+	}
+	tests := map[string]string{
+		"BOOLEAN":          "boolean",
+		"TINYINT(1)":       "boolean",
+		"TINYINT(4)":       "byte",
+		"SMALLINT(6)":      "short",
+		"INT(11)":          "integer",
+		"BIGINT(20)":       "long",
+		"DECIMALV3(18, 2)": "decimal(18,2)",
+		"DATETIME":         "timestamp(0)",
+		"DATETIMEV2(0)":    "timestamp(0)",
+		"DATETIME(6)":      "timestamp(6)",
+		"DATETIMEV2(6)":    "timestamp(6)",
+		"VARCHAR(32)":      "varchar(32)",
+		"TEXT":             "string",
+		"ARRAY<INT>":       "ARRAY<INT>",
+		"MAP<STRING,INT>":  "MAP<STRING,INT>",
+	}
+	for input, expected := range tests {
+		if actual := normalizeDorisType(input); actual != expected {
+			t.Fatalf("normalizeDorisType(%q)=%q, want %q", input, actual, expected)
+		}
+	}
+}
+
+func TestDorisDatabasePrivilegesUseOnlyDatabaseWideSelectAndLoad(t *testing.T) {
+	values, err := dorisDatabasePrivileges("catalog", []string{"sales.eu", "table_only"}, map[string]any{
+		"globalprivs":   nil,
+		"catalogprivs":  "internal: Usage_priv",
+		"databaseprivs": "internal.sales.eu: Load_priv; internal.sales.eu: Select_priv; external.other: Load_priv",
+		"tableprivs":    "internal.table_only.events: Select_priv",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sales := findDorisPrivilege(t, values, "sales.eu")
+	if sales.CanSelect == nil || !*sales.CanSelect || sales.CanInsert == nil || !*sales.CanInsert ||
+		sales.CanUpdate == nil || !*sales.CanUpdate || sales.CanDelete == nil || !*sales.CanDelete {
+		t.Fatalf("unexpected sales privileges: %#v", sales)
+	}
+	if sales.CanCreateTable != nil || sales.CanCreateDistributedTable != nil {
+		t.Fatalf("Doris creation privileges must remain unknown: %#v", sales)
+	}
+	tableOnly := findDorisPrivilege(t, values, "table_only")
+	if tableOnly.CanSelect == nil || *tableOnly.CanSelect || tableOnly.CanInsert == nil || *tableOnly.CanInsert {
+		t.Fatalf("table grants must not become database privileges: %#v", tableOnly)
+	}
+	encoded, err := json.Marshal(sales)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(encoded), `"canCreateTable":null`) ||
+		!strings.Contains(string(encoded), `"canCreateDistributedTable":null`) {
+		t.Fatalf("unknown Doris privileges were not preserved as null: %s", encoded)
+	}
+}
+
+func TestDorisLoadOnlyAdminAndMalformedGrantProtocol(t *testing.T) {
+	loadOnly, err := dorisDatabasePrivileges("catalog", []string{"load_db"}, map[string]any{
+		"globalprivs": "NULL", "catalogprivs": nil,
+		"databaseprivs": "internal.load_db: Load_priv",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	value := loadOnly[0]
+	if *value.CanSelect || !*value.CanInsert || *value.CanUpdate || !*value.CanDelete {
+		t.Fatalf("unexpected LOAD-only mapping: %#v", value)
+	}
+	admin, err := dorisDatabasePrivileges("catalog", []string{"app"}, map[string]any{
+		"globalprivs": "Admin_priv", "catalogprivs": "", "databaseprivs": nil,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !*admin[0].CanSelect || !*admin[0].CanInsert || !*admin[0].CanUpdate || !*admin[0].CanDelete {
+		t.Fatalf("global ADMIN was not expanded: %#v", admin[0])
+	}
+	invalid := []map[string]any{
+		{"globalprivs": nil, "catalogprivs": nil},
+		{"globalprivs": nil, "catalogprivs": "internal Select_priv", "databaseprivs": nil},
+		{"globalprivs": "Select_priv,", "catalogprivs": nil, "databaseprivs": nil},
+	}
+	for _, row := range invalid {
+		_, err := dorisDatabasePrivileges("catalog", []string{"app"}, row)
+		var metadataErr *uq.MetadataError
+		if !errors.As(err, &metadataErr) || metadataErr.Class != uq.MetadataMapping {
+			t.Fatalf("malformed grant protocol must fail closed, got %v", err)
+		}
+	}
+}
+
+func TestDorisCanonicalAndAliasUseInstanceScopeQueryContracts(t *testing.T) {
+	defaultLog := &queryLog{}
+	defaultProvider, err := New(openFakeDBWithLog(t, EngineDoris, defaultLog), Config{
+		Engine: EngineDoris, LogicalCatalog: "catalog", DefaultSchema: "app",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	schemas, err := defaultProvider.ListSchemas(context.Background(), "catalog")
+	if err != nil || !reflect.DeepEqual(schemaNames(schemas), []string{"app", "sales.eu"}) {
+		t.Fatalf("unexpected default Doris schemas: %#v, error=%v", schemas, err)
+	}
+	filtered, err := defaultProvider.ListSchemas(context.Background(), "catalog", false)
+	if err != nil || !reflect.DeepEqual(schemaNames(filtered), []string{"app", "sales.eu"}) {
+		t.Fatalf("unexpected filtered Doris schemas: %#v, error=%v", filtered, err)
+	}
+	loaded, err := defaultProvider.LoadTable(context.Background(), "catalog", "app", "users")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if loaded.Type != "TABLE" || loaded.Comment != "people" || loaded.StorageFormat != "V2" ||
+		loaded.Columns[0].DataType != "long" || loaded.Columns[0].PrimaryKey {
+		t.Fatalf("canonical Doris metadata is not instance-wide: %#v", loaded)
+	}
+	joined := strings.Join(defaultLog.values(), "\n")
+	if !strings.Contains(joined, "SHOW DATABASES FROM `internal`") {
+		t.Fatalf("canonical Doris did not use instance metadata path:\n%s", joined)
+	}
+
+	instanceLog := &queryLog{}
+	instanceProvider, err := New(openFakeDBWithLog(t, EngineDoris, instanceLog), Config{
+		Engine: EngineDorisInstance, LogicalCatalog: "catalog", DefaultSchema: "app",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if instanceProvider.Engine() != EngineDoris {
+		t.Fatalf("instance provider exposed engine %q", instanceProvider.Engine())
+	}
+	schemas, err = instanceProvider.ListSchemas(context.Background(), "catalog")
+	if err != nil || !reflect.DeepEqual(schemaNames(schemas), []string{"app", "sales.eu"}) {
+		t.Fatalf("unexpected instance schemas: %#v, error=%v", schemas, err)
+	}
+	instanceLog.mu.Lock()
+	instanceLog.queries = nil
+	instanceLog.mu.Unlock()
+	loaded, err = instanceProvider.LoadTable(context.Background(), "catalog", "app", "users")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if loaded.Type != "TABLE" || loaded.StorageFormat != "V2" ||
+		loaded.Columns[0].DataType != "long" || loaded.Columns[0].PrimaryKey ||
+		loaded.Columns[0].Properties["dorisNativeType"] != "BIGINT(20)" {
+		t.Fatalf("unexpected instance Doris metadata: %#v", loaded)
+	}
+	queries := instanceLog.values()
+	if countPrefix(queries, "SHOW FULL TABLES") != 1 || countPrefix(queries, "SHOW FULL COLUMNS") != 1 ||
+		countPrefix(queries, "SHOW CREATE TABLE") != 1 || strings.Contains(strings.Join(queries, "\n"), "users_view") {
+		t.Fatalf("loadTable did not limit DDL enrichment to its target:\n%s", strings.Join(queries, "\n"))
+	}
+	privileges, err := instanceProvider.ListDatabasePrivileges(context.Background(), "catalog")
+	if err != nil {
+		t.Fatal(err)
+	}
+	app := findDorisPrivilege(t, privileges, "app")
+	if *app.CanSelect || !*app.CanInsert || *app.CanUpdate || !*app.CanDelete ||
+		app.CanCreateTable != nil || app.CanCreateDistributedTable != nil {
+		t.Fatalf("unexpected instance database privileges: %#v", app)
+	}
+}
+
+func TestDorisViewCommentDowngradeRequiresExactStructuredCode(t *testing.T) {
+	if !isDorisViewCommentPermission(1142, "42000") {
+		t.Fatal("locked Doris SHOW VIEW permission error must be optional in view-comment context")
+	}
+	for _, value := range []struct {
+		number uint64
+		state  string
+	}{{1045, "28000"}, {1044, "42000"}, {1142, "28000"}, {1227, "42000"}} {
+		if isDorisViewCommentPermission(value.number, value.state) {
+			t.Fatalf("unrelated Doris error was made optional: %#v", value)
+		}
+	}
+}
+
+func TestDorisMySQLErrorReflectionRejectsUnexpectedNumberTypes(t *testing.T) {
+	if value, ok := unsignedReflectValue(reflect.ValueOf(uint16(1142))); !ok || value != 1142 {
+		t.Fatalf("expected uint16 MySQL error number, got value=%d ok=%v", value, ok)
+	}
+	if _, ok := unsignedReflectValue(reflect.ValueOf(int64(1142))); ok {
+		t.Fatal("signed MySQL error number shape must fail closed")
+	}
+}
+
+func findDorisPrivilege(t *testing.T, values []uq.DatabasePrivilegeMetadata, name string) uq.DatabasePrivilegeMetadata {
+	t.Helper()
+	for _, value := range values {
+		if value.Name == name {
+			return value
+		}
+	}
+	t.Fatalf("missing Doris privilege %q in %#v", name, values)
+	return uq.DatabasePrivilegeMetadata{}
+}
+
+func schemaNames(values []uq.SchemaMetadata) []string {
+	result := make([]string, 0, len(values))
+	for _, value := range values {
+		result = append(result, value.Name)
+	}
+	return result
+}
+
+func countPrefix(values []string, prefix string) int {
+	count := 0
+	for _, value := range values {
+		if strings.HasPrefix(value, prefix) {
+			count++
+		}
+	}
+	return count
+}
