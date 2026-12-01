@@ -125,9 +125,6 @@ func (p *Provider) rawDorisTables(
 	if err != nil {
 		return nil, err
 	}
-	if err := p.requireSchemaScope(ctx, safeSchema); err != nil {
-		return nil, err
-	}
 	qualifiedDatabase, err := dorisDatabaseName(safeSchema)
 	if err != nil {
 		return nil, err
@@ -152,17 +149,15 @@ func (p *Provider) rawDorisTables(
 		table := uq.TableMetadata{
 			Catalog: catalog, Schema: safeSchema, Name: name, Type: nativeType,
 		}
-		if p.dorisInstance {
-			table.Properties = map[string]string{"dorisNativeTableType": nativeType}
-			if strings.EqualFold(nativeType, "BASE TABLE") {
-				table.Type = "TABLE"
-			} else {
-				table.Type = strings.ToUpper(nativeType)
-			}
-			table.StorageFormat = optionalDorisRowString(row, "storage_format")
-			if value := optionalDorisRowString(row, "inverted_index_storage_format"); value != "" {
-				table.Properties["dorisInvertedIndexStorageFormat"] = value
-			}
+		table.Properties = map[string]string{"dorisNativeTableType": nativeType}
+		if strings.EqualFold(nativeType, "BASE TABLE") {
+			table.Type = "TABLE"
+		} else {
+			table.Type = strings.ToUpper(nativeType)
+		}
+		table.StorageFormat = optionalDorisRowString(row, "storage_format")
+		if value := optionalDorisRowString(row, "inverted_index_storage_format"); value != "" {
+			table.Properties["dorisInvertedIndexStorageFormat"] = value
 		}
 		result = append(result, table)
 	}
@@ -227,7 +222,7 @@ func (p *Provider) loadDorisTable(
 	}
 	columns := make([]uq.ColumnMetadata, 0, len(rows))
 	for index, row := range rows {
-		column, err := p.dorisColumn(row, index+1)
+		column, err := dorisColumn(row, index+1)
 		if err != nil {
 			return nil, err
 		}
@@ -242,7 +237,7 @@ func (p *Provider) loadDorisTable(
 	return result, nil
 }
 
-func (p *Provider) dorisColumn(row map[string]any, ordinal int) (uq.ColumnMetadata, error) {
+func dorisColumn(row map[string]any, ordinal int) (uq.ColumnMetadata, error) {
 	name, err := requiredDorisRowString(row, "field", "SHOW FULL COLUMNS Field")
 	if err != nil {
 		return uq.ColumnMetadata{}, err
@@ -273,24 +268,17 @@ func (p *Provider) dorisColumn(row map[string]any, ordinal int) (uq.ColumnMetada
 		text := stringValue(value)
 		defaultValue = &text
 	}
-	properties := map[string]string{}
-	dataType := nativeType
-	primaryKey := keyTokens(optionalDorisRowString(row, "key"))["PRI"]
-	if p.dorisInstance {
-		dataType = normalizeDorisType(nativeType)
-		primaryKey = false
-		properties["dorisNativeType"] = nativeType
-		if value := optionalDorisRowString(row, "key"); value != "" {
-			properties["dorisColumnKey"] = value
-		}
+	properties := map[string]string{"dorisNativeType": nativeType}
+	if value := optionalDorisRowString(row, "key"); value != "" {
+		properties["dorisColumnKey"] = value
 	}
 	if value := optionalDorisRowString(row, "extra"); value != "" {
 		properties["extra"] = value
 	}
 	return uq.ColumnMetadata{
-		Name: name, DataType: dataType, Nullable: nullable,
+		Name: name, DataType: normalizeDorisType(nativeType), Nullable: nullable,
 		Comment: optionalDorisRowString(row, "comment"), OrdinalPosition: ordinal,
-		DefaultValue: defaultValue, PrimaryKey: primaryKey, Properties: properties,
+		DefaultValue: defaultValue, Properties: properties,
 	}, nil
 }
 
@@ -408,17 +396,6 @@ func (p *Provider) listDorisDatabasePrivileges(
 	ctx context.Context,
 	catalog string,
 ) ([]uq.DatabasePrivilegeMetadata, error) {
-	if !p.dorisInstance {
-		schemas, err := p.ListSchemas(ctx, catalog, false)
-		if err != nil {
-			return nil, err
-		}
-		result := make([]uq.DatabasePrivilegeMetadata, 0, len(schemas))
-		for _, schema := range schemas {
-			result = append(result, uq.DatabasePrivilegeMetadata{Catalog: catalog, Name: schema.Name})
-		}
-		return result, nil
-	}
 	schemas, err := p.listDorisSchemas(ctx, catalog, false)
 	if err != nil {
 		return nil, err

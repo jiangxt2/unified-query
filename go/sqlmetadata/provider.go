@@ -42,22 +42,15 @@ type Config struct {
 
 // Provider reuses a caller-owned database/sql pool by default.
 type Provider struct {
-	db                 *sql.DB
-	config             Config
-	dorisInstance      bool
-	mysqlInstance      bool
-	postgresqlDatabase bool
+	db     *sql.DB
+	config Config
 }
 
 func New(db *sql.DB, config Config) (*Provider, error) {
 	if db == nil {
 		return nil, metadataError(uq.MetadataInvalidConfig, "database pool must not be nil", nil)
 	}
-	rawEngine := strings.ToLower(strings.TrimSpace(config.Engine))
-	dorisInstance := rawEngine == EngineDoris || rawEngine == EngineDorisInstance
-	mysqlInstance := rawEngine == EngineMySQL || rawEngine == EngineMySQLInstance
-	postgresqlDatabase := rawEngine == EnginePostgreSQL || rawEngine == EnginePostgreSQLDatabase
-	config.Engine = string(uq.MetadataEngine(rawEngine).Canonical())
+	config.Engine = string(uq.MetadataEngine(config.Engine).Canonical())
 	switch config.Engine {
 	case EngineClickHouse, EngineDoris, EngineMySQL, EnginePostgreSQL:
 	default:
@@ -66,7 +59,7 @@ func New(db *sql.DB, config Config) (*Provider, error) {
 	if err := validateName(config.LogicalCatalog, "logical catalog"); err != nil {
 		return nil, err
 	}
-	if config.DefaultSchema != "" && !mysqlInstance && !postgresqlDatabase {
+	if config.DefaultSchema != "" && (config.Engine == EngineClickHouse || config.Engine == EngineDoris) {
 		var err error
 		if config.Engine == EngineDoris {
 			_, err = validateDorisSegment(config.DefaultSchema, "default schema")
@@ -77,10 +70,7 @@ func New(db *sql.DB, config Config) (*Provider, error) {
 			return nil, err
 		}
 	}
-	return &Provider{
-		db: db, config: config, dorisInstance: dorisInstance,
-		mysqlInstance: mysqlInstance, postgresqlDatabase: postgresqlDatabase,
-	}, nil
+	return &Provider{db: db, config: config}, nil
 }
 
 func (p *Provider) Source() uq.MetadataSource { return uq.MetadataSourceJDBC }
@@ -110,48 +100,25 @@ func (p *Provider) ListSchemas(
 	if err := p.requireCatalog(catalog); err != nil {
 		return nil, err
 	}
-	if p.config.Engine == EngineDoris && p.dorisInstance {
+	switch p.config.Engine {
+	case EngineDoris:
 		return p.listDorisSchemas(ctx, catalog, includeSystem)
-	}
-	if p.mysqlInstance {
+	case EngineMySQL:
 		return p.listMySQLInstanceSchemas(ctx, catalog, includeSystem)
-	}
-	if p.postgresqlDatabase {
+	case EnginePostgreSQL:
 		return p.listPostgreSQLDatabaseSchemas(ctx, catalog, includeSystem)
 	}
-	if p.config.DefaultSchema != "" && p.config.Engine != EngineClickHouse {
-		return []uq.SchemaMetadata{{Catalog: catalog, Name: p.config.DefaultSchema}}, nil
-	}
-	if p.config.Engine == EngineMySQL || p.config.Engine == EngineDoris {
-		schema, err := p.currentMySQLSchema(ctx)
-		if err != nil {
-			return nil, err
-		}
-		return []uq.SchemaMetadata{{Catalog: catalog, Name: schema}}, nil
-	}
-	var query string
-	switch p.config.Engine {
-	case EngineClickHouse:
-		query = "SHOW DATABASES"
-	case EnginePostgreSQL:
-		query = "SELECT schema_name FROM information_schema.schemata ORDER BY schema_name"
-	}
-	rows, err := p.query(ctx, query)
+	rows, err := p.query(ctx, "SHOW DATABASES")
 	if err != nil {
 		return nil, err
 	}
 	result := make([]uq.SchemaMetadata, 0, len(rows))
 	for _, row := range rows {
-		name := stringValue(row["schema_name"])
-		if p.config.Engine == EngineClickHouse {
-			name = stringValue(firstValue(row))
-			if _, err := metadataName(name, "ClickHouse schema name"); err != nil {
-				return nil, err
-			}
-			if !includeSystem && isInternalDatabase(name) {
-				continue
-			}
-		} else if !includeSystem && isPostgreSQLSystemSchema(name) {
+		name := stringValue(firstValue(row))
+		if _, err := metadataName(name, "ClickHouse schema name"); err != nil {
+			return nil, err
+		}
+		if !includeSystem && isInternalDatabase(name) {
 			continue
 		}
 		result = append(result, uq.SchemaMetadata{Catalog: catalog, Name: name})
@@ -227,47 +194,16 @@ func (p *Provider) ListTables(ctx context.Context, catalog, schema string) (resu
 	if err := p.requireCatalog(catalog); err != nil {
 		return nil, err
 	}
-	if p.config.Engine == EngineDoris {
+	switch p.config.Engine {
+	case EngineDoris:
 		return p.listDorisTables(ctx, catalog, schema)
-	}
-	if p.mysqlInstance || p.postgresqlDatabase {
+	case EngineMySQL, EnginePostgreSQL:
 		return p.listExpandedTables(ctx, catalog, schema)
 	}
-	if p.config.Engine == EngineClickHouse {
-		if _, err := metadataName(schema, "ClickHouse schema name"); err != nil {
-			return nil, err
-		}
-	} else if err := validateName(schema, "schema"); err != nil {
+	if _, err := metadataName(schema, "ClickHouse schema name"); err != nil {
 		return nil, err
 	}
-	if err := p.requireSchemaScope(ctx, schema); err != nil {
-		return nil, err
-	}
-	if p.config.Engine == EngineClickHouse {
-		return p.listClickHouseTables(ctx, catalog, schema)
-	}
-	if p.config.Engine == EngineMySQL {
-		return p.listMySQLExpandedTables(ctx, catalog, schema, p.db)
-	}
-	var query string
-	var args []any
-	switch p.config.Engine {
-	case EnginePostgreSQL:
-		query = "SELECT t.table_name, t.table_type, COALESCE(pg_catalog.obj_description(c.oid), '') AS table_comment FROM information_schema.tables t LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = t.table_schema LEFT JOIN pg_catalog.pg_class c ON c.relnamespace = n.oid AND c.relname = t.table_name WHERE t.table_schema = $1 ORDER BY t.table_name"
-		args = []any{schema}
-	}
-	rows, err := p.query(ctx, query, args...)
-	if err != nil {
-		return nil, err
-	}
-	result := make([]uq.TableMetadata, 0, len(rows))
-	for _, row := range rows {
-		result = append(result, uq.TableMetadata{
-			Catalog: catalog, Schema: schema, Name: stringValue(row["table_name"]),
-			Type: stringValue(row["table_type"]), Comment: stringValue(row["table_comment"]),
-		})
-	}
-	return result, nil
+	return p.listClickHouseTables(ctx, catalog, schema)
 }
 
 func (p *Provider) listExpandedTables(ctx context.Context, catalog, schema string) ([]uq.TableMetadata, error) {
@@ -275,7 +211,7 @@ func (p *Provider) listExpandedTables(ctx context.Context, catalog, schema strin
 	if err != nil {
 		return nil, err
 	}
-	if p.mysqlInstance {
+	if p.config.Engine == EngineMySQL {
 		return p.listMySQLExpandedTables(ctx, catalog, safeSchema, p.db)
 	}
 	var query string
@@ -627,7 +563,7 @@ func (p *Provider) expandedColumnMetadata(row map[string]any) (uq.ColumnMetadata
 	}
 	defaultValue := stringValuePointer(row["column_default"])
 	properties := map[string]string{}
-	if p.mysqlInstance {
+	if p.config.Engine == EngineMySQL {
 		for source, target := range map[string]string{
 			"native_type": "nativeType", "extra": "extra",
 			"character_set_name": "characterSet", "collation_name": "collation",
@@ -670,17 +606,13 @@ func (p *Provider) LoadTable(ctx context.Context, catalog, schema, table string)
 	if err := p.requireCatalog(catalog); err != nil {
 		return nil, err
 	}
-	if p.config.Engine == EngineDoris {
+	switch p.config.Engine {
+	case EngineDoris:
 		return p.loadDorisTable(ctx, catalog, schema, table)
-	}
-	if p.mysqlInstance || p.postgresqlDatabase {
+	case EngineMySQL, EnginePostgreSQL:
 		return p.loadExpandedTable(ctx, catalog, schema, table)
 	}
-	if p.config.Engine == EngineClickHouse {
-		if _, err := metadataName(table, "ClickHouse table name"); err != nil {
-			return nil, err
-		}
-	} else if err := validateName(table, "table"); err != nil {
+	if _, err := metadataName(table, "ClickHouse table name"); err != nil {
 		return nil, err
 	}
 	tables, err := p.ListTables(ctx, catalog, schema)
@@ -699,9 +631,8 @@ func (p *Provider) LoadTable(ctx context.Context, catalog, schema, table string)
 		return nil, metadataError(uq.MetadataNotFound, fmt.Sprintf("table %q does not exist in schema %q", table, schema), nil)
 	}
 
-	columnQuery, args := p.tableDetailQuery(schema, table)
-	columnRows, err := p.query(ctx, columnQuery, args...)
-	if err != nil && p.config.Engine == EngineClickHouse && isUnsupportedClickHouseShowColumns(err) {
+	columnRows, err := p.query(ctx, "SHOW FULL COLUMNS FROM "+qualifiedName(schema, table))
+	if err != nil && isUnsupportedClickHouseShowColumns(err) {
 		columnRows, err = p.query(ctx, clickHouseLegacyColumnsSQL, schema, table)
 		if err == nil {
 			err = validateClickHouseLegacyColumns(columnRows)
@@ -710,39 +641,17 @@ func (p *Provider) LoadTable(ctx context.Context, catalog, schema, table string)
 	if err != nil {
 		return nil, err
 	}
-	if p.config.Engine == EngineClickHouse {
-		description, describeErr := p.query(ctx, "DESCRIBE TABLE "+qualifiedName(schema, table))
-		if describeErr != nil {
-			if !isOptionalMetadataFailure(describeErr) {
-				return nil, describeErr
-			}
-		} else {
-			columnRows = orderClickHouseColumnRows(columnRows, description)
+	description, describeErr := p.query(ctx, "DESCRIBE TABLE "+qualifiedName(schema, table))
+	if describeErr != nil {
+		if !isOptionalMetadataFailure(describeErr) {
+			return nil, describeErr
 		}
+	} else {
+		columnRows = orderClickHouseColumnRows(columnRows, description)
 	}
 	columns := make([]uq.ColumnMetadata, 0, len(columnRows))
 	for index, row := range columnRows {
-		if p.config.Engine == EngineClickHouse {
-			columns = append(columns, clickHouseColumn(row, index+1))
-			continue
-		}
-		name := stringValue(row["column_name"])
-		properties := map[string]string{}
-		if extra := stringValue(row["extra"]); extra != "" {
-			properties["extra"] = extra
-		}
-		var defaultValue *string
-		if value, ok := row["column_default"]; ok && value != nil {
-			text := stringValue(value)
-			defaultValue = &text
-		}
-		columns = append(columns, uq.ColumnMetadata{
-			Name: name, DataType: stringValue(row["data_type"]),
-			Nullable: nullableValue(row["is_nullable"]), Comment: stringValue(row["comment"]),
-			OrdinalPosition: intValue(row["ordinal_position"]), DefaultValue: defaultValue,
-			PrimaryKey: boolValue(row["is_primary_key"]),
-			Properties: properties,
-		})
+		columns = append(columns, clickHouseColumn(row, index+1))
 	}
 	sort.Slice(columns, func(i, j int) bool {
 		if columns[i].OrdinalPosition == columns[j].OrdinalPosition {
@@ -808,7 +717,7 @@ func (p *Provider) loadExpandedTable(ctx context.Context, catalog, schema, table
 		return nil, p.classifyError(err)
 	}
 	defer conn.Close()
-	if p.mysqlInstance {
+	if p.config.Engine == EngineMySQL {
 		return p.loadMySQLExpandedTable(ctx, catalog, safeSchema, safeTable, conn)
 	}
 
@@ -891,25 +800,13 @@ func (p *Provider) ListDatabasePrivileges(ctx context.Context, catalog string) (
 	if err := p.requireCatalog(catalog); err != nil {
 		return nil, err
 	}
-	if p.mysqlInstance {
+	switch p.config.Engine {
+	case EngineMySQL:
 		return p.listMySQLInstancePrivileges(ctx, catalog)
-	}
-	if p.postgresqlDatabase {
+	case EnginePostgreSQL:
 		return p.listPostgreSQLDatabasePrivileges(ctx, catalog)
-	}
-	if p.config.Engine != EngineClickHouse {
-		if p.config.Engine == EngineDoris {
-			return p.listDorisDatabasePrivileges(ctx, catalog)
-		}
-		schemas, err := p.ListSchemas(ctx, catalog, false)
-		if err != nil {
-			return nil, err
-		}
-		result := make([]uq.DatabasePrivilegeMetadata, 0, len(schemas))
-		for _, schema := range schemas {
-			result = append(result, uq.DatabasePrivilegeMetadata{Catalog: catalog, Name: schema.Name})
-		}
-		return result, nil
+	case EngineDoris:
+		return p.listDorisDatabasePrivileges(ctx, catalog)
 	}
 
 	schemas, err := p.ListSchemas(ctx, catalog, false)
@@ -931,11 +828,7 @@ func (p *Provider) ListDatabasePrivileges(ctx context.Context, catalog string) (
 
 	result := make([]uq.DatabasePrivilegeMetadata, 0, len(schemas))
 	for _, schema := range schemas {
-		if p.config.Engine == EngineClickHouse {
-			if _, err := metadataName(schema.Name, "ClickHouse schema name"); err != nil {
-				return nil, err
-			}
-		} else if err := validateName(schema.Name, "schema"); err != nil {
+		if _, err := metadataName(schema.Name, "ClickHouse schema name"); err != nil {
 			return nil, err
 		}
 		if uq.IsSystemSchema(EngineClickHouse, schema.Name) {
@@ -1290,20 +1183,6 @@ func (p *Provider) Close() error {
 		return p.db.Close()
 	}
 	return nil
-}
-
-func (p *Provider) tableDetailQuery(schema, table string) (string, []any) {
-	switch p.config.Engine {
-	case EngineClickHouse:
-		return "SHOW FULL COLUMNS FROM " + qualifiedName(schema, table), nil
-	case EngineMySQL:
-		return "SHOW FULL COLUMNS FROM " + qualifiedName(schema, table), nil
-	case EnginePostgreSQL:
-		return "SELECT cols.column_name, CASE WHEN cols.data_type = 'USER-DEFINED' THEN cols.udt_name ELSE cols.data_type END AS data_type, cols.is_nullable, cols.column_default, cols.ordinal_position, COALESCE(pg_catalog.col_description(pc.oid, cols.ordinal_position), '') AS comment, '' AS extra, EXISTS (SELECT 1 FROM information_schema.table_constraints tc JOIN information_schema.key_column_usage kcu ON kcu.constraint_name = tc.constraint_name AND kcu.constraint_schema = tc.constraint_schema AND kcu.table_schema = tc.table_schema AND kcu.table_name = tc.table_name WHERE tc.constraint_type = 'PRIMARY KEY' AND kcu.table_schema = cols.table_schema AND kcu.table_name = cols.table_name AND kcu.column_name = cols.column_name) AS is_primary_key FROM information_schema.columns cols JOIN pg_catalog.pg_namespace pn ON pn.nspname = cols.table_schema JOIN pg_catalog.pg_class pc ON pc.relnamespace = pn.oid AND pc.relname = cols.table_name WHERE cols.table_schema = $1 AND cols.table_name = $2 ORDER BY cols.ordinal_position",
-			[]any{schema, table}
-	default:
-		panic("validated engine has no table detail query")
-	}
 }
 
 func (p *Provider) listClickHouseTables(ctx context.Context, catalog, schema string) ([]uq.TableMetadata, error) {
@@ -1905,40 +1784,6 @@ func (p *Provider) requireCatalog(catalog string) error {
 	return nil
 }
 
-func (p *Provider) requireSchemaScope(ctx context.Context, schema string) error {
-	if p.config.Engine != EngineMySQL && p.config.Engine != EngineDoris {
-		return nil
-	}
-	if p.config.Engine == EngineDoris && p.dorisInstance {
-		return nil
-	}
-	configured := p.config.DefaultSchema
-	if configured == "" {
-		var err error
-		configured, err = p.currentMySQLSchema(ctx)
-		if err != nil {
-			return err
-		}
-	}
-	if schema != configured {
-		return metadataError(uq.MetadataNotFound,
-			fmt.Sprintf("schema %q is not bound to provider %q", schema, p.config.LogicalCatalog), nil)
-	}
-	return nil
-}
-
-func (p *Provider) currentMySQLSchema(ctx context.Context) (string, error) {
-	rows, err := p.query(ctx, "SELECT DATABASE() AS schema_name WHERE DATABASE() IS NOT NULL")
-	if err != nil {
-		return "", err
-	}
-	if len(rows) == 0 || stringValue(rows[0]["schema_name"]) == "" {
-		return "", metadataError(uq.MetadataInvalidConfig,
-			"MySQL metadata provider requires a current database", nil)
-	}
-	return stringValue(rows[0]["schema_name"]), nil
-}
-
 func validateName(value, field string) error {
 	if value == "" {
 		return metadataError(uq.MetadataInvalidConfig, field+" must not be empty", nil)
@@ -1952,7 +1797,7 @@ func validateName(value, field string) error {
 }
 
 func (p *Provider) classifyError(err error) error {
-	if p.mysqlInstance || p.postgresqlDatabase {
+	if p.config.Engine == EngineMySQL || p.config.Engine == EnginePostgreSQL {
 		return classifyExpandedError(err)
 	}
 	return classifyError(err)
@@ -2075,11 +1920,6 @@ func stringValue(value any) string {
 	default:
 		return fmt.Sprint(value)
 	}
-}
-
-func intValue(value any) int {
-	parsed, _ := strconv.Atoi(stringValue(value))
-	return parsed
 }
 
 func boolValue(value any) bool {
