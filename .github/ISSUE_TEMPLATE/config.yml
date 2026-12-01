@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Discussions
+    url: https://github.com/jiangxt2/unified-query/discussions
+    about: Ask questions, share ideas, and connect with the community.
+  - name: Documentation
+    url: https://github.com/jiangxt2/unified-query#readme
+    about: Read the project overview and documentation.

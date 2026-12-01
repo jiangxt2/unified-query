@@ -1,0 +1,22 @@
+name: Feature request
+description: Suggest an improvement to Unified Query
+title: "[<Unified Query component: JVM|Python|Go|Metadata|CI|Docs|etc...>] "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: Thank you for suggesting an improvement!
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Describe the feature or improvement you would like.
+    validations:
+      required: true
+  - type: textarea
+    id: use_case
+    attributes:
+      label: Use case
+      description: Describe what you are trying to accomplish and the current limitation.
+    validations:
+      required: true

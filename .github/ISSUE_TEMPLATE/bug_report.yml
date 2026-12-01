@@ -1,0 +1,46 @@
+name: Bug report
+description: Report a problem with Unified Query
+title: "[<Unified Query component: JVM|Python|Go|Metadata|CI|Docs|etc...>] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a problem. Remove credentials and personal data
+        from logs, configuration, and examples before submitting.
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Actual and expected behavior
+      description: Describe what happened and what you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Provide a minimal script or command sequence, including any necessary setup.
+    validations:
+      required: true
+  - type: textarea
+    id: versions
+    attributes:
+      label: Versions and environment
+      description: Include the Unified Query version, language and runtime versions, operating system, and relevant database or Gravitino version.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs or additional context
+      description: Paste relevant error output after removing sensitive information.
+      render: text
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Issue severity
+      description: How does this issue affect your work?
+      options:
+        - "Low: It is inconvenient."
+        - "Medium: It is a significant difficulty with a workaround."
+        - "High: It blocks my task."
