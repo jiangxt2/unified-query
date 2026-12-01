@@ -108,7 +108,7 @@ def _direct_provider(config: DirectMetadataConfig) -> MetadataProvider:
             )
             delegate = SqlMetadataProvider(
                 DorisConnector(engine_config, pools),
-                "doris-instance",
+                normalized.engine,
                 normalized.catalog,
             )
         elif normalized.engine == "mysql":
@@ -121,7 +121,7 @@ def _direct_provider(config: DirectMetadataConfig) -> MetadataProvider:
             )
             delegate = SqlMetadataProvider(
                 MysqlConnector(engine_config, pools),
-                "mysql-instance",
+                normalized.engine,
                 normalized.catalog,
             )
         elif normalized.engine == "postgresql":
@@ -134,7 +134,7 @@ def _direct_provider(config: DirectMetadataConfig) -> MetadataProvider:
             )
             delegate = SqlMetadataProvider(
                 PostgresConnector(engine_config, pools),
-                "postgresql-database",
+                normalized.engine,
                 normalized.catalog,
             )
         else:

@@ -25,8 +25,6 @@ from unified_query_api.metadata.direct import (
     ClickHouseMetadataProvider,
     GravitinoMetadataProvider,
     SqlMetadataProvider,
-    _canonical_engine,
-    _classify_metadata_error,
     _database_privileges,
     _doris_quote,
     _metadata_name,
@@ -353,10 +351,13 @@ def test_mysql_metadata_uses_predefined_sql_and_existing_connector():
     assert all(params is None for _, params, _ in connector.calls)
 
 
-def test_postgresql_metadata_uses_the_same_typed_result():
+@pytest.mark.parametrize("engine", ["postgresql", "postgresql-database"])
+def test_postgresql_metadata_uses_the_same_typed_result(engine):
     connector = ExpandedPostgreSQLFakeConnector()
-    provider = SqlMetadataProvider(connector, "postgresql", "catalog")
+    provider = SqlMetadataProvider(connector, engine, "catalog", default_schema="other\nschema")
 
+    assert provider.engine == "postgresql"
+    assert provider.default_schema is None
     assert [item.name for item in provider.list_schemas("catalog")] == ["pg_catalog", "public"]
     assert [item.name for item in provider.list_schemas("catalog", False)] == ["public"]
     table = provider.load_table("catalog", "public", "users")
@@ -388,11 +389,13 @@ def test_doris_metadata_uses_show_and_supports_instance_wide_down_drill():
     assert [table.name for table in provider.list_tables("catalog", "sales.eu")] == ["orders", "orders_view"]
 
 
-def test_doris_instance_normalizes_types_enriches_tables_and_maps_database_privileges():
+@pytest.mark.parametrize("engine", ["doris", "doris-instance"])
+def test_doris_instance_normalizes_types_enriches_tables_and_maps_database_privileges(engine):
     connector = DorisFakeConnector()
-    provider = SqlMetadataProvider(connector, "doris-instance", "catalog", "app")
+    provider = SqlMetadataProvider(connector, engine, "catalog", "app")
 
     assert provider.engine == "doris"
+    assert provider.default_schema == "app"
     assert [schema.name for schema in provider.list_schemas("catalog")] == ["app", "sales.eu"]
     tables = provider.list_tables("catalog", "app")
     assert [table.comment for table in tables] == ["people", "view people"]
@@ -533,11 +536,11 @@ def test_mysql_metadata_allows_a_database_outside_the_default_connection_databas
     assert [table.name for table in provider.list_tables("catalog", "other_database")] == ["order-items"]
 
 
-def test_mysql_and_postgresql_metadata_aliases_are_canonicalized_without_changing_defaults():
-    assert _canonical_engine("mysql") == "mysql"
-    assert _canonical_engine("mysql-instance") == "mysql"
-    assert _canonical_engine("postgresql") == "postgresql"
-    assert _canonical_engine("postgresql-database") == "postgresql"
+def test_doris_default_schema_is_still_validated():
+    with pytest.raises(MetadataProviderError, match="invalid control character in Doris schema") as error:
+        SqlMetadataProvider(DorisFakeConnector(), "doris", "catalog", default_schema="bad\nschema")
+
+    assert error.value.error_class == ErrorClass.INVALID_REQUEST
 
 
 def test_mysql_show_metadata_normalizes_types_and_active_roles():
@@ -551,11 +554,13 @@ def test_mysql_show_metadata_normalizes_types_and_active_roles():
     assert _mysql_type_metadata("VARCHAR(64)") == ("varchar", None, None, None, 64)
 
 
-def test_mysql_instance_metadata_uses_special_names_and_one_connection_for_privileges():
+@pytest.mark.parametrize("engine", ["mysql", "mysql-instance"])
+def test_mysql_instance_metadata_uses_special_names_and_one_connection_for_privileges(engine):
     connector = ExpandedMySQLFakeConnector()
-    provider = SqlMetadataProvider(connector, "mysql-instance", "catalog", "app")
+    provider = SqlMetadataProvider(connector, engine, "catalog", default_schema="other\nschema")
 
     assert provider.engine == "mysql"
+    assert provider.default_schema is None
     assert [schema.name for schema in provider.list_schemas("catalog")] == ["app", "mysql", "restricted"]
     assert [schema.name for schema in provider.list_schemas("catalog", False)] == ["app", "restricted"]
     tables = provider.list_tables("catalog", "Sales 2026-01")
@@ -624,18 +629,29 @@ def test_metadata_names_allow_database_names_that_are_not_sql_identifier_tokens(
     assert captured.value.error_class == ErrorClass.INVALID_REQUEST
 
 
-def test_mysql_metadata_errors_preserve_authentication_and_permission_classes():
+@pytest.mark.parametrize("engine", ["mysql", "mysql-instance"])
+def test_mysql_metadata_errors_preserve_authentication_and_permission_classes(engine):
     class AuthenticationError(RuntimeError):
         errno = 1045
 
     class PermissionError(RuntimeError):
         errno = 1142
 
-    assert (
-        _classify_metadata_error(AuthenticationError("Access denied for user")).error_class == ErrorClass.AUTHENTICATION
-    )
-    assert _classify_metadata_error(PermissionError("SELECT command denied")).error_class == ErrorClass.PERMISSION
-    assert _classify_metadata_error(RuntimeError("permission denied for schema")).error_class == ErrorClass.PERMISSION
+    for cause, expected in (
+        (AuthenticationError("Access denied for user"), ErrorClass.AUTHENTICATION),
+        (PermissionError("SELECT command denied"), ErrorClass.PERMISSION),
+        (RuntimeError("permission denied for schema"), ErrorClass.PERMISSION),
+    ):
+        connector = ExpandedMySQLFakeConnector()
+
+        def fail_query(*args, **kwargs):
+            raise cause
+
+        connector.execute_query = fail_query
+        provider = SqlMetadataProvider(connector, engine, "catalog")
+        with pytest.raises(MetadataProviderError) as error:
+            provider.list_schemas("catalog")
+        assert error.value.error_class == expected
 
 
 def test_gravitino_request_errors_fail_closed():
