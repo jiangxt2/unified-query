@@ -8,6 +8,8 @@ import org.scalatest.funsuite.AnyFunSuite
 import org.scalatest.BeforeAndAfterAll
 import org.slf4j.LoggerFactory
 
+object DorisCompatibility extends Tag("doris-compatibility")
+
 /**
  * Base class for integration tests.
  * - Start UQContainers and obtain dynamically assigned ports.
@@ -23,7 +25,8 @@ abstract class BaseIT extends AnyFunSuite with BeforeAndAfterAll {
 
   override def beforeAll(): Unit = {
     val uq = UQContainers.getInstance()
-    uq.start()
+    val dorisOnly = sys.env.get("UQ_DORIS_IT_ONLY").contains("1")
+    uq.start(dorisOnly)
 
     EngineUtils.registerEngine(DorisEngine, DorisConfig(
       host = uq.getDorisHost,
@@ -32,35 +35,39 @@ abstract class BaseIT extends AnyFunSuite with BeforeAndAfterAll {
       password = UQContainers.DORIS_PASSWORD,
       database = UQContainers.DORIS_DATABASE
     ))
-    EngineUtils.registerEngine(ClickHouseEngine, ClickHouseConfig(
-      host = uq.getClickHouseHost,
-      port = uq.getClickHousePort.toString,
-      username = UQContainers.CLICKHOUSE_USER,
-      password = UQContainers.CLICKHOUSE_PASSWORD,
-      protocol = "clickhouse"
-    ))
-    EngineUtils.registerEngine(MySQLEngine, MySQLConfig(
-      host = uq.getMySQLHost,
-      port = uq.getMySQLPort.toString,
-      username = UQContainers.MYSQL_USER,
-      password = UQContainers.MYSQL_PASSWORD,
-      database = UQContainers.MYSQL_DATABASE,
-      sslMode = "DISABLED",
-      extraProperties = Map("allowPublicKeyRetrieval" -> "true")
-    ))
-    EngineUtils.registerEngine(PostgreSQLEngine, PostgreSQLConfig(
-      host = uq.getPostgreSQLHost,
-      port = uq.getPostgreSQLPort.toString,
-      username = UQContainers.POSTGRESQL_USER,
-      password = UQContainers.POSTGRESQL_PASSWORD,
-      database = UQContainers.POSTGRESQL_DATABASE,
-      schema = "public",
-      sslMode = "disable"
-    ))
-    logger.info(s"IT ready — Doris=${uq.getDorisHost}:${uq.getDorisPort}, " +
-      s"ClickHouse=${uq.getClickHouseHost}:${uq.getClickHousePort}, " +
-      s"MySQL=${uq.getMySQLHost}:${uq.getMySQLPort}, " +
-      s"PostgreSQL=${uq.getPostgreSQLHost}:${uq.getPostgreSQLPort}")
+    if (dorisOnly) {
+      logger.info(s"IT ready — Doris=${uq.getDorisHost}:${uq.getDorisPort}")
+    } else {
+      EngineUtils.registerEngine(ClickHouseEngine, ClickHouseConfig(
+        host = uq.getClickHouseHost,
+        port = uq.getClickHousePort.toString,
+        username = UQContainers.CLICKHOUSE_USER,
+        password = UQContainers.CLICKHOUSE_PASSWORD,
+        protocol = "clickhouse"
+      ))
+      EngineUtils.registerEngine(MySQLEngine, MySQLConfig(
+        host = uq.getMySQLHost,
+        port = uq.getMySQLPort.toString,
+        username = UQContainers.MYSQL_USER,
+        password = UQContainers.MYSQL_PASSWORD,
+        database = UQContainers.MYSQL_DATABASE,
+        sslMode = "DISABLED",
+        extraProperties = Map("allowPublicKeyRetrieval" -> "true")
+      ))
+      EngineUtils.registerEngine(PostgreSQLEngine, PostgreSQLConfig(
+        host = uq.getPostgreSQLHost,
+        port = uq.getPostgreSQLPort.toString,
+        username = UQContainers.POSTGRESQL_USER,
+        password = UQContainers.POSTGRESQL_PASSWORD,
+        database = UQContainers.POSTGRESQL_DATABASE,
+        schema = "public",
+        sslMode = "disable"
+      ))
+      logger.info(s"IT ready — Doris=${uq.getDorisHost}:${uq.getDorisPort}, " +
+        s"ClickHouse=${uq.getClickHouseHost}:${uq.getClickHousePort}, " +
+        s"MySQL=${uq.getMySQLHost}:${uq.getMySQLPort}, " +
+        s"PostgreSQL=${uq.getPostgreSQLHost}:${uq.getPostgreSQLPort}")
+    }
   }
 
   override def afterAll(): Unit = {

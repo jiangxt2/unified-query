@@ -356,7 +356,11 @@ def parse_doris_plan(plan: str) -> QueryResourceEstimate:
         for index, line in enumerate(lines)
         if (match := _DORIS_SCAN_START.match(line))
     ]
-    statistics_incomplete = "planed with unknown column statistics" in plan.lower()
+    normalized_plan = plan.lower()
+    statistics_incomplete = (
+        "planed with unknown column statistics" in normalized_plan
+        or "planned with unknown column statistics" in normalized_plan
+    )
     scans = []
     for ordinal, (scan_id, start) in enumerate(starts):
         end = starts[ordinal + 1][1] if ordinal + 1 < len(starts) else len(lines)

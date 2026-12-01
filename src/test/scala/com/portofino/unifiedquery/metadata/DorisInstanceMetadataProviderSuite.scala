@@ -173,7 +173,7 @@ class DorisInstanceMetadataProviderSuite extends AnyFunSuite {
     assert(!queries.asScala.exists(_.toLowerCase.contains("information_schema")))
   }
 
-  test("Doris view comments only downgrade the locked structured permission error") {
+  test("Doris view comments are optional only for a denied SHOW CREATE VIEW") {
     def providerFor(viewError: SQLException): DorisInstanceMetadataProvider = providerWith(
       new CopyOnWriteArrayList[String](), {
         case sql if sql.startsWith("SHOW FULL TABLES") => resultSet(
@@ -185,15 +185,32 @@ class DorisInstanceMetadataProviderSuite extends AnyFunSuite {
         case other => fail(s"Unexpected SQL: $other")
       })
 
-    val optional = providerFor(new SQLException("command denied", "42000", 1142))
-      .listTables("catalog", "app")
-    assert(optional.find(_.name == "orders_view").exists(_.comment.isEmpty))
-
-    val authentication = intercept[MetadataProviderException] {
-      providerFor(new SQLException("authentication failed", "28000", 1045))
-        .listTables("catalog", "app")
+    val viewDenied = "errCode = 2, detailMessage = SHOW CREATE TABLE command denied to user " +
+      "'reader'@'localhost' for table 'app: orders_view'"
+    Seq(
+      new SQLException("command denied", "42000", 1142),
+      new SQLException(viewDenied, "HY000", 1105)
+    ).foreach { denied =>
+      val tables = providerFor(denied).listTables("catalog", "app")
+      assert(tables.find(_.name == "orders_view").exists(_.comment.isEmpty))
     }
+
+    val authenticationFailure = new SQLException("authentication failed", "28000", 1045)
+    val authentication = intercept[MetadataProviderException] {
+      providerFor(authenticationFailure).listTables("catalog", "app")
+    }
+    assert(authentication.getCause eq authenticationFailure)
     assert(authentication.errorClass == MetadataAuthenticationError)
+
+    Seq(
+      new SQLException("errCode = 2, detailMessage = internal failure", "HY000", 1105),
+      new SQLException(viewDenied, "42000", 1105)
+    ).foreach { unrelated =>
+      val error = intercept[MetadataProviderException] {
+        providerFor(unrelated).listTables("catalog", "app")
+      }
+      assert(error.getCause eq unrelated)
+    }
   }
 
   private def providerWith(

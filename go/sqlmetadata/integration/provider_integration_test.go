@@ -1248,6 +1248,12 @@ func startGravitinoForClickHouse(
 }
 
 func startDoris(ctx context.Context, t *testing.T, versions *itversions.Manifest) *databaseResource {
+	t.Helper()
+	component, err := itversions.DorisComponent(os.Getenv("UQ_DORIS_IT_COMPONENT"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	expectedVersion, _ := versions.Version(component)
 	networkName := "uq-go-doris-" + strconv.FormatInt(time.Now().UnixNano(), 36)
 	network, err := testcontainers.GenericNetwork(ctx, testcontainers.GenericNetworkRequest{
 		NetworkRequest: testcontainers.NetworkRequest{Name: networkName, CheckDuplicate: true},
@@ -1257,8 +1263,8 @@ func startDoris(ctx context.Context, t *testing.T, versions *itversions.Manifest
 	}
 	resource := &databaseResource{network: network}
 	t.Cleanup(func() { resource.close(t, "doris") })
-	feImage, _ := versions.RoleImage("doris", "fe")
-	beImage, _ := versions.RoleImage("doris", "be")
+	feImage, _ := versions.RoleImage(component, "fe")
+	beImage, _ := versions.RoleImage(component, "be")
 	fe := startContainer(ctx, t, testcontainers.ContainerRequest{
 		Image: feImage, Hostname: "doris-fe", Networks: []string{networkName},
 		NetworkAliases: map[string][]string{networkName: {"doris-fe"}}, ExposedPorts: []string{"9030/tcp"},
@@ -1285,7 +1291,7 @@ func startDoris(ctx context.Context, t *testing.T, versions *itversions.Manifest
 	}
 	resource.db = admin
 	waitForDatabase(ctx, t, "Doris", admin)
-	waitForDorisBackend(ctx, t, admin, versions)
+	waitForDorisBackend(ctx, t, admin, expectedVersion)
 	_ = admin.Close()
 	db, err := sql.Open("mysql", fmt.Sprintf("root:@tcp(%s:%d)/test?parseTime=true&multiStatements=true", host, port))
 	if err != nil {
@@ -1363,7 +1369,7 @@ func postJSON(ctx context.Context, t *testing.T, url, body string) {
 	}
 }
 
-func waitForDorisBackend(ctx context.Context, t *testing.T, db *sql.DB, versions *itversions.Manifest) {
+func waitForDorisBackend(ctx context.Context, t *testing.T, db *sql.DB, expected string) {
 	t.Helper()
 	deadline := time.Now().Add(4 * time.Minute)
 	registered := false
@@ -1407,17 +1413,17 @@ func waitForDorisBackend(ctx context.Context, t *testing.T, db *sql.DB, versions
 			_, last = db.ExecContext(ctx, "ALTER SYSTEM ADD BACKEND 'doris-be:9050'")
 			registered = last == nil
 		} else if alive && capacity > 0 {
-			expected, _ := versions.Version("doris")
-			if !strings.Contains(version, expected) {
-				t.Fatalf("Doris BE runtime version %q does not contain %q", version, expected)
+			if !itversions.MatchesDorisVersion(version, expected) {
+				t.Fatalf("Doris BE runtime version %q does not match %q", version, expected)
 			}
 			feVersion, err := dorisField(ctx, db, "SHOW FRONTENDS", "Version")
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !strings.Contains(feVersion, expected) {
-				t.Fatalf("Doris FE runtime version %q does not contain %q", feVersion, expected)
+			if !itversions.MatchesDorisVersion(feVersion, expected) {
+				t.Fatalf("Doris FE runtime version %q does not match %q", feVersion, expected)
 			}
+			t.Logf("Doris runtime versions — FE: %s, BE: %s", feVersion, version)
 			_, err = db.ExecContext(ctx, "CREATE DATABASE IF NOT EXISTS test")
 			if err != nil {
 				t.Fatal(err)

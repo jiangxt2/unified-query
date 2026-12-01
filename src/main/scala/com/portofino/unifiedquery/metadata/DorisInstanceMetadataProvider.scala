@@ -163,7 +163,13 @@ class DorisInstanceMetadataProvider(
     }
 
   private def isViewCommentPermissionFailure(error: Throwable): Boolean =
-    sqlException(error).exists(sql => sql.getErrorCode == 1142 && sql.getSQLState == "42000")
+    sqlException(error).exists { sql =>
+      val accessDenied = sql.getErrorCode == 1142 && sql.getSQLState == "42000"
+      val wrappedAccessDenied = sql.getErrorCode == 1105 && sql.getSQLState == "HY000" &&
+        Option(sql.getMessage).exists(_.startsWith(
+          "errCode = 2, detailMessage = SHOW CREATE TABLE command denied to user '"))
+      accessDenied || wrappedAccessDenied
+    }
 
   private def sqlException(error: Throwable): Option[SQLException] = {
     var current: Throwable = error

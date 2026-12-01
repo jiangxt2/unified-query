@@ -1,11 +1,11 @@
 package com.portofino.unifiedquery.metadata
 
-import com.portofino.unifiedquery.{BaseIT, UQContainers}
+import com.portofino.unifiedquery.{BaseIT, DorisCompatibility, UQContainers}
 import com.portofino.unifiedquery.config.{DorisConfig, GravitinoConfig}
 import com.portofino.unifiedquery.connector.{ConnectionPools, DorisEngine, GravitinoClient}
 import org.scalatest.{DoNotDiscover, Tag}
 
-import java.sql.{Connection, ResultSet}
+import java.sql.{Connection, ResultSet, SQLException}
 import java.util.UUID
 import scala.collection.mutable.ListBuffer
 import scala.util.Using
@@ -42,7 +42,7 @@ class DorisMetadataCompatibilityIT extends BaseIT {
         |DISTRIBUTED BY HASH(id) BUCKETS 1
         |PROPERTIES ('replication_num' = '1')""".stripMargin)
 
-  test("Doris default metadata preserves the JDBC fixture on the SHOW backend", Tag("integration")) {
+  test("Doris default metadata preserves the JDBC fixture on the SHOW backend", Tag("integration"), DorisCompatibility) {
     Using.resource(connectionPools.getOrCreateDataSource(DorisEngine).getConnection) { connection =>
       prepareTables(connection)
       try {
@@ -94,7 +94,7 @@ class DorisMetadataCompatibilityIT extends BaseIT {
   }
 
   test("Doris instance metadata is SHOW-only and Gravitino objects are its subset",
-    Tag("integration")) {
+    Tag("integration"), DorisCompatibility) {
     val infrastructure = UQContainers.getInstance()
     Using.resource(connectionPools.getOrCreateDataSource(DorisEngine).getConnection) { connection =>
       prepareTables(connection)
@@ -163,7 +163,7 @@ class DorisMetadataCompatibilityIT extends BaseIT {
     }
   }
 
-  test("Doris metadata works after precise information_schema revocation", Tag("integration")) {
+  test("Doris metadata works after precise information_schema revocation", Tag("integration"), DorisCompatibility) {
     val infrastructure = UQContainers.getInstance()
     val password = Option(System.getenv("UQ_DORIS_METADATA_IT_PASSWORD"))
       .filter(_.nonEmpty)
@@ -229,6 +229,43 @@ class DorisMetadataCompatibilityIT extends BaseIT {
       restrictedPools.closeAllPools()
       cleanupRestrictedFixture(admin)
       admin.close()
+    }
+  }
+
+  test("Doris metadata keeps a visible view when its definition is restricted",
+    Tag("integration"), DorisCompatibility) {
+    val uq = UQContainers.getInstance()
+    val suffix = UUID.randomUUID().toString.replace("-", "").take(12)
+    val user = s"uq_scala_view_user_$suffix"
+    val table = s"uq_scala_view_source_$suffix"
+    val view = s"uq_scala_restricted_view_$suffix"
+    val password = s"UQ_DORIS_VIEW_${UUID.randomUUID().toString.replace("-", "")}"
+    val restrictedPools = new ConnectionPools
+
+    Using.resource(connectionPools.getOrCreateDataSource(DorisEngine).getConnection) { admin =>
+      try {
+        execute(admin, s"CREATE TABLE test.$table (id BIGINT) DUPLICATE KEY(id) " +
+          "DISTRIBUTED BY HASH(id) BUCKETS 1 PROPERTIES ('replication_num'='1')")
+        execute(admin, s"CREATE VIEW test.$view AS SELECT id FROM test.$table")
+        execute(admin, s"CREATE USER '$user'@'%' IDENTIFIED BY '$password'")
+        execute(admin, s"GRANT SELECT_PRIV ON internal.test.$view TO '$user'@'%'")
+        restrictedPools.register(DorisEngine, DorisConfig(
+          uq.getDorisHost, uq.getDorisPort.toString, user, password, "test"))
+        Using.resource(restrictedPools.getOrCreateDataSource(DorisEngine).getConnection) { restricted =>
+          intercept[SQLException] {
+            execute(restricted, s"SHOW CREATE VIEW internal.test.$view")
+          }
+        }
+
+        val provider = new DorisInstanceMetadataProvider(restrictedPools, "restricted")
+        val visible = provider.listTables("restricted", "test").find(_.name == view)
+        assert(visible.exists(table => table.tableType == "VIEW" && table.comment.isEmpty))
+      } finally {
+        restrictedPools.closeAllPools()
+        execute(admin, s"DROP USER IF EXISTS '$user'@'%'")
+        execute(admin, s"DROP VIEW IF EXISTS test.$view")
+        execute(admin, s"DROP TABLE IF EXISTS test.$table")
+      }
     }
   }
 

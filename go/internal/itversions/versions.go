@@ -82,7 +82,10 @@ func (m *Manifest) RoleImage(name, role string) (string, error) {
 }
 
 func (m *Manifest) Validate() error {
-	for _, name := range []string{"gravitino", "doris", "clickhouse", "clickhouse_legacy", "clickhouse_24_8", "clickhouse_estimates", "clickhouse_26_8", "mysql", "postgresql", "hive", "ldap"} {
+	for _, name := range []string{
+		"gravitino", "doris", "doris_4_0", "clickhouse", "clickhouse_legacy", "clickhouse_24_8",
+		"clickhouse_estimates", "clickhouse_26_8", "mysql", "postgresql", "hive", "ldap",
+	} {
 		version, err := m.Version(name)
 		if err != nil {
 			return err
@@ -90,7 +93,7 @@ func (m *Manifest) Validate() error {
 		if !exactVersion.MatchString(version) {
 			return fmt.Errorf("component %q has non-exact version %q in %s", name, version, m.path)
 		}
-		if name == "doris" {
+		if name == "doris" || name == "doris_4_0" {
 			if _, err := m.RoleImage(name, "fe"); err != nil {
 				return err
 			}
@@ -102,6 +105,22 @@ func (m *Manifest) Validate() error {
 		}
 	}
 	return nil
+}
+
+func DorisComponent(configured string) (string, error) {
+	switch configured {
+	case "", "doris":
+		return "doris", nil
+	case "doris_4_0":
+		return configured, nil
+	default:
+		return "", fmt.Errorf("unknown UQ_DORIS_IT_COMPONENT: %q", configured)
+	}
+}
+
+func MatchesDorisVersion(actual, expected string) bool {
+	matched, _ := regexp.MatchString(`(^|[^0-9.])`+regexp.QuoteMeta(expected)+`($|[^0-9.])`, actual)
+	return matched
 }
 
 func (m *Manifest) Path() string { return m.path }

@@ -370,14 +370,16 @@ class QueryResourceEstimatorSuite extends AnyFunSuite {
         |========== STATISTICS ==========
         |planed with unknown column statistics
         |""".stripMargin
-    val result = QueryResourceEstimator.parseDorisPlan(plan)
-    assert(result.scans.size == 2)
-    assert(result.planCardinality.isEmpty)
-    assert(result.scans.forall(_.planCardinality.isEmpty))
-    assert(result.limitations == Seq(DorisStatisticsIncomplete))
-    assert(result.scans.last.pruning.map(item =>
-      item.unit -> (item.before, item.after)) ==
-      Seq(PartitionsUnit -> (3L, 1L), TabletsUnit -> (3L, 1L)))
+    Seq(plan, plan.replace("planed", "planned")).foreach { versionPlan =>
+      val result = QueryResourceEstimator.parseDorisPlan(versionPlan)
+      assert(result.scans.size == 2)
+      assert(result.planCardinality.isEmpty)
+      assert(result.scans.forall(_.planCardinality.isEmpty))
+      assert(result.limitations == Seq(DorisStatisticsIncomplete))
+      assert(result.scans.last.pruning.map(item =>
+        item.unit -> (item.before, item.after)) ==
+        Seq(PartitionsUnit -> (3L, 1L), TabletsUnit -> (3L, 1L)))
+    }
   }
 
   test("Doris complete statistics maps scan and root plan cardinality") {

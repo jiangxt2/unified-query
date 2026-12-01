@@ -10,6 +10,13 @@
       "be": "apache/doris:be-3.0.6.2"
     }
   },
+  "doris_4_0": {
+    "version": "4.0.6",
+    "images": {
+      "fe": "apache/doris:fe-4.0.6",
+      "be": "apache/doris:be-4.0.6"
+    }
+  },
   "clickhouse": {
     "version": "23.3.22.3",
     "image": "clickhouse/clickhouse-server:23.3.22.3"

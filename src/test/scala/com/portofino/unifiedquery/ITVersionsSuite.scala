@@ -11,6 +11,7 @@ class ITVersionsSuite extends AnyFunSuite {
     assert(Map(
       "gravitino" -> versions.version("gravitino"),
       "doris" -> versions.version("doris"),
+      "doris_4_0" -> versions.version("doris_4_0"),
       "clickhouse" -> versions.version("clickhouse"),
       "clickhouse_legacy" -> versions.version("clickhouse_legacy"),
       "clickhouse_24_8" -> versions.version("clickhouse_24_8"),
@@ -23,6 +24,7 @@ class ITVersionsSuite extends AnyFunSuite {
     ) == Map(
       "gravitino" -> "1.3.1",
       "doris" -> "3.0.6.2",
+      "doris_4_0" -> "4.0.6",
       "clickhouse" -> "23.3.22.3",
       "clickhouse_legacy" -> "23.3.22.3",
       "clickhouse_24_8" -> "24.8.14.39",
@@ -35,6 +37,20 @@ class ITVersionsSuite extends AnyFunSuite {
     Seq("clickhouse", "clickhouse_legacy", "clickhouse_24_8", "clickhouse_estimates", "clickhouse_26_8").foreach { component =>
       assert(versions.image(component) == s"clickhouse/clickhouse-server:${versions.version(component)}")
     }
+    for (component <- Seq("doris", "doris_4_0"); role <- Seq("fe", "be")) {
+      assert(versions.image(component, role) == s"apache/doris:$role-${versions.version(component)}")
+    }
+  }
+
+  test("Doris integration selects a pinned component and matches exact runtime versions") {
+    assert(ITVersions.dorisComponent(null) == "doris")
+    assert(ITVersions.dorisComponent("") == "doris")
+    assert(ITVersions.dorisComponent("doris") == "doris")
+    assert(ITVersions.dorisComponent("doris_4_0") == "doris_4_0")
+    intercept[IllegalArgumentException](ITVersions.dorisComponent("clickhouse"))
+    assert(ITVersions.matchesDorisVersion("doris-4.0.6-rc02", "4.0.6"))
+    assert(!ITVersions.matchesDorisVersion("doris-4.0.60", "4.0.6"))
+    assert(!ITVersions.matchesDorisVersion("doris-3.0.6.2", "3.0.6"))
   }
 
   test("manifest loader fails fast for incomplete or floating versions") {

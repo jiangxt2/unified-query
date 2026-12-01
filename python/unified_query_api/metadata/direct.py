@@ -527,7 +527,7 @@ def _mysql_active_roles(value: str) -> list[tuple[str, str]]:
 def _classify_metadata_error(error: BaseException) -> MetadataProviderError:
     if isinstance(error, MetadataProviderError):
         return error
-    errno, _ = _mysql_error_details(error)
+    errno, _, _ = _mysql_error_details(error)
     if errno == 1045:
         return MetadataProviderError(ErrorClass.AUTHENTICATION, str(error))
     if errno in {1044, 1142, 1227}:
@@ -676,7 +676,7 @@ def _database_privileges(
     return result
 
 
-def _mysql_error_details(error: BaseException) -> tuple[int | None, str | None]:
+def _mysql_error_details(error: BaseException) -> tuple[int | None, str | None, str]:
     seen: set[int] = set()
     current: BaseException | None = error
     while current is not None and id(current) not in seen:
@@ -684,13 +684,18 @@ def _mysql_error_details(error: BaseException) -> tuple[int | None, str | None]:
         errno = getattr(current, "errno", None)
         sqlstate = getattr(current, "sqlstate", None)
         if errno is not None:
-            return int(errno), None if sqlstate is None else str(sqlstate)
+            message = getattr(current, "msg", "")
+            return (
+                int(errno),
+                None if sqlstate is None else str(sqlstate),
+                message if isinstance(message, str) else "",
+            )
         current = current.__cause__ or current.__context__
-    return None, None
+    return None, None, ""
 
 
 def _classify_doris_error(error: BaseException) -> MetadataProviderError:
-    errno, _ = _mysql_error_details(error)
+    errno, _, _ = _mysql_error_details(error)
     if errno == 1045:
         return MetadataProviderError(ErrorClass.AUTHENTICATION, str(error))
     if errno in {1044, 1142, 1227}:
@@ -701,8 +706,12 @@ def _classify_doris_error(error: BaseException) -> MetadataProviderError:
 
 
 def _is_view_comment_permission_error(error: BaseException) -> bool:
-    errno, sqlstate = _mysql_error_details(error)
-    return errno == 1142 and sqlstate == "42000"
+    errno, sqlstate, message = _mysql_error_details(error)
+    return (errno == 1142 and sqlstate == "42000") or (
+        errno == 1105
+        and sqlstate == "HY000"
+        and message.startswith("errCode = 2, detailMessage = SHOW CREATE TABLE command denied to user '")
+    )
 
 
 class SqlMetadataProvider(MetadataProvider):

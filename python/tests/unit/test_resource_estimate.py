@@ -304,7 +304,8 @@ def test_clickhouse_empty_plan_and_duplicate_node_ids_are_deterministic():
     ]
 
 
-def test_doris_global_incomplete_statistics_invalidates_all_cardinality():
+@pytest.mark.parametrize("marker", ["planed", "planned"], ids=["doris-3.0", "doris-4.0"])
+def test_doris_global_incomplete_statistics_invalidates_all_cardinality(marker):
     plan = """
 3:VAGGREGATE
 |  cardinality=1
@@ -319,9 +320,8 @@ def test_doris_global_incomplete_statistics_invalidates_all_cardinality():
    tablets=1/3
    cardinality=3000, avgRowSize=4.8
 ========== STATISTICS ==========
-planed with unknown column statistics
 """
-    result = parse_doris_plan(plan)
+    result = parse_doris_plan(plan + f"{marker} with unknown column statistics\n")
     assert len(result.scans) == 2
     assert result.plan_cardinality is None
     assert all(scan.plan_cardinality is None for scan in result.scans)

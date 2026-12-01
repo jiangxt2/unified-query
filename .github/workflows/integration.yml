@@ -18,9 +18,19 @@ env:
 
 jobs:
   jvm:
-    name: JVM / databases and metadata
+    name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - component: doris
+            name: JVM / databases and metadata
+          - component: doris_4_0
+            name: JVM / Doris 4.0.6 compatibility
+    env:
+      UQ_DORIS_IT_COMPONENT: ${{ matrix.component }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -30,12 +40,19 @@ jobs:
           distribution: temurin
           java-version: '11'
           cache: maven
-      - run: mvn --batch-mode --no-transfer-progress test -Pintegration
+      - name: Run database integration tests
+        if: matrix.component == 'doris'
+        run: mvn --batch-mode --no-transfer-progress test -Pintegration
+      - name: Run Doris compatibility tests
+        if: matrix.component == 'doris_4_0'
+        env:
+          UQ_DORIS_IT_ONLY: '1'
+        run: mvn --batch-mode --no-transfer-progress test -Pintegration -DtagsToInclude=doris-compatibility
       - name: Upload integration logs
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
-          name: jvm-database-logs
+          name: jvm-database-logs-${{ matrix.component }}
           path: |
             /tmp/unified-query-ci-logs
             target/surefire-reports
@@ -66,22 +83,33 @@ jobs:
           if-no-files-found: ignore
 
   python:
-    name: Python / database workflows
+    name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
     timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - component: doris
+            name: Python / database workflows
+          - component: doris_4_0
+            name: Python / Doris 4.0.6 compatibility
     env:
       UQ_NATIVE_IT_REQUIRED: '1'
       UQ_RELATIONAL_IT_REQUIRED: '1'
+      UQ_DORIS_IT_COMPONENT: ${{ matrix.component }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        if: matrix.component == 'doris'
         with:
           distribution: temurin
           java-version: '11'
           cache: maven
       - name: Resolve Hive MySQL JDBC driver
+        if: matrix.component == 'doris'
         shell: bash
         run: |
           version="$(python3 -c 'import xml.etree.ElementTree as ET; print((ET.parse("pom.xml").findtext("{http://maven.apache.org/POM/4.0.0}properties/{http://maven.apache.org/POM/4.0.0}mysql.version") or "").strip())')"
@@ -91,9 +119,16 @@ jobs:
       - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10
         with:
           python-version: '3.12'
-      - run: uv sync --locked --extra dev --extra postgres --extra hive --extra integration
+      - name: Install general integration dependencies
+        if: matrix.component == 'doris'
+        run: uv sync --locked --extra dev --extra postgres --extra hive --extra integration
+        working-directory: python
+      - name: Install Doris integration dependencies
+        if: matrix.component == 'doris_4_0'
+        run: uv sync --locked --extra dev --extra hive --extra integration
         working-directory: python
       - name: Prepare Hive integration images
+        if: matrix.component == 'doris'
         shell: bash
         run: |
           images="$(python3 -c 'import json; v=json.load(open("it-versions.json")); print("\n".join(v[n]["image"] for n in ("mysql", "hive", "gravitino")))')"
@@ -103,16 +138,25 @@ jobs:
             fi
           done <<< "$images"
       - name: Run self-contained integration tests
+        if: matrix.component == 'doris'
         working-directory: python
         run: >-
           uv run --locked --no-sync pytest -v -m integration
           tests/integration tests/clickhouse
           --ignore=tests/integration/test_clickhouse_legacy_compatibility.py
+      - name: Run Doris compatibility tests
+        if: matrix.component == 'doris_4_0'
+        working-directory: python
+        run: >-
+          uv run --locked --no-sync pytest -v -m integration
+          tests/integration/test_doris_workflow.py
+          tests/integration/test_doris_metadata.py
+          tests/integration/test_resource_estimate_workflow.py::test_doris_resource_estimate_workflow
       - name: Upload integration logs
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
-          name: python-database-logs
+          name: python-database-logs-${{ matrix.component }}
           path: /tmp/unified-query-ci-logs
           if-no-files-found: ignore
 
@@ -146,19 +190,31 @@ jobs:
           if-no-files-found: ignore
 
   go-databases:
-    name: Go / SQL and HiveServer2 metadata
+    name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
     timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - component: doris
+            name: Go / SQL and HiveServer2 metadata
+          - component: doris_4_0
+            name: Go / Doris 4.0.6 compatibility
+    env:
+      UQ_DORIS_IT_COMPONENT: ${{ matrix.component }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        if: matrix.component == 'doris'
         with:
           distribution: temurin
           java-version: '11'
           cache: maven
       - name: Resolve Hive MySQL JDBC driver
+        if: matrix.component == 'doris'
         shell: bash
         run: |
           version="$(python3 -c 'import xml.etree.ElementTree as ET; print((ET.parse("pom.xml").findtext("{http://maven.apache.org/POM/4.0.0}properties/{http://maven.apache.org/POM/4.0.0}mysql.version") or "").strip())')"
@@ -170,6 +226,7 @@ jobs:
           go-version: '1.21'
           cache-dependency-path: go/sqlmetadata/integration/go.sum
       - name: Build Gravitino ClickHouse integration image
+        if: matrix.component == 'doris'
         shell: bash
         run: |
           set -euo pipefail
@@ -182,12 +239,17 @@ jobs:
           cp "$HOME/.m2/repository/com/clickhouse/clickhouse-jdbc/0.7.1/clickhouse-jdbc-0.7.1-all.jar" "$context/"
           docker build --build-arg "GRAVITINO_VERSION=$version" -t "unified-query/gravitino-clickhouse-it:$version" -f go/sqlmetadata/integration/gravitino-clickhouse-image/Dockerfile "$context"
       - name: Run database and Hive integration tests
+        if: matrix.component == 'doris'
         working-directory: go/sqlmetadata/integration
         run: go test -mod=readonly -tags=integration -timeout=40m -count=1 -v -run '^TestReal(SQLMetadataProviders|HiveServer2MetadataProviderAndGravitinoParity)$' .
+      - name: Run Doris compatibility tests
+        if: matrix.component == 'doris_4_0'
+        working-directory: go/sqlmetadata/integration
+        run: go test -mod=readonly -tags=integration -timeout=10m -count=1 -v -run '^TestRealSQLMetadataProviders$/^doris$' .
       - name: Upload integration logs
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
-          name: go-database-logs
+          name: go-database-logs-${{ matrix.component }}
           path: /tmp/unified-query-ci-logs
           if-no-files-found: ignore

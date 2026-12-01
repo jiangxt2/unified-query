@@ -45,8 +45,11 @@ public class UQContainers implements AutoCloseable {
   private static final Logger LOG = LoggerFactory.getLogger(UQContainers.class);
 
   private static final ITVersions VERSIONS = ITVersions.getInstance();
-  private static final String DORIS_FE_IMAGE = VERSIONS.image("doris", "fe");
-  private static final String DORIS_BE_IMAGE = VERSIONS.image("doris", "be");
+  private static final String DORIS_COMPONENT =
+      ITVersions.dorisComponent(System.getenv("UQ_DORIS_IT_COMPONENT"));
+  private static final String DORIS_VERSION = VERSIONS.version(DORIS_COMPONENT);
+  private static final String DORIS_FE_IMAGE = VERSIONS.image(DORIS_COMPONENT, "fe");
+  private static final String DORIS_BE_IMAGE = VERSIONS.image(DORIS_COMPONENT, "be");
   private static final String CLICKHOUSE_IMAGE = VERSIONS.image("clickhouse");
   private static final String MYSQL_IMAGE = VERSIONS.image("mysql");
   private static final String POSTGRESQL_IMAGE = VERSIONS.image("postgresql");
@@ -142,7 +145,15 @@ public class UQContainers implements AutoCloseable {
    * Idempotent — subsequent calls are no-ops.
    */
   public synchronized void start() {
+    start(false);
+  }
+
+  /** Starts the shared fixture with only Doris and its Gravitino catalog when requested. */
+  public synchronized void start(boolean dorisOnly) {
     if (started) {
+      if (!dorisOnly && clickhouse == null) {
+        throw new IllegalStateException("Doris-only containers cannot serve the full integration suite");
+      }
       LOG.info("UQContainers already started, skipping");
       return;
     }
@@ -150,23 +161,23 @@ public class UQContainers implements AutoCloseable {
       throw new IllegalStateException("UQContainers has been closed and cannot be restarted. " +
           "Create a new JVM process to restart containers.");
     }
-    LOG.info("Starting UQContainers (Doris + ClickHouse + MySQL + PostgreSQL + Gravitino)...");
-
     try {
-      startClickHouse();
+      if (!dorisOnly) {
+        startClickHouse();
+      }
       startDoris();
-      startMySQL();
-      startPostgreSQL();
+      if (!dorisOnly) {
+        startMySQL();
+        startPostgreSQL();
+      }
       startGravitino();
-
-      // Write dynamic ports for Python IT tests
-      writeEnvFile();
+      if (!dorisOnly) {
+        createClickHouseTestDatabase();
+        writeEnvFile();
+      }
 
       started = true;
       closed = false;
-      LOG.info("All UQContainers started successfully — Doris:{}, ClickHouse:{}, " +
-              "MySQL:{}, PostgreSQL:{}, Gravitino:{}",
-          dorisPort, clickhousePort, mysqlPort, postgresqlPort, gravitinoPort);
     } catch (Exception e) {
       LOG.error("Failed to start UQContainers", e);
       try {
@@ -180,7 +191,7 @@ public class UQContainers implements AutoCloseable {
 
   // ── Container startup helpers ──
 
-  private void startDoris() {
+  private void startDoris() throws IOException, InterruptedException {
     LOG.info("Starting Doris FE/BE containers (images: {}, {})...",
         DORIS_FE_IMAGE, DORIS_BE_IMAGE);
     dorisNetwork = Network.newNetwork();
@@ -218,7 +229,21 @@ public class UQContainers implements AutoCloseable {
     LOG.info("Doris containers started, FE host={}, queryPort={}",
         dorisFe.getHost(), dorisPort);
 
+    registerDorisBackend();
     waitForDorisReady();
+  }
+
+  private void registerDorisBackend() throws IOException, InterruptedException {
+    // Connector/J reads server variables with SELECT during connect. Doris 4.0.6 needs a BE
+    // even for that query, so register the backend with the FE image's MySQL client first.
+    var result = dorisFe.execInContainer(
+        "mysql", "--protocol=TCP", "--host=127.0.0.1", "--port=" + DORIS_MYSQL_PORT,
+        "--user=" + DORIS_USER, "--connect-timeout=3",
+        "--execute=ALTER SYSTEM ADD BACKEND 'doris-be:" + DORIS_BE_HEARTBEAT_PORT + "'");
+    if (result.getExitCode() != 0) {
+      throw new IllegalStateException("Failed to register Doris BE: " + result.getStderr());
+    }
+    LOG.info("Registered Doris BE in FE metadata");
   }
 
   private void waitForDorisReady() {
@@ -230,16 +255,6 @@ public class UQContainers implements AutoCloseable {
         .until(() -> {
           try (Connection conn = DriverManager.getConnection(jdbcUrl, DORIS_USER, DORIS_PASSWORD);
                Statement stmt = conn.createStatement()) {
-            boolean hasBackend;
-            try (ResultSet current = stmt.executeQuery("SHOW BACKENDS")) {
-              hasBackend = current.next();
-            }
-            if (!hasBackend) {
-              stmt.execute(String.format(
-                  "ALTER SYSTEM ADD BACKEND 'doris-be:%d'", DORIS_BE_HEARTBEAT_PORT));
-              LOG.info("Registered Doris BE in FE metadata");
-              return false;
-            }
             int aliveCount = 0;
             String backendVersion = "";
             try (ResultSet rs = stmt.executeQuery("SHOW PROC '/backends'")) {
@@ -264,13 +279,14 @@ public class UQContainers implements AutoCloseable {
               }
             }
             if (aliveCount > 0) {
-              assertVersion("Doris BE", backendVersion, VERSIONS.version("doris"));
+              assertDorisVersion("BE", backendVersion);
               try (ResultSet frontends = stmt.executeQuery("SHOW FRONTENDS")) {
                 if (!frontends.next()) {
                   throw new IllegalStateException("Doris FE metadata is empty");
                 }
-                assertVersion("Doris FE", frontends.getString("Version"),
-                    VERSIONS.version("doris"));
+                String frontendVersion = frontends.getString("Version");
+                assertDorisVersion("FE", frontendVersion);
+                LOG.info("Doris runtime versions — FE: {}, BE: {}", frontendVersion, backendVersion);
               }
               LOG.info("Doris health check passed: {} backends alive with capacity", aliveCount);
               // Create test database (fresh container doesn't have it)
@@ -442,8 +458,6 @@ public class UQContainers implements AutoCloseable {
     waitForGravitinoReady();
     createMetalake("it_test_metalake");
     registerDorisCatalog("it_test_metalake", "doris");
-    // Create the ClickHouse test database and deterministic metadata seed.
-    createClickHouseTestDatabase();
   }
 
   private void waitForGravitinoReady() {
@@ -719,6 +733,13 @@ public class UQContainers implements AutoCloseable {
     if (!normalized.contains(expected)) {
       throw new IllegalStateException(
           component + " runtime version '" + normalized + "' does not match " + expected);
+    }
+  }
+
+  private static void assertDorisVersion(String role, String actual) {
+    if (!ITVersions.matchesDorisVersion(actual, DORIS_VERSION)) {
+      throw new IllegalStateException(
+          "Doris " + role + " runtime version '" + actual + "' does not match " + DORIS_VERSION);
     }
   }
 }

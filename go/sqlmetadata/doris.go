@@ -572,15 +572,27 @@ func classifyDorisError(err error) error {
 }
 
 func isDorisViewCommentPermissionError(err error) bool {
-	number, state, ok := mysqlErrorDetails(err)
-	return ok && isDorisViewCommentPermission(number, state)
+	wireError, ok := mysqlWireErrorDetails(err)
+	if !ok {
+		return false
+	}
+	return (wireError.number == 1142 && wireError.state == "42000") ||
+		(wireError.number == 1105 && wireError.state == "HY000" &&
+			strings.HasPrefix(wireError.message, "errCode = 2, detailMessage = SHOW CREATE TABLE command denied to user '"))
 }
 
-func isDorisViewCommentPermission(number uint64, state string) bool {
-	return number == 1142 && state == "42000"
+type mysqlWireError struct {
+	number  uint64
+	state   string
+	message string
 }
 
 func mysqlErrorDetails(err error) (uint64, string, bool) {
+	wireError, ok := mysqlWireErrorDetails(err)
+	return wireError.number, wireError.state, ok
+}
+
+func mysqlWireErrorDetails(err error) (mysqlWireError, bool) {
 	for current := err; current != nil; current = errors.Unwrap(current) {
 		value := reflect.ValueOf(current)
 		if value.Kind() == reflect.Pointer {
@@ -596,19 +608,23 @@ func mysqlErrorDetails(err error) (uint64, string, bool) {
 		number := value.FieldByName("Number")
 		state := value.FieldByName("SQLState")
 		if !number.IsValid() || !state.IsValid() || state.Kind() != reflect.Array {
-			return 0, "", false
+			return mysqlWireError{}, false
 		}
 		numberValue, ok := unsignedReflectValue(number)
 		if !ok || state.Type().Elem().Kind() != reflect.Uint8 {
-			return 0, "", false
+			return mysqlWireError{}, false
 		}
 		bytes := make([]byte, state.Len())
 		for index := 0; index < state.Len(); index++ {
 			bytes[index] = byte(state.Index(index).Uint())
 		}
-		return numberValue, string(bytes), true
+		details := mysqlWireError{number: numberValue, state: string(bytes)}
+		if message := value.FieldByName("Message"); message.Kind() == reflect.String {
+			details.message = message.String()
+		}
+		return details, true
 	}
-	return 0, "", false
+	return mysqlWireError{}, false
 }
 
 func unsignedReflectValue(value reflect.Value) (uint64, bool) {

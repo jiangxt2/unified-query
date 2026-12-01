@@ -1,6 +1,6 @@
 package com.portofino.unifiedquery.operations
 
-import com.portofino.unifiedquery.{BaseIT, ITVersions}
+import com.portofino.unifiedquery.{BaseIT, DorisCompatibility, ITVersions}
 import com.portofino.unifiedquery.config.ClickHouseConfig
 import com.portofino.unifiedquery.connector.{ClickHouseEngine, DorisEngine}
 import com.portofino.unifiedquery.utils.{EngineUtils, EngineUtilsJava}
@@ -206,7 +206,7 @@ class DorisQueryResourceEstimateIT extends BaseIT {
   }
 
   test("Doris estimates distinguish pruning, plan cardinality and incomplete statistics",
-    Tag("integration")) {
+    Tag("integration"), DorisCompatibility) {
     waitForStatisticsStorage()
     val table = "it_resource_doris_" + System.currentTimeMillis()
     try {

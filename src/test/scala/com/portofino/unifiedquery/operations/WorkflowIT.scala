@@ -1,6 +1,6 @@
 package com.portofino.unifiedquery.operations
 
-import com.portofino.unifiedquery.BaseIT
+import com.portofino.unifiedquery.{BaseIT, DorisCompatibility}
 import com.portofino.unifiedquery.connector.{ClickHouseEngine, DorisEngine}
 import com.portofino.unifiedquery.utils.EngineUtils
 import org.scalatest.Tag
@@ -12,7 +12,8 @@ class WorkflowIT extends BaseIT {
 
   implicit val ec: scala.concurrent.ExecutionContext = scala.concurrent.ExecutionContext.global
 
-  test("Doris workflow: insert, query, paginate, fetch first row, and drop table", Tag("integration")) {
+  test("Doris workflow: insert, query, paginate, fetch first row, and drop table",
+    Tag("integration"), DorisCompatibility) {
     val tableName = s"it_wf_${System.currentTimeMillis()}"
     try {
       val ids = 1 to 100

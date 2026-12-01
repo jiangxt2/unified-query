@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/go-sql-driver/mysql"
 	uq "github.com/jiangxt2/unified-query/go/v2"
 )
 
@@ -189,17 +190,33 @@ func TestDorisCanonicalAndAliasUseInstanceScopeQueryContracts(t *testing.T) {
 	}
 }
 
-func TestDorisViewCommentDowngradeRequiresExactStructuredCode(t *testing.T) {
-	if !isDorisViewCommentPermission(1142, "42000") {
-		t.Fatal("locked Doris SHOW VIEW permission error must be optional in view-comment context")
-	}
-	for _, value := range []struct {
-		number uint64
-		state  string
-	}{{1045, "28000"}, {1044, "42000"}, {1142, "28000"}, {1227, "42000"}} {
-		if isDorisViewCommentPermission(value.number, value.state) {
-			t.Fatalf("unrelated Doris error was made optional: %#v", value)
-		}
+func TestDorisViewCommentDowngradeRequiresMatchingDriverError(t *testing.T) {
+	const denied = "errCode = 2, detailMessage = SHOW CREATE TABLE command denied to user " +
+		"'reader'@'localhost' for table 'app: orders_view'"
+	for _, test := range []struct {
+		name    string
+		number  uint16
+		state   string
+		message string
+		want    bool
+	}{
+		{"doris-3.0", 1142, "42000", "command denied", true},
+		{"doris-4.0", 1105, "HY000", denied, true},
+		{"authentication", 1045, "28000", "authentication failed", false},
+		{"database-denied", 1044, "42000", "database access denied", false},
+		{"wrong-sqlstate", 1142, "28000", "command denied", false},
+		{"wrong-wrapped-sqlstate", 1105, "42000", denied, false},
+		{"different-privilege", 1227, "42000", "permission denied", false},
+		{"generic-doris-error", 1105, "HY000", "errCode = 2, detailMessage = internal failure", false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			driverError := &mysql.MySQLError{Number: test.number, Message: test.message}
+			copy(driverError.SQLState[:], test.state)
+			wrapped := metadataError(uq.MetadataPermission, "metadata operation failed", driverError)
+			if got := isDorisViewCommentPermissionError(wrapped); got != test.want {
+				t.Fatalf("optional view comment = %t, want %t", got, test.want)
+			}
+		})
 	}
 }
 

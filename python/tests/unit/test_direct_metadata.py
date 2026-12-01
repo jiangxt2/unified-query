@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from urllib.error import URLError
 
 import pytest
+from mysql.connector.errors import DatabaseError
 
 from unified_query_api.connectors.gravitino_client import (
     MAX_GRAVITINO_RESPONSE_BYTES,
@@ -452,13 +453,22 @@ def test_doris_grant_parser_fails_closed_for_missing_columns_and_malformed_scope
         assert captured.value.error_class == ErrorClass.MAPPING
 
 
-def test_doris_view_comment_only_downgrades_the_locked_structured_permission_error():
-    class DorisPermissionError(RuntimeError):
-        errno = 1142
-        sqlstate = "42000"
+DORIS_VIEW_DENIED = (
+    "errCode = 2, detailMessage = SHOW CREATE TABLE command denied to user "
+    "'reader'@'localhost' for table 'app: orders_view'"
+)
 
+
+@pytest.mark.parametrize(
+    ("errno", "sqlstate", "message"),
+    [
+        pytest.param(1142, "42000", "command denied", id="doris-3.0"),
+        pytest.param(1105, "HY000", DORIS_VIEW_DENIED, id="doris-4.0"),
+    ],
+)
+def test_doris_view_comment_is_optional_after_permission_denial(errno, sqlstate, message):
     provider = SqlMetadataProvider(
-        DorisFakeConnector(view_error=DorisPermissionError("command denied")),
+        DorisFakeConnector(view_error=DatabaseError(msg=message, errno=errno, sqlstate=sqlstate)),
         "doris-instance",
         "catalog",
         "app",
@@ -466,19 +476,28 @@ def test_doris_view_comment_only_downgrades_the_locked_structured_permission_err
     tables = provider.list_tables("catalog", "app")
     assert next(table for table in tables if table.name == "orders_view").comment == ""
 
-    class AuthenticationError(RuntimeError):
-        errno = 1045
-        sqlstate = "28000"
 
+@pytest.mark.parametrize(
+    ("errno", "sqlstate", "message", "error_class"),
+    [
+        pytest.param(1045, "28000", "authentication failed", ErrorClass.AUTHENTICATION, id="authentication"),
+        pytest.param(
+            1105, "HY000", "errCode = 2, detailMessage = internal failure", ErrorClass.UNKNOWN,
+            id="generic-doris-error",
+        ),
+        pytest.param(1105, "42000", DORIS_VIEW_DENIED, ErrorClass.PERMISSION, id="wrong-sqlstate"),
+    ],
+)
+def test_doris_view_comment_propagates_other_errors(errno, sqlstate, message, error_class):
     provider = SqlMetadataProvider(
-        DorisFakeConnector(view_error=AuthenticationError("authentication failed")),
+        DorisFakeConnector(view_error=DatabaseError(msg=message, errno=errno, sqlstate=sqlstate)),
         "doris-instance",
         "catalog",
         "app",
     )
     with pytest.raises(MetadataProviderError) as captured:
         provider.list_tables("catalog", "app")
-    assert captured.value.error_class == ErrorClass.AUTHENTICATION
+    assert captured.value.error_class == error_class
 
 
 def test_clickhouse_adapter_reuses_existing_typed_metadata_client():

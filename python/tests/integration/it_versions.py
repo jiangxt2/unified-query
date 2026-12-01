@@ -9,11 +9,24 @@ from pathlib import Path
 from typing import Any
 
 _MANIFEST = "it-versions.json"
+_DORIS_COMPONENTS = ("doris", "doris_4_0")
 _COMPONENTS = (
-    "gravitino", "doris", "clickhouse", "clickhouse_legacy", "clickhouse_24_8", "clickhouse_estimates", "clickhouse_26_8",
+    "gravitino", *_DORIS_COMPONENTS, "clickhouse", "clickhouse_legacy",
+    "clickhouse_24_8", "clickhouse_estimates", "clickhouse_26_8",
     "mysql", "postgresql", "hive", "kyuubi", "ldap",
 )
 _EXACT_VERSION = re.compile(r"^[0-9]+(?:\.[0-9]+){1,3}$")
+
+
+def doris_component(configured: str | None) -> str:
+    component = configured or "doris"
+    if component not in _DORIS_COMPONENTS:
+        raise ValueError(f"Unknown UQ_DORIS_IT_COMPONENT: {component}")
+    return component
+
+
+def matches_doris_version(actual: str, expected: str) -> bool:
+    return re.search(rf"(?<![0-9.]){re.escape(expected)}(?![0-9.])", actual) is not None
 
 
 @dataclass(frozen=True)
@@ -52,7 +65,7 @@ class ITVersions:
             version = self.version(component)
             if not _EXACT_VERSION.fullmatch(version):
                 raise RuntimeError(f"Component '{component}' has non-exact version '{version}' in {self.path}")
-            if component == "doris":
+            if component in _DORIS_COMPONENTS:
                 self.image(component, "fe")
                 self.image(component, "be")
             else:

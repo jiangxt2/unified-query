@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 /** Loads the repository-level, test-only integration component manifest. */
 public final class ITVersions {
@@ -89,15 +90,31 @@ public final class ITVersions {
     return path;
   }
 
+  static String dorisComponent(String configured) {
+    if (configured == null || configured.isEmpty()) {
+      return "doris";
+    }
+    if ("doris".equals(configured) || "doris_4_0".equals(configured)) {
+      return configured;
+    }
+    throw new IllegalArgumentException("Unknown UQ_DORIS_IT_COMPONENT: " + configured);
+  }
+
+  static boolean matchesDorisVersion(String actual, String expected) {
+    return actual != null && Pattern.compile("(?<![0-9.])" + Pattern.quote(expected) + "(?![0-9.])")
+        .matcher(actual).find();
+  }
+
   private void validate() {
     for (String component : new String[]{
-        "gravitino", "doris", "clickhouse", "clickhouse_legacy", "clickhouse_24_8", "clickhouse_estimates", "clickhouse_26_8",
+        "gravitino", "doris", "doris_4_0", "clickhouse", "clickhouse_legacy", "clickhouse_24_8",
+        "clickhouse_estimates", "clickhouse_26_8",
         "mysql", "postgresql", "hive", "kyuubi", "ldap"}) {
       String version = version(component);
       if (!version.matches("[0-9]+(?:\\.[0-9]+){1,3}")) {
         throw invalid("Component '" + component + "' has non-exact version '" + version + "'");
       }
-      if ("doris".equals(component)) {
+      if ("doris".equals(component) || "doris_4_0".equals(component)) {
         image(component, "fe");
         image(component, "be");
       } else {

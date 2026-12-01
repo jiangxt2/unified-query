@@ -17,7 +17,8 @@ Set `JAVA_HOME` explicitly for Maven validation. The system default Java does no
 
 | Service | Version | Validated scope |
 | --- | --- | --- |
-| Doris | 3.0.6.2 | JVM/Python business queries and three-language metadata |
+| Doris | 3.0.6.2 | Default integration baseline for JVM/Python queries, writes, and resource estimates, plus three-language metadata |
+| Doris | 4.0.6 | Dedicated JVM/Python query, write, and resource-estimate cases, plus three-language metadata |
 | ClickHouse | 23.3.22.3 | Default integration baseline; native direct metadata and restricted-user compatibility |
 | ClickHouse | 24.8.14.39, 26.8.1.2041 | Three-language native direct metadata and restricted-user compatibility |
 | MySQL | 8.4.10 | JVM/Python queries, three-language metadata, and server-side Hive Metastore backend |
@@ -27,6 +28,8 @@ Set `JAVA_HOME` explicitly for Maven validation. The system default Java does no
 | Gravitino | 1.3.1 | Metadata, fallback, and Lakehouse integration baseline |
 
 `it-versions.json` is the integration infrastructure version source. Do not use floating container tags; verify the running version through SQL, API, or CLI. Hive 3.1.3 observations below describe previous validation; the current CI baseline is Hive 4.2.0.
+
+The [database integration workflow](../.github/workflows/integration.yml) runs the general database suites on Doris 3.0.6.2 and dedicated Doris cases on 4.0.6. The test fixtures select 4.0.6 with `UQ_DORIS_IT_COMPONENT=doris_4_0` and default to 3.0.6.2. They verify the running FE and BE versions before executing the cases.
 
 The ClickHouse metadata compatibility entry point, `scripts/ci_clickhouse_metadata.sh`, requires a fresh isolated service. Set `UQ_CLICKHOUSE_COMPAT_HOST`, `UQ_CLICKHOUSE_COMPAT_PORT`, `UQ_CLICKHOUSE_COMPAT_ISOLATED=1`, and `UQ_CLICKHOUSE_COMPAT_COMPONENT` (`clickhouse_legacy`, `clickhouse_24_8`, `clickhouse`, or `clickhouse_26_8`). Set `UQ_CLICKHOUSE_COMPAT_ADMIN_USER` and `UQ_CLICKHOUSE_COMPAT_ADMIN_PASSWORD` if the admin is not passwordless `default`; outside CI provide a new `UQ_CLICKHOUSE_COMPAT_STATE_FILE`. The script verifies the version, runs Go, Python, and Scala direct metadata tests, and cleans up only the resources recorded in its state file. Each component needs a fresh service; callers provide the service and language toolchains.
 
@@ -67,7 +70,7 @@ Hive database privileges remain unknown and partition listing returns `UNAVAILAB
 
 ## SQL resource estimates
 
-Scala/Java and Python provide structured plan-level estimates for ClickHouse 25.3.2.39 and Doris 3.0.6.2; MySQL, PostgreSQL, HiveServer2, and Go do not provide them. Resource-estimate tests start a separate pinned ClickHouse 25.3 container; the general integration baseline remains 23.3. ClickHouse reports estimated MergeTree rows and index/partition parts or granules, not output rows. Ambiguous repeated scans use `SCAN_ESTIMATE_CORRELATION_UNAVAILABLE`; executable expression subqueries receive only safe topology analysis. Doris reports partition/tablet pruning and optimizer cardinality; missing global column statistics and negative node sentinels yield unknown cardinality.
+Scala/Java and Python provide structured plan-level estimates for ClickHouse 25.3.2.39 and Doris 3.0.6.2 and 4.0.6. MySQL, PostgreSQL, HiveServer2, and Go do not provide them. Resource-estimate tests start a separate pinned ClickHouse 25.3 container alongside the general 23.3 integration baseline. ClickHouse reports estimated MergeTree rows and index or partition parts or granules. Ambiguous repeated scans use `SCAN_ESTIMATE_CORRELATION_UNAVAILABLE`. Executable expression subqueries receive only safe topology analysis. Doris reports partition and tablet pruning and optimizer cardinality. Plans with missing global column statistics and nodes with negative cardinality sentinels yield unknown cardinality.
 
 For ClickHouse, JVM HTTP/JDBC is validated and native follows the same JDBC contract; MySQL wire is rejected before pool creation because Connector/J 8.4 is incompatible with ClickHouse 25.3's compatibility interface. Python native and MySQL-wire parameterized estimates have real IT coverage; HTTP uses the existing clickhouse-connect query path.
 
@@ -98,6 +101,8 @@ Gravitino `LoadTable` projects partition source columns into existing `partition
 ClickHouse direct metadata prefers `SHOW`. For 23.3, unsupported `SHOW FULL COLUMNS` falls back to `system.columns`; failure or no visible columns returns an error instead of inventing key flags. Versions 23.3 and 24.8 return unknown database privileges when `CHECK GRANT` is unsupported. Same-identity Gravitino objects must be a subset of direct objects, with shared fields compared semantically using the [Gravitino ClickHouse type mapping](https://gravitino.apache.org/docs/1.2.0/jdbc-clickhouse-catalog/#table-column-types). Nullability is compared separately; native type strings need not match canonical strings. Direct mode may expose additional comments, keys, and privileges.
 
 Doris direct metadata enumerates visible databases with `SHOW DATABASES`, `SHOW FULL TABLES`, `SHOW FULL COLUMNS`, `SHOW CREATE`, and `SHOW GRANTS`; `doris-instance` is a compatibility alias for canonical `doris`. It does not read `information_schema` or MySQL privilege tables in the production metadata path. Only global, `internal` catalog, and database-level `SELECT_PRIV`/`LOAD_PRIV` contribute to database read/write flags; table/column grants are not promoted. Create-table and Distributed-table privileges remain unknown. Identifier segments are quoted and backticks escaped, subject to server naming rules. Gravitino objects are compared as a same-identity subset; known Gravitino 1.2.0 Doris complex-type mapping defects are not copied by direct mode.
+
+When Doris denies `SHOW CREATE VIEW` for a visible view, the metadata provider returns the view with an empty comment.
 
 MySQL direct mode enumerates visible databases and uses server `SHOW GRANTS`, including enabled roles; `mysql-instance` is an alias. PostgreSQL enumerates visible schemas within the configured database and uses `has_schema_privilege` for determinable schema CREATE rights; `postgresql-database` is an alias. Both retain canonical engine names and same-identity Gravitino subset expectations.
 

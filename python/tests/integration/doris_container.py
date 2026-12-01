@@ -13,7 +13,7 @@ import docker
 import mysql.connector
 from docker.errors import DockerException
 
-from tests.integration.it_versions import IT_VERSIONS
+from tests.integration.it_versions import IT_VERSIONS, doris_component, matches_doris_version
 
 logger = logging.getLogger(__name__)
 
@@ -32,10 +32,12 @@ class DorisEndpoint:
 
 
 class DorisEnvironment:
-    """Own one Doris 3.0.6.2 FE/BE pair and verify both runtime versions."""
+    """Own one pinned Doris FE/BE pair and verify both runtime versions."""
 
     def __init__(self, startup_timeout: float = 180.0) -> None:
         self.startup_timeout = startup_timeout
+        self._component = doris_component(os.getenv("UQ_DORIS_IT_COMPONENT"))
+        self._version = IT_VERSIONS.version(self._component)
         self._client = None
         self._network = None
         self._fe = None
@@ -50,7 +52,7 @@ class DorisEnvironment:
             self._client.ping()
             self._network = self._client.networks.create(f"uq-py-doris-{suffix}")
             self._fe = self._client.containers.run(
-                IT_VERSIONS.image("doris", "fe"),
+                IT_VERSIONS.image(self._component, "fe"),
                 detach=True,
                 name=fe_name,
                 hostname=fe_name,
@@ -65,7 +67,7 @@ class DorisEnvironment:
             endpoint = DorisEndpoint("127.0.0.1", self._mapped_port(self._fe, DORIS_QUERY_PORT))
             self._wait_for_query(endpoint)
             self._be = self._client.containers.run(
-                IT_VERSIONS.image("doris", "be"),
+                IT_VERSIONS.image(self._component, "be"),
                 detach=True,
                 name=be_name,
                 hostname=be_name,
@@ -80,7 +82,6 @@ class DorisEnvironment:
                 ],
             )
             self._wait_for_backend(endpoint, be_name)
-            logger.info("Doris IT ready: version=%s", IT_VERSIONS.version("doris"))
             return endpoint
         except Exception:
             self.stop()
@@ -108,7 +109,8 @@ class DorisEnvironment:
         self._client = None
 
     def _wait_for_query(self, endpoint: DorisEndpoint) -> None:
-        self._wait(lambda: self._query(endpoint, "SELECT 1"), "Doris FE query port")
+        # SHOW BACKENDS works before a BE is registered, even when SELECT 1 requires a BE.
+        self._wait(lambda: self._query(endpoint, "SHOW BACKENDS"), "Doris FE query port")
 
     def _wait_for_backend(self, endpoint: DorisEndpoint, be_name: str) -> None:
         registered = False
@@ -134,13 +136,14 @@ class DorisEnvironment:
                     if not alive:
                         return False
                     version = str(alive[0].get("Version", ""))
-                    if IT_VERSIONS.version("doris") not in version:
-                        raise RuntimeError(f"Doris BE runtime version {version!r} is not exact")
+                    if not matches_doris_version(version, self._version):
+                        raise RuntimeError(f"Doris BE runtime version {version!r} does not match {self._version}")
                     cursor.execute("SHOW FRONTENDS")
                     frontends = cursor.fetchall()
                     fe_version = str(frontends[0].get("Version", "")) if frontends else ""
-                    if IT_VERSIONS.version("doris") not in fe_version:
-                        raise RuntimeError(f"Doris FE runtime version {fe_version!r} is not exact")
+                    if not matches_doris_version(fe_version, self._version):
+                        raise RuntimeError(f"Doris FE runtime version {fe_version!r} does not match {self._version}")
+                    logger.info("Doris runtime versions — FE: %s, BE: %s", fe_version, version)
                     cursor.execute("CREATE DATABASE IF NOT EXISTS test")
                     return True
                 finally:

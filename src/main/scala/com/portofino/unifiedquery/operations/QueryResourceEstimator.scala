@@ -384,8 +384,9 @@ private[operations] object QueryResourceEstimator {
     val starts = lines.zipWithIndex.collect {
       case (DorisScanStart(id, _), index) => id -> index
     }
-    val statisticsIncomplete =
-      plan.toLowerCase(Locale.ROOT).contains("planed with unknown column statistics")
+    val normalizedPlan = plan.toLowerCase(Locale.ROOT)
+    val statisticsIncomplete = normalizedPlan.contains("planed with unknown column statistics") ||
+      normalizedPlan.contains("planned with unknown column statistics")
 
     val scans = starts.zipWithIndex.map { case ((id, start), ordinal) =>
       val end = starts.lift(ordinal + 1).map(_._2).getOrElse(lines.size)
