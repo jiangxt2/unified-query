@@ -2,6 +2,7 @@
 
 import importlib.util
 import io
+import json
 import subprocess
 from pathlib import Path
 from unittest.mock import patch
@@ -65,3 +66,25 @@ def test_cleanup_failure_does_not_replace_startup_error(capsys):
             module.run()
 
     assert "cleanup failure" in capsys.readouterr().err
+
+
+def test_go_output_ignores_download_messages_on_stderr(tmp_path, capsys):
+    events = [
+        {"Action": "pass", "Test": "TestIT_LakehouseMetadata/generic-lance"},
+        {"Action": "pass", "Test": "TestIT_LakehouseMetadata/iceberg"},
+    ]
+    stdout = "\n".join(json.dumps(event) for event in events) + "\n"
+    result = subprocess.CompletedProcess([], 0, stdout=stdout, stderr="go: downloading module\n")
+    with patch.object(module.subprocess, "run", return_value=result):
+        module.run_go_tests({}, tmp_path, "test-password")
+    assert (tmp_path / "go.json").read_text() == stdout
+    assert "go: downloading module" in (tmp_path / "go-stderr.log").read_text()
+    assert "go: downloading module" in capsys.readouterr().err
+
+
+def test_go_output_requires_both_lakehouse_tests(tmp_path):
+    result = subprocess.CompletedProcess([], 0, stdout='{"Action":"pass","Test":"TestIT_LakehouseMetadata/iceberg"}\n',
+                                         stderr="")
+    with patch.object(module.subprocess, "run", return_value=result):
+        with pytest.raises(RuntimeError, match="did not both run"):
+            module.run_go_tests({}, tmp_path, "test-password")

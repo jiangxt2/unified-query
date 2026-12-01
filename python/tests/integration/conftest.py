@@ -152,7 +152,7 @@ def native_conn(native_clickhouse_endpoint):
 
 @pytest.fixture(scope="session")
 def hive_runtime():
-    """Start exact Hive 3.1.3 + MySQL 8.4.10 infrastructure for Python IT."""
+    """Start exact Hive 4.2.0 + MySQL 8.4.10 infrastructure for Python IT."""
     environment = HiveEnvironment()
     try:
         endpoint = environment.start()

@@ -8,9 +8,9 @@ func TestRepositoryManifestContainsExactRequiredVersions(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[string]string{
-		"gravitino": "1.2.0", "doris": "3.0.6.2", "clickhouse": "23.3.22.3", "clickhouse_legacy": "23.3.22.3",
+		"gravitino": "1.3.1", "doris": "3.0.6.2", "clickhouse": "23.3.22.3", "clickhouse_legacy": "23.3.22.3",
 		"clickhouse_24_8": "24.8.14.39", "clickhouse_estimates": "25.3.2.39", "clickhouse_26_8": "26.8.1.2041",
-		"mysql": "8.4.10", "postgresql": "16.14", "hive": "3.1.3", "ldap": "2.4.57",
+		"mysql": "8.4.10", "postgresql": "16.14", "hive": "4.2.0", "ldap": "2.4.57",
 	}
 	for component, expected := range want {
 		actual, versionErr := manifest.Version(component)

@@ -13,7 +13,7 @@ def test_repository_manifest_contains_exact_required_versions():
             "mysql", "postgresql", "hive", "ldap",
         )
     } == {
-        "gravitino": "1.2.0",
+        "gravitino": "1.3.1",
         "doris": "3.0.6.2",
         "clickhouse": "23.3.22.3",
         "clickhouse_legacy": "23.3.22.3",
@@ -22,7 +22,7 @@ def test_repository_manifest_contains_exact_required_versions():
         "clickhouse_26_8": "26.8.1.2041",
         "mysql": "8.4.10",
         "postgresql": "16.14",
-        "hive": "3.1.3",
+        "hive": "4.2.0",
         "ldap": "2.4.57",
     }
 

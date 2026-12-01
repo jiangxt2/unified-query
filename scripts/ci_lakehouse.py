@@ -61,6 +61,23 @@ def cleanup(env: dict[str, str], containers: tuple[str, ...], network: str,
             raise RuntimeError("Lakehouse cleanup failed")
 
 
+def run_go_tests(env: dict[str, str], log_dir: Path, password: str) -> None:
+    result = subprocess.run(["go", "test", "-mod=readonly", "-tags=integration", "-count=1", "-json",
+                             "-run", "^TestIT_LakehouseMetadata$", "."], cwd=ROOT / "go", env=env,
+                            check=False, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    (log_dir / "go.json").write_text(result.stdout.replace(password, "[redacted]"))
+    (log_dir / "go-stderr.log").write_text(result.stderr.replace(password, "[redacted]"))
+    if result.stderr:
+        print(result.stderr.replace(password, "[redacted]"), file=sys.stderr, flush=True)
+    if result.returncode:
+        print(result.stdout.replace(password, "[redacted]"), file=sys.stderr, flush=True)
+        raise RuntimeError("Go Lakehouse tests failed")
+    events = [json.loads(line) for line in result.stdout.splitlines()]
+    passed = {event.get("Test") for event in events if event.get("Action") == "pass"}
+    if not {"TestIT_LakehouseMetadata/generic-lance", "TestIT_LakehouseMetadata/iceberg"}.issubset(passed):
+        raise RuntimeError("Go Lakehouse tests did not both run")
+
+
 def run() -> None:
     suffix = secrets.token_hex(6)
     network = f"uq-lakehouse-{suffix}"
@@ -72,7 +89,7 @@ def run() -> None:
         env.pop(name, None)
     env["POSTGRES_PASSWORD"] = password
     image = env.get("UQ_LAKEHOUSE_GRAVITINO_IMAGE", VERSIONS["gravitino"]["image"])
-    gravitino_home = env.get("UQ_LAKEHOUSE_GRAVITINO_HOME", "/root/gravitino")
+    gravitino_home = env.get("UQ_LAKEHOUSE_GRAVITINO_HOME", "/opt/gravitino")
     jar = Path(env.get(
         "UQ_LAKEHOUSE_POSTGRES_JDBC",
         str(Path.home() / ".m2/repository/org/postgresql/postgresql/42.7.3/postgresql-42.7.3.jar"),
@@ -150,17 +167,7 @@ def run() -> None:
         suites = ET.parse(python_report).getroot().findall("testsuite")
         if sum(int(s.get("tests", "0")) for s in suites) != 2 or any(int(s.get("skipped", "0")) for s in suites):
             raise RuntimeError("Python Lakehouse tests did not both run")
-        result = subprocess.run(["go", "test", "-mod=readonly", "-tags=integration", "-count=1", "-json",
-                                 "-run", "^TestIT_LakehouseMetadata$", "."], cwd=ROOT / "go", env=env,
-                                check=False, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-        (log_dir / "go.json").write_text(result.stdout.replace(password, "[redacted]"))
-        if result.returncode:
-            print(result.stdout.replace(password, "[redacted]"), file=sys.stderr, flush=True)
-            raise RuntimeError("Go Lakehouse tests failed")
-        events = [json.loads(line) for line in result.stdout.splitlines()]
-        passed = {e.get("Test") for e in events if e.get("Action") == "pass"}
-        if not {"TestIT_LakehouseMetadata/generic-lance", "TestIT_LakehouseMetadata/iceberg"}.issubset(passed):
-            raise RuntimeError("Go Lakehouse tests did not both run")
+        run_go_tests(env, log_dir, password)
         maven = ["mvn"]
         if env.get("UQ_LAKEHOUSE_MAVEN_OFFLINE") == "1":
             maven.append("-o")

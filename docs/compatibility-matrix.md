@@ -22,11 +22,11 @@ Set `JAVA_HOME` explicitly for Maven validation. The system default Java does no
 | ClickHouse | 24.8.14.39, 26.8.1.2041 | Three-language native direct metadata and restricted-user compatibility |
 | MySQL | 8.4.10 | JVM/Python queries, three-language metadata, and server-side Hive Metastore backend |
 | PostgreSQL | 16.14 | JVM/Python queries and three-language metadata |
-| Hive | 3.1.3 | JVM/Python queries and three-language HiveServer2 structured metadata |
+| Hive | 4.2.0 | Integration-test baseline for JVM/Python queries and three-language HiveServer2 metadata |
 | OpenLDAP | 2.4.57 (`osixia/openldap:1.5.0`) | HiveServer2 password authentication |
-| Gravitino | 1.2.0 | Metadata-first reads and fallback |
+| Gravitino | 1.3.1 | Metadata, fallback, and Lakehouse integration baseline |
 
-`it-versions.json` is the integration infrastructure version source. Do not use floating container tags; verify the running version through SQL, API, or CLI. Hive 4.x is not covered by the Hive 3.1.3 validation baseline.
+`it-versions.json` is the integration infrastructure version source. Do not use floating container tags; verify the running version through SQL, API, or CLI. Hive 3.1.3 observations below describe previous validation; the current CI baseline is Hive 4.2.0.
 
 The ClickHouse metadata compatibility entry point, `scripts/ci_clickhouse_metadata.sh`, requires a fresh isolated service. Set `UQ_CLICKHOUSE_COMPAT_HOST`, `UQ_CLICKHOUSE_COMPAT_PORT`, `UQ_CLICKHOUSE_COMPAT_ISOLATED=1`, and `UQ_CLICKHOUSE_COMPAT_COMPONENT` (`clickhouse_legacy`, `clickhouse_24_8`, `clickhouse`, or `clickhouse_26_8`). Set `UQ_CLICKHOUSE_COMPAT_ADMIN_USER` and `UQ_CLICKHOUSE_COMPAT_ADMIN_PASSWORD` if the admin is not passwordless `default`; outside CI provide a new `UQ_CLICKHOUSE_COMPAT_STATE_FILE`. The script verifies the version, runs Go, Python, and Scala direct metadata tests, and cleans up only the resources recorded in its state file. Each component needs a fresh service; callers provide the service and language toolchains.
 
@@ -148,6 +148,6 @@ go test -tags=integration ./...
 
 Lakehouse CI creates isolated Generic/Lance and Iceberg catalogs and tables in Gravitino using PostgreSQL for Iceberg metadata. For direct manual execution, the three language suites also accept caller-provisioned catalogs through `GRAVITINO_URI`, `GRAVITINO_METALAKE`, and catalog/schema/table environment variables. Unconfigured direct runs skip or cancel tests and do not establish integration coverage.
 
-The pinned `apache/gravitino:1.2.0` image supplies Iceberg REST and JDBC Doris, Hive, MySQL, and PostgreSQL catalogs; the suite does not use JDBC PostgreSQL as a Gravitino primary path. The standard image lacks the optional ClickHouse catalog, so SQL metadata IT installs the matching `gravitino-catalog-jdbc-clickhouse` and ClickHouse JDBC 0.7.1 from Maven Central. See [Gravitino installation](https://gravitino.apache.org/docs/1.2.0/how-to-install/).
+Integration uses `apache/gravitino:1.3.1`; the ClickHouse fixture adds the matching `gravitino-catalog-jdbc-clickhouse` plugin and ClickHouse JDBC 0.7.1 from Maven Central. See [Gravitino installation](https://gravitino.apache.org/docs/1.2.0/how-to-install/).
 
 Real suites cover HiveServer2 metadata in all three languages, JVM/Python LDAP and TLS, five direct engines, and same-identity Gravitino Hive comparisons, authentication/permission fail-closed behavior, and fallback. Historical results apply only to their recorded code and environment. Revalidate the affected real IT when upgrading a database, Hive, Gravitino, driver, or runtime; HiveServer2 or protocol changes require all three metadata suites and the Gravitino Hive comparison.

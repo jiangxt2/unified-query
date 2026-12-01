@@ -20,12 +20,13 @@ import (
 	"time"
 
 	_ "github.com/go-sql-driver/mysql"
-	"github.com/testcontainers/testcontainers-go"
-	"github.com/testcontainers/testcontainers-go/wait"
 	uq "github.com/jiangxt2/unified-query/go/v2"
 	"github.com/jiangxt2/unified-query/go/v2/hiveserver2metadata"
 	"github.com/jiangxt2/unified-query/go/v2/internal/itversions"
 	"github.com/jiangxt2/unified-query/go/v2/metadatafactory"
+	"github.com/testcontainers/testcontainers-go"
+	tcexec "github.com/testcontainers/testcontainers-go/exec"
+	"github.com/testcontainers/testcontainers-go/wait"
 )
 
 const (
@@ -420,8 +421,9 @@ func startHive(
 		NetworkAliases: map[string][]string{networkName: {"hive-metastore"}},
 		ExposedPorts:   []string{"9083/tcp"},
 		Env: map[string]string{
-			"SERVICE_NAME": "metastore",
-			"DB_DRIVER":    "mysql",
+			"SERVICE_NAME":         "metastore",
+			"DB_DRIVER":            "mysql",
+			"HIVE_CUSTOM_CONF_DIR": "/tmp/uq-hive-conf",
 			// HS2 polls the remote notification ID during startup. This IT does
 			// not exercise notification APIs, so do not require Hadoop proxyuser
 			// superuser configuration merely to initialize the shared service.
@@ -430,7 +432,7 @@ func startHive(
 		Files: []testcontainers.ContainerFile{
 			{
 				HostFilePath:      filepath.Join(repository, "src/test/resources/hive-3.1.3/hive-site.xml"),
-				ContainerFilePath: "/opt/hive/conf/hive-site.xml", FileMode: 0o644,
+				ContainerFilePath: "/tmp/uq-hive-conf/hive-site.xml", FileMode: 0o644,
 			},
 			{
 				HostFilePath:      mysqlConnectorJar(t, repository),
@@ -447,16 +449,17 @@ func startHive(
 		Image: hiveImage, Networks: []string{networkName},
 		NetworkAliases: map[string][]string{networkName: {"hive-server"}}, ExposedPorts: []string{"10000/tcp"},
 		Env: map[string]string{
-			"SERVICE_NAME": "hiveserver2",
-			"DB_DRIVER":    "mysql",
+			"SERVICE_NAME":         "hiveserver2",
+			"DB_DRIVER":            "mysql",
+			"HIVE_CUSTOM_CONF_DIR": "/tmp/uq-hive-conf",
 			// The remote metastore has already initialized the shared schema.
-			// Hive 3.1.3's official entrypoint maps IS_RESUME to SKIP_SCHEMA_INIT.
+			// The official entrypoint maps IS_RESUME to SKIP_SCHEMA_INIT.
 			"IS_RESUME": "true",
 		},
 		Files: []testcontainers.ContainerFile{
 			{
 				HostFilePath:      filepath.Join(repository, "src/test/resources/hive-3.1.3/hive-site-remote.xml"),
-				ContainerFilePath: "/opt/hive/conf/hive-site.xml", FileMode: 0o644,
+				ContainerFilePath: "/tmp/uq-hive-conf/hive-site.xml", FileMode: 0o644,
 			},
 		},
 		WaitingFor: wait.ForListeningPort("10000/tcp").WithStartupTimeout(5 * time.Minute),
@@ -490,7 +493,7 @@ func startGravitinoForHive(
 	})
 	resource.containers = append(resource.containers, container)
 	exitCode, _, err := container.Exec(ctx, []string{
-		"test", "-f", fmt.Sprintf("/root/gravitino/libs/gravitino-server-%s.jar", version),
+		"test", "-f", fmt.Sprintf("/opt/gravitino/libs/gravitino-server-%s.jar", version),
 	})
 	if err != nil || exitCode != 0 {
 		t.Fatalf("Gravitino runtime distribution does not match %s: exit=%d error=%v", version, exitCode, err)
@@ -535,16 +538,16 @@ func startGravitinoAuthenticationProbe(
 		Image: image, Networks: []string{networkName}, ExposedPorts: []string{"8090/tcp"},
 		Entrypoint: []string{"bash", "-lc"},
 		Cmd: []string{
-			"echo 'gravitino.authenticators = oauth' >> /root/gravitino/conf/gravitino.conf; " +
+			"echo 'gravitino.authenticators = oauth' >> /opt/gravitino/conf/gravitino.conf; " +
 				"echo 'gravitino.authenticator.oauth.defaultSignKey = MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=' >> " +
-				"/root/gravitino/conf/gravitino.conf; " +
+				"/opt/gravitino/conf/gravitino.conf; " +
 				"echo 'gravitino.authenticator.oauth.signAlgorithmType = HS256' >> " +
-				"/root/gravitino/conf/gravitino.conf; " +
+				"/opt/gravitino/conf/gravitino.conf; " +
 				"echo 'gravitino.authenticator.oauth.serverUri = http://127.0.0.1:1' >> " +
-				"/root/gravitino/conf/gravitino.conf; " +
+				"/opt/gravitino/conf/gravitino.conf; " +
 				"echo 'gravitino.authenticator.oauth.tokenPath = /oauth/token' >> " +
-				"/root/gravitino/conf/gravitino.conf; " +
-				"exec /bin/bash /root/gravitino/bin/start-gravitino.sh",
+				"/opt/gravitino/conf/gravitino.conf; " +
+				"exec /bin/bash /opt/gravitino/docker/docker-entrypoint.sh",
 		},
 		WaitingFor: wait.ForListeningPort("8090/tcp").WithStartupTimeout(2 * time.Minute),
 	})
@@ -630,7 +633,9 @@ func createHiveFixture(ctx context.Context, t *testing.T, container testcontaine
 		"COMMENT 'comparison table' STORED AS TEXTFILE"
 	exitCode, output, err := container.Exec(ctx, []string{
 		"/opt/hive/bin/beeline", "-u", "jdbc:hive2://localhost:10000/default", "-n", "admin", "-p", "admin", "-e", statement,
-	})
+	}, tcexec.ProcessOptionFunc(func(options *tcexec.ProcessOptions) {
+		options.ExecConfig.Tty = true
+	}))
 	content, _ := io.ReadAll(output)
 	if err != nil || exitCode != 0 {
 		t.Fatalf("create Hive metadata fixture: exit=%d error=%v output=%s", exitCode, err, content)

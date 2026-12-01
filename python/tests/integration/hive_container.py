@@ -1,4 +1,4 @@
-"""Self-contained Hive 3.1.3 + MySQL 8.4.10 infrastructure for Python IT."""
+"""Self-contained Hive 4.2.0 + MySQL 8.4.10 infrastructure for Python IT."""
 
 from __future__ import annotations
 
@@ -146,11 +146,12 @@ class HiveEnvironment:
                 environment={
                     "SERVICE_NAME": "metastore",
                     "DB_DRIVER": "mysql",
+                    "HIVE_CUSTOM_CONF_DIR": "/tmp/uq-hive-conf",
                     "SERVICE_OPTS": "-Dhive.metastore.event.db.notification.api.auth=false",
                 },
                 ports={f"{HMS_PORT}/tcp": None},
                 volumes={
-                    str(hive_site): {"bind": "/opt/hive/conf/hive-site.xml", "mode": "ro"},
+                    str(hive_site): {"bind": "/tmp/uq-hive-conf/hive-site.xml", "mode": "ro"},
                     str(connector_jar): {
                         "bind": "/opt/hive/lib/mysql-connector-j.jar",
                         "mode": "ro",
@@ -175,11 +176,12 @@ class HiveEnvironment:
                 environment={
                     "SERVICE_NAME": "hiveserver2",
                     "DB_DRIVER": "mysql",
+                    "HIVE_CUSTOM_CONF_DIR": "/tmp/uq-hive-conf",
                     "IS_RESUME": "true",
                 },
                 ports={f"{HS2_PORT}/tcp": None},
                 volumes={
-                    str(hive_remote_site): {"bind": "/opt/hive/conf/hive-site.xml", "mode": "ro"},
+                    str(hive_remote_site): {"bind": "/tmp/uq-hive-conf/hive-site.xml", "mode": "ro"},
                 },
             )
             self._network.connect(self._hive, aliases=["hive-server"])
@@ -190,12 +192,13 @@ class HiveEnvironment:
             self._ldap_hive = self._client.containers.create(
                 IT_VERSIONS.image("hive"),
                 name=f"uq-py-hive-ldap-tls-{suffix}",
-                environment={"SERVICE_NAME": "hiveserver2", "DB_DRIVER": "mysql"},
+                environment={"SERVICE_NAME": "hiveserver2", "DB_DRIVER": "mysql",
+                             "HIVE_CUSTOM_CONF_DIR": "/tmp/uq-hive-conf"},
                 entrypoint=["sh", "-c"],
                 command=[LDAP_HIVE_BOOTSTRAP],
                 ports={f"{HS2_PORT}/tcp": None},
                 volumes={
-                    str(hive_ldap_site): {"bind": "/opt/hive/conf/hive-site.xml", "mode": "ro"},
+                    str(hive_ldap_site): {"bind": "/tmp/uq-hive-conf/hive-site.xml", "mode": "ro"},
                     str(connector_jar): {
                         "bind": "/opt/hive/lib/mysql-connector-j.jar",
                         "mode": "ro",
@@ -255,7 +258,7 @@ class HiveEnvironment:
                 "hive_catalog",
             )
             self._wait(lambda: self._gravitino_is_ready(endpoint), "Gravitino")
-            expected_jar = f"/root/gravitino/libs/gravitino-server-{IT_VERSIONS.version('gravitino')}.jar"
+            expected_jar = f"/opt/gravitino/libs/gravitino-server-{IT_VERSIONS.version('gravitino')}.jar"
             result = self._gravitino.exec_run(["test", "-f", expected_jar])
             if result.exit_code != 0:
                 raise RuntimeError(f"Gravitino runtime distribution lacks {expected_jar}")

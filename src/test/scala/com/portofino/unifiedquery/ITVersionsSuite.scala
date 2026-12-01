@@ -21,7 +21,7 @@ class ITVersionsSuite extends AnyFunSuite {
       "hive" -> versions.version("hive"),
       "ldap" -> versions.version("ldap")
     ) == Map(
-      "gravitino" -> "1.2.0",
+      "gravitino" -> "1.3.1",
       "doris" -> "3.0.6.2",
       "clickhouse" -> "23.3.22.3",
       "clickhouse_legacy" -> "23.3.22.3",
@@ -30,7 +30,7 @@ class ITVersionsSuite extends AnyFunSuite {
       "clickhouse_26_8" -> "26.8.1.2041",
       "mysql" -> "8.4.10",
       "postgresql" -> "16.14",
-      "hive" -> "3.1.3",
+      "hive" -> "4.2.0",
       "ldap" -> "2.4.57"))
     Seq("clickhouse", "clickhouse_legacy", "clickhouse_24_8", "clickhouse_estimates", "clickhouse_26_8").foreach { component =>
       assert(versions.image(component) == s"clickhouse/clickhouse-server:${versions.version(component)}")

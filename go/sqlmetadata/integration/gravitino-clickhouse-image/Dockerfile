@@ -1,18 +1,11 @@
-FROM maven:3.9.11-eclipse-temurin-17 AS plugin
-
-ARG GRAVITINO_VERSION=1.2.0
-ARG CLICKHOUSE_JDBC_VERSION=0.7.1
-
-COPY pom.xml /build/pom.xml
-RUN mvn -q -f /build/pom.xml dependency:copy-dependencies \
-    -Dgravitino.version=${GRAVITINO_VERSION} \
-    -Dclickhouse.jdbc.version=${CLICKHOUSE_JDBC_VERSION} \
-    -DoutputDirectory=/plugin-libs
-
-FROM apache/gravitino:1.2.0
+ARG GRAVITINO_VERSION=1.3.1
+FROM apache/gravitino:${GRAVITINO_VERSION}
+ARG GRAVITINO_VERSION
 
 USER root
-RUN mkdir -p \
-    /root/gravitino/catalogs/jdbc-clickhouse/libs \
-    /root/gravitino/catalogs/jdbc-clickhouse/conf
-COPY --from=plugin /plugin-libs/ /root/gravitino/catalogs/jdbc-clickhouse/libs/
+RUN mkdir -p /opt/gravitino/catalogs/jdbc-clickhouse/libs /opt/gravitino/catalogs/jdbc-clickhouse/conf \
+    && for file in /opt/gravitino/catalogs/jdbc-mysql/libs/*; do \
+      case "${file##*/}" in *jdbc-mysql*) ;; *) cp "$file" /opt/gravitino/catalogs/jdbc-clickhouse/libs/ ;; esac; \
+    done
+COPY gravitino-catalog-jdbc-clickhouse-${GRAVITINO_VERSION}.jar /opt/gravitino/catalogs/jdbc-clickhouse/libs/
+COPY clickhouse-jdbc-0.7.1-all.jar /opt/gravitino/catalogs/jdbc-clickhouse/libs/

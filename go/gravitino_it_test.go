@@ -111,7 +111,7 @@ func stopMySQLContainer() {
 }
 
 func assertGravitinoDistribution(version string) error {
-	path := fmt.Sprintf("/root/gravitino/libs/gravitino-server-%s.jar", version)
+	path := fmt.Sprintf("/opt/gravitino/libs/gravitino-server-%s.jar", version)
 	if output, err := exec.Command("docker", "exec", containerName, "test", "-f", path).CombinedOutput(); err != nil {
 		return fmt.Errorf("Gravitino runtime distribution lacks %s: %s: %w", path, output, err)
 	}

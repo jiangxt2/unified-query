@@ -46,7 +46,7 @@ class GravitinoEnvironment:
             )
             endpoint = GravitinoEndpoint("127.0.0.1", self._mapped_port(self._container, GRAVITINO_PORT))
             self._wait_ready(endpoint)
-            expected_jar = f"/root/gravitino/libs/gravitino-server-{IT_VERSIONS.version('gravitino')}.jar"
+            expected_jar = f"/opt/gravitino/libs/gravitino-server-{IT_VERSIONS.version('gravitino')}.jar"
             result = self._container.exec_run(["test", "-f", expected_jar])
             if result.exit_code != 0:
                 raise RuntimeError(f"Gravitino runtime distribution lacks {expected_jar}")

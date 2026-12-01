@@ -4,7 +4,6 @@ import static org.awaitility.Awaitility.await;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.testcontainers.Testcontainers;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.Network;
 import org.testcontainers.containers.wait.strategy.Wait;
@@ -414,8 +413,8 @@ public class UQContainers implements AutoCloseable {
 
   private void startGravitino() {
     LOG.info("Starting Gravitino container (image: {})...", GRAVITINO_IMAGE);
-    Testcontainers.exposeHostPorts(dorisPort);
     gravitino = new GenericContainer<>(DockerImageName.parse(GRAVITINO_IMAGE))
+        .withNetwork(dorisNetwork)
         .withExposedPorts(GRAVITINO_API_PORT)
         .waitingFor(Wait.forHttp("/api/metalakes")
             .forPort(GRAVITINO_API_PORT)
@@ -429,7 +428,7 @@ public class UQContainers implements AutoCloseable {
 
     try {
       String distribution = String.format(
-          "/root/gravitino/libs/gravitino-server-%s.jar", VERSIONS.version("gravitino"));
+          "/opt/gravitino/libs/gravitino-server-%s.jar", VERSIONS.version("gravitino"));
       var result = gravitino.execInContainer("test", "-f", distribution);
       if (result.getExitCode() != 0) {
         throw new IllegalStateException("Gravitino runtime distribution lacks " + distribution);
@@ -492,8 +491,7 @@ public class UQContainers implements AutoCloseable {
   }
 
   private void registerDorisCatalog(String metalake, String catalogName) {
-    // The Gravitino container reaches the host-mapped Doris port through the
-    // Testcontainers host gateway; exposeHostPorts must run before it starts.
+    // Gravitino and Doris share the test network and its Doris FE alias.
     String baseUrl = String.format("http://%s:%d", gravitino.getHost(), gravitinoPort);
     try {
       var url = java.net.URI.create(
@@ -506,10 +504,10 @@ public class UQContainers implements AutoCloseable {
       String body = String.format(
           "{\"name\":\"%s\",\"type\":\"RELATIONAL\",\"provider\":\"jdbc-doris\"," +
           "\"comment\":\"IT test Doris catalog\"," +
-          "\"properties\":{\"jdbc-url\":\"jdbc:mysql://host.testcontainers.internal:%d\"," +
+          "\"properties\":{\"jdbc-url\":\"jdbc:mysql://doris-fe:%d\"," +
           "\"jdbc-driver\":\"com.mysql.cj.jdbc.Driver\"," +
           "\"jdbc-user\":\"%s\",\"jdbc-password\":\"%s\"}}",
-          catalogName, dorisPort, DORIS_USER, DORIS_PASSWORD);
+          catalogName, DORIS_MYSQL_PORT, DORIS_USER, DORIS_PASSWORD);
       conn.getOutputStream().write(body.getBytes(java.nio.charset.StandardCharsets.UTF_8));
       int code = conn.getResponseCode();
       if (code == 200) {

@@ -40,6 +40,18 @@ The provider implements the fixed `unifiedquery.MetadataProvider` catalog, schem
 
 ## Validation
 
+The SQL integration suite requires a local Gravitino ClickHouse test image. From the repository root, prepare it with the pinned versions before running the tests:
+
+```bash
+version=$(python3 -c 'import json; print(json.load(open("it-versions.json"))["gravitino"]["version"])')
+mvn org.apache.maven.plugins:maven-dependency-plugin:3.6.1:get -Dartifact="org.apache.gravitino:gravitino-catalog-jdbc-clickhouse:$version" -Dtransitive=false
+mvn org.apache.maven.plugins:maven-dependency-plugin:3.6.1:get -Dartifact=com.clickhouse:clickhouse-jdbc:0.7.1:jar:all -Dtransitive=false
+context=$(mktemp -d)
+cp "$HOME/.m2/repository/org/apache/gravitino/gravitino-catalog-jdbc-clickhouse/$version/gravitino-catalog-jdbc-clickhouse-$version.jar" "$context/"
+cp "$HOME/.m2/repository/com/clickhouse/clickhouse-jdbc/0.7.1/clickhouse-jdbc-0.7.1-all.jar" "$context/"
+docker build --build-arg "GRAVITINO_VERSION=$version" -t "unified-query/gravitino-clickhouse-it:$version" -f go/sqlmetadata/integration/gravitino-clickhouse-image/Dockerfile "$context"
+```
+
 ```bash
 cd go
 go test ./...

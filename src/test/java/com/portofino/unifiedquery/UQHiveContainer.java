@@ -28,7 +28,7 @@ import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.utility.DockerImageName;
 import org.testcontainers.utility.MountableFile;
 
-/** Dedicated Hive 3.1.3 + MySQL 8.4.10 infrastructure for the optional Hive profile. */
+/** Dedicated Hive 4.2.0 + MySQL 8.4.10 infrastructure for the optional Hive profile. */
 public final class UQHiveContainer implements AutoCloseable {
   private static final Logger LOG = LoggerFactory.getLogger(UQHiveContainer.class);
   private static final ITVersions VERSIONS = ITVersions.getInstance();
@@ -153,10 +153,11 @@ public final class UQHiveContainer implements AutoCloseable {
         .withExposedPorts(HS2_PORT)
         .withEnv("SERVICE_NAME", "hiveserver2")
         .withEnv("DB_DRIVER", "mysql")
+        .withEnv("HIVE_CUSTOM_CONF_DIR", "/tmp/uq-hive-conf")
         .withEnv("IS_RESUME", "true")
         .withCopyFileToContainer(
             MountableFile.forClasspathResource("hive-3.1.3/hive-site.xml"),
-            "/opt/hive/conf/hive-site.xml")
+            "/tmp/uq-hive-conf/hive-site.xml")
         .withCopyFileToContainer(
             MountableFile.forHostPath(mysqlConnectorJar()),
             "/opt/hive/lib/mysql-connector-j.jar")
@@ -170,9 +171,10 @@ public final class UQHiveContainer implements AutoCloseable {
         .withExposedPorts(HS2_PORT)
         .withEnv("SERVICE_NAME", "hiveserver2")
         .withEnv("DB_DRIVER", "mysql")
+        .withEnv("HIVE_CUSTOM_CONF_DIR", "/tmp/uq-hive-conf")
         .withCopyFileToContainer(
             MountableFile.forClasspathResource("hive-3.1.3/hive-site-ldap.xml"),
-            "/opt/hive/conf/hive-site.xml")
+            "/tmp/uq-hive-conf/hive-site.xml")
         .withCopyFileToContainer(
             MountableFile.forHostPath(mysqlConnectorJar()),
             "/opt/hive/lib/mysql-connector-j.jar")
@@ -234,7 +236,7 @@ public final class UQHiveContainer implements AutoCloseable {
       gravitinoHost = gravitino.getHost();
       gravitinoPort = gravitino.getMappedPort(GRAVITINO_PORT);
       var version = gravitino.execInContainer(
-          "test", "-f", "/root/gravitino/libs/gravitino-server-" +
+          "test", "-f", "/opt/gravitino/libs/gravitino-server-" +
               VERSIONS.version("gravitino") + ".jar");
       if (version.getExitCode() != 0) {
         throw new IllegalStateException("Unexpected Gravitino runtime distribution");
@@ -301,10 +303,11 @@ public final class UQHiveContainer implements AutoCloseable {
         .withExposedPorts(HMS_PORT)
         .withEnv("SERVICE_NAME", "metastore")
         .withEnv("DB_DRIVER", "mysql")
+        .withEnv("HIVE_CUSTOM_CONF_DIR", "/tmp/uq-hive-conf")
         .withEnv("SERVICE_OPTS", "-Dhive.metastore.event.db.notification.api.auth=false")
         .withCopyFileToContainer(
             MountableFile.forClasspathResource("hive-3.1.3/hive-site.xml"),
-            "/opt/hive/conf/hive-site.xml")
+            "/tmp/uq-hive-conf/hive-site.xml")
         .withCopyFileToContainer(
             MountableFile.forHostPath(mysqlConnectorJar()),
             "/opt/hive/lib/mysql-connector-j.jar")
@@ -462,16 +465,16 @@ public final class UQHiveContainer implements AutoCloseable {
     try {
       Files.createDirectories(directory);
       if (hive != null) {
-        saveHiveLogs(directory.resolve("hive-3.1.3.log"), hive);
+        saveHiveLogs(directory.resolve("hive-" + VERSIONS.version("hive") + ".log"), hive);
       }
       if (metastore != null) {
-        saveHiveLogs(directory.resolve("hive-metastore-3.1.3.log"), metastore);
+        saveHiveLogs(directory.resolve("hive-metastore-" + VERSIONS.version("hive") + ".log"), metastore);
       }
       if (gravitino != null) {
-        saveGravitinoLogs(directory.resolve("gravitino-hive-1.2.0.log"));
+        saveGravitinoLogs(directory.resolve("gravitino-hive-1.3.1.log"));
       }
       if (ldapHive != null) {
-        saveHiveLogs(directory.resolve("hive-3.1.3-ldap-tls.log"), ldapHive);
+        saveHiveLogs(directory.resolve("hive-" + VERSIONS.version("hive") + "-ldap-tls.log"), ldapHive);
       }
       if (ldap != null) {
         Files.writeString(directory.resolve("openldap-1.5.0.log"), ldap.getLogs(),
@@ -506,7 +509,7 @@ public final class UQHiveContainer implements AutoCloseable {
     try {
       var diagnostics = gravitino.execInContainer(
           "sh", "-lc",
-          "find /root/gravitino/logs -maxdepth 3 -type f -print " +
+          "find /opt/gravitino/logs -maxdepth 3 -type f -print " +
               "-exec tail -n 500 {} \\; 2>/dev/null");
       logs += "\n--- Gravitino diagnostic files ---\n" + diagnostics.getStdout()
           + diagnostics.getStderr();

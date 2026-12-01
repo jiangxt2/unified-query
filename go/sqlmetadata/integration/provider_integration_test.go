@@ -25,13 +25,13 @@ import (
 	chproto "github.com/ClickHouse/clickhouse-go/v2/lib/proto"
 	"github.com/docker/go-connections/nat"
 	_ "github.com/go-sql-driver/mysql"
-	_ "github.com/lib/pq"
-	"github.com/testcontainers/testcontainers-go"
-	"github.com/testcontainers/testcontainers-go/wait"
 	uq "github.com/jiangxt2/unified-query/go/v2"
 	"github.com/jiangxt2/unified-query/go/v2/internal/itversions"
 	"github.com/jiangxt2/unified-query/go/v2/metadatafactory"
 	"github.com/jiangxt2/unified-query/go/v2/sqlmetadata"
+	_ "github.com/lib/pq"
+	"github.com/testcontainers/testcontainers-go"
+	"github.com/testcontainers/testcontainers-go/wait"
 )
 
 const (
@@ -1211,22 +1211,15 @@ func startGravitinoForClickHouse(
 	networkName string,
 ) {
 	t.Helper()
-	contextDirectory, err := filepath.Abs("gravitino-clickhouse-image")
-	if err != nil {
-		t.Fatal(err)
-	}
+	version, _ := versions.Version("gravitino")
 	container := startContainer(ctx, t, testcontainers.ContainerRequest{
-		FromDockerfile: testcontainers.FromDockerfile{
-			Context: contextDirectory, Dockerfile: "Dockerfile",
-			Repo: "unified-query/gravitino-clickhouse-it", Tag: "1.2.0", KeepImage: true,
-		},
+		Image:    "unified-query/gravitino-clickhouse-it:" + version,
 		Networks: []string{networkName}, ExposedPorts: []string{"8090/tcp"},
 		WaitingFor: wait.ForHTTP("/api/metalakes").WithPort("8090/tcp").WithStartupTimeout(3 * time.Minute),
 	})
 	resource.containers = append(resource.containers, container)
-	version, _ := versions.Version("gravitino")
 	exitCode, _, err := container.Exec(ctx, []string{
-		"test", "-f", fmt.Sprintf("/root/gravitino/catalogs/jdbc-clickhouse/libs/gravitino-catalog-jdbc-clickhouse-%s.jar", version),
+		"test", "-f", fmt.Sprintf("/opt/gravitino/catalogs/jdbc-clickhouse/libs/gravitino-catalog-jdbc-clickhouse-%s.jar", version),
 	})
 	if err != nil || exitCode != 0 {
 		t.Fatalf("Gravitino ClickHouse plugin does not match %s: exit=%d error=%v", version, exitCode, err)
@@ -1323,7 +1316,7 @@ func startGravitinoForDoris(
 	})
 	resource.containers = append(resource.containers, container)
 	exitCode, _, err := container.Exec(ctx, []string{
-		"test", "-f", fmt.Sprintf("/root/gravitino/libs/gravitino-server-%s.jar", version),
+		"test", "-f", fmt.Sprintf("/opt/gravitino/libs/gravitino-server-%s.jar", version),
 	})
 	if err != nil || exitCode != 0 {
 		t.Fatalf("Gravitino runtime distribution does not match %s: exit=%d error=%v", version, exitCode, err)
