@@ -5,6 +5,8 @@ Gravitino、JDBC 和 HiveServer2 的只读元数据解析能力。
 
 ## 安装
 
+安装已发布的 PyPI 版本：`pip install unified-query-api`。
+
 Python 要求 3.12 及以上，使用 UV 管理依赖：
 
 ```bash
