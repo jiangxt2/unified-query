@@ -33,7 +33,7 @@ jobs:
           cache: maven
       - name: Unit tests on the Java 11 baseline
         if: matrix.java == '11'
-        run: mvn --batch-mode --no-transfer-progress -Dunit.excluded.tags=integration,kyuubi test
+        run: mvn --batch-mode --no-transfer-progress test
       - name: Compile on Java 17
         if: matrix.java == '17'
         run: mvn --batch-mode --no-transfer-progress test-compile
@@ -63,9 +63,6 @@ jobs:
       - run: >-
           uv run --locked --no-sync pytest -q tests/unit
           tests/clickhouse/test_config.py tests/integration/test_it_versions.py
-          --ignore=tests/unit/test_kyuubi.py
-          --ignore=tests/unit/test_kyuubi_sql.py
-          --ignore=tests/unit/test_kyuubi_container.py
       - name: Build wheel and source distribution
         if: matrix.python == '3.12'
         run: uv build

@@ -42,6 +42,10 @@ jobs:
     needs: versions
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    outputs:
+      clickhouse_legacy: ${{ steps.verify.outputs.clickhouse_legacy }}
+      clickhouse_24_8: ${{ steps.verify.outputs.clickhouse_24_8 }}
+      clickhouse_26_8: ${{ steps.verify.outputs.clickhouse_26_8 }}
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.versions.outputs.matrix) }}
@@ -76,6 +80,7 @@ jobs:
       - run: uv sync --locked --extra dev --extra postgres --extra hive --extra integration
         working-directory: python
       - name: Run three-language metadata compatibility
+        id: verify
         env:
           UQ_CI_PYTHON: ${{ github.workspace }}/python/.venv/bin/python
           UQ_CLICKHOUSE_COMPAT_HOST: 127.0.0.1
@@ -83,4 +88,38 @@ jobs:
           UQ_CLICKHOUSE_COMPAT_COMPONENT: ${{ matrix.component }}
           UQ_CLICKHOUSE_COMPAT_ISOLATED: '1'
           UQ_CLICKHOUSE_COMPAT_STATE_FILE: ${{ runner.temp }}/clickhouse-fixture.json
-        run: bash scripts/ci_clickhouse_metadata.sh
+          CLICKHOUSE_VERSION: ${{ matrix.version }}
+        run: |
+          bash scripts/ci_clickhouse_metadata.sh
+          echo "${UQ_CLICKHOUSE_COMPAT_COMPONENT}=${CLICKHOUSE_VERSION}" >> "$GITHUB_OUTPUT"
+
+  required:
+    name: ClickHouse metadata / required
+    needs: [versions, metadata]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require every ClickHouse version to pass
+        env:
+          VERSIONS_RESULT: ${{ needs.versions.result }}
+          METADATA_RESULT: ${{ needs.metadata.result }}
+          EXPECTED_MATRIX: ${{ needs.versions.outputs.matrix }}
+          PASSED_VERSIONS: ${{ toJSON(needs.metadata.outputs) }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+
+          versions_result = os.environ["VERSIONS_RESULT"]
+          metadata_result = os.environ["METADATA_RESULT"]
+          if versions_result != "success" or metadata_result != "success":
+              raise SystemExit(f"Version preparation: {versions_result}; compatibility tests: {metadata_result}")
+
+          matrix = json.loads(os.environ["EXPECTED_MATRIX"])["include"]
+          expected = {entry["component"]: entry["version"] for entry in matrix}
+          passed = json.loads(os.environ["PASSED_VERSIONS"])
+          if not expected or len(expected) != len(matrix) or passed != expected:
+              raise SystemExit(f"Expected passed versions {expected}, got {passed}")
+          print("All ClickHouse metadata compatibility jobs passed")
+          PY
