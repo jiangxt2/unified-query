@@ -4,6 +4,8 @@ The SDK provides unified queries for Doris, ClickHouse, MySQL, PostgreSQL, and H
 
 ## Install and configure
 
+To install a published PyPI version, run `pip install unified-query-api`.
+
 Python 3.12 or later and uv are required:
 
 ```bash
