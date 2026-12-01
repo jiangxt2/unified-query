@@ -207,8 +207,7 @@ private object HiveDialect extends DatabaseDialect {
 
   override def quoteIdentifier(identifier: String): String = s"`$identifier`"
 
-  // Hive 2.3.9 treats '_' literally in SHOW TABLES LIKE (unlike SQL LIKE).
-  // HiveServer2IT locks this behavior with userXevents versus user_events.
+  // Hive versions differ in LIKE pattern behavior. The caller compares returned names.
   override def tableExistsSql(database: String, table: String): String =
     s"SHOW TABLES IN ${quoteIdentifier(database)} LIKE '$table'"
 

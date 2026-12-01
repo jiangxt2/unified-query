@@ -77,6 +77,23 @@ class FakePools:
         return None
 
 
+@pytest.mark.parametrize(
+    ("names", "target", "expected"),
+    [
+        (["userXevents"], "user_events", False),
+        (["userXevents", "user_events"], "user_events", True),
+        (["user_events"], "USER_EVENTS", True),
+        ([], "user_events", False),
+    ],
+)
+def test_hive_table_exists_compares_returned_names(monkeypatch, names, target, expected):
+    connector = HiveConnector(HiveConfig())
+    monkeypatch.setattr(connector, "execute_query", lambda *_args, **_kwargs: (
+        [{"tab_name": name} for name in names], ["tab_name"], 0.0
+    ))
+    assert connector.table_exists("example", target) is expected
+
+
 def test_connection_pool_manager_discards_failed_hive_connection(monkeypatch):
     connection = FakeConnection()
 

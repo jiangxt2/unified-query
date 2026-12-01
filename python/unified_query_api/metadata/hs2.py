@@ -491,6 +491,13 @@ class HiveServer2MetadataProvider(MetadataProvider):
 
     @staticmethod
     def _status_error_class(error: _OperationFailureError, operation_name: str) -> ErrorClass:
+        # Hive 4.2 can omit the remote exception class from infoMessages.
+        if (
+            operation_name == "GetColumns"
+            and error.message.startswith("org.apache.hive.service.cli.HiveSQLException: Permission denied: Principal [")
+            and "] does not have following privileges for operation GET_COLUMNS [" in error.message
+        ):
+            return ErrorClass.PERMISSION
         if operation_name == "GetColumns" and HiveServer2MetadataProvider._has_remote_exception(
             error.info_messages,
             "org.apache.hadoop.hive.ql.security.authorization.plugin.HiveAccessControlException",

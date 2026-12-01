@@ -459,6 +459,27 @@ class HiveServer2MetadataProviderSuite extends AnyFunSuite {
     assert(!error.errorClass.allowsFallback)
   }
 
+  test("Hive 4.2 GetColumns denial is classified without broadening other errors") {
+    Seq("GET_COLUMNS" -> MetadataPermissionError, "GET_TABLES" -> MetadataUnknownError)
+      .foreach { case (operation, expected) =>
+        val message = "org.apache.hive.service.cli.HiveSQLException: Permission denied: " +
+          "Principal [name=hiveuser, type=USER] does not have following privileges " +
+          s"for operation $operation [[SELECT] on Object [type=TABLE_OR_VIEW, name=hive.db.items]]"
+        val fixture = new Fixture(
+          _ => ResultData(schemaColumns, Seq(Seq("db_one"))),
+          (_, _) => ResultData(tableColumns, Seq(Seq("db_one", "items_2026", "MANAGED_TABLE", null))),
+          (_, _) => ResultData(columnColumns, Seq.empty),
+          failures = Map("getColumns" -> new SQLException(message)))
+
+        val error = intercept[MetadataProviderException] {
+          new HiveServer2MetadataProvider(fixture.pools, "catalog")
+            .loadTable("catalog", "db_one", "items_2026")
+        }
+        assert(error.errorClass == expected)
+        assert(!error.errorClass.allowsFallback)
+      }
+  }
+
   test("connection wrappers classify nested infrastructure roots and redact JDBC URIs") {
     val failures = Seq(
       new RuntimeException("pool failed", new ConnectException("refused")) -> MetadataNetworkError,

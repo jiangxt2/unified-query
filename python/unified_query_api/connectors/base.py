@@ -823,10 +823,14 @@ class BaseConnector:
             check_sql = "SELECT 1 FROM information_schema.tables WHERE table_schema = %s AND table_name = %s"
             results, _, _ = self.execute_query(check_sql, params=(safe_database, safe_table))
         elif self.engine_type == EngineType.HIVE:
-            # Hive 2.3.9 treats '_' literally here. The real Hive IT locks
-            # userXevents versus user_events so this must not use SQL LIKE escaping.
+            # Hive versions differ in LIKE pattern behavior; compare returned names.
             check_sql = f"SHOW TABLES IN `{safe_database}` LIKE '{safe_table}'"
             results, _, _ = self.execute_query(check_sql)
+            return any(
+                isinstance(name, str) and name.casefold() == safe_table.casefold()
+                for row in results
+                for name in row.values()
+            )
         elif self._is_native:
             # ClickHouse SHOW TABLES LIKE treats '_' as a wildcard. Query the
             # system table with equality so valid underscore names stay exact.

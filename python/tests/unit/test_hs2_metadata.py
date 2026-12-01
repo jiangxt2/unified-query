@@ -505,6 +505,35 @@ def test_hive_313_remote_access_control_status_is_permission_without_sqlstate():
     assert captured.value.error_class.allows_fallback is False
 
 
+@pytest.mark.parametrize(
+    ("operation_name", "expected"),
+    [("GET_COLUMNS", ErrorClass.PERMISSION), ("GET_TABLES", ErrorClass.UNKNOWN)],
+)
+def test_hive_42_columns_denial_message_is_classified_narrowly(operation_name, expected):
+    denied = FakeOperation(
+        COLUMN_SCHEMA,
+        [],
+        states=["ERROR_STATE"],
+        error_message=(
+            "org.apache.hive.service.cli.HiveSQLException: Permission denied: "
+            "Principal [name=hiveuser, type=USER] does not have following privileges "
+            f"for operation {operation_name} [[SELECT] on Object [type=TABLE_OR_VIEW, name=hive.db.items]]"
+        ),
+        info_messages=("Server-side error; please check HS2 logs.",),
+    )
+    connector = FakeConnector(
+        [
+            FakeSession([operation(SCHEMA_SCHEMA, [(None, "db")])]),
+            FakeSession([operation(TABLE_SCHEMA, [(None, "db", "items", "MANAGED_TABLE", None)])]),
+            FakeSession([denied]),
+        ]
+    )
+    with pytest.raises(MetadataProviderError) as captured:
+        HiveServer2MetadataProvider("catalog", connector).load_table("catalog", "db", "items")
+    assert captured.value.error_class == expected
+    assert captured.value.error_class.allows_fallback is False
+
+
 def test_structured_getschemas_status_preserves_remote_metastore_network_failure():
     status = SimpleNamespace(
         statusCode=TStatusCode.ERROR_STATUS,

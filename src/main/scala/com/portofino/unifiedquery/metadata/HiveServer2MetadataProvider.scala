@@ -165,9 +165,18 @@ class HiveServer2MetadataProvider(
     // HiveAccessControlException from TStatus.infoMessages. When that server
     // class is absent from the standalone JDBC classpath, HiveSQLException
     // reconstructs an exact RuntimeException class-name marker instead.
-    case sql: SQLException if isSqlStandardPermission(sql) =>
+    case sql: SQLException if isSqlStandardPermission(sql) || isHive42ColumnsPermission(sql) =>
       throw new MetadataProviderException(MetadataPermissionError, externalMessage(sql), sql)
   }
+
+  private def isHive42ColumnsPermission(error: SQLException): Boolean =
+    throwableGraph(error).exists {
+      case sql: SQLException => Option(sql.getMessage).exists { message =>
+        message.startsWith("org.apache.hive.service.cli.HiveSQLException: Permission denied: Principal [") &&
+          message.contains("] does not have following privileges for operation GET_COLUMNS [")
+      }
+      case _ => false
+    }
 
   private def isSqlStandardPermission(error: SQLException): Boolean =
     throwableGraph(error).exists(isSqlStandardPermissionNode)

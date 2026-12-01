@@ -1,11 +1,11 @@
 package com.portofino.unifiedquery.operations
 
 import com.portofino.unifiedquery.config.Column
-import com.portofino.unifiedquery.connector.{ConnectionPools, Engine}
+import com.portofino.unifiedquery.connector.{ConnectionPools, Engine, HiveEngine}
 import com.portofino.unifiedquery.utils.SQLIdentifier
 import org.slf4j.LoggerFactory
 
-import java.sql.{Connection, Statement}
+import java.sql.{Connection, ResultSet, Statement}
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.control.NonFatal
 
@@ -76,7 +76,7 @@ object TableOperations {
         DatabaseDialects.forEngine(engine).tableExistsSql(safeDatabase, safeTable)
 
       rs = stmt.executeQuery(checkSql)
-      val exists = rs.next()
+      val exists = if (engine == HiveEngine) hiveTableExists(rs, safeTable) else rs.next()
 
       logger.debug(s"Table '$safeDatabase.$safeTable' exists: $exists")
       exists
@@ -89,6 +89,13 @@ object TableOperations {
       EngineHelper.closeQuietly(stmt)
       EngineHelper.closeQuietly(conn)
     }
+  }
+
+  private[operations] def hiveTableExists(rows: ResultSet, tableName: String): Boolean = {
+    while (rows.next()) {
+      if (Option(rows.getString(1)).exists(_.equalsIgnoreCase(tableName))) return true
+    }
+    false
   }
 
   /**
