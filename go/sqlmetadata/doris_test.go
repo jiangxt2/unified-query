@@ -190,6 +190,72 @@ func TestDorisCanonicalAndAliasUseInstanceScopeQueryContracts(t *testing.T) {
 	}
 }
 
+func TestDorisNativeMetadataThroughResolverPreservesLogicalCatalog(t *testing.T) {
+	ctx := context.Background()
+	log := &queryLog{}
+	provider, err := New(openFakeDBWithLog(t, EngineDoris, log), Config{
+		Engine: EngineDorisInstance, LogicalCatalog: "catalog",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	resolver, err := uq.NewMetadataResolver(uq.MetadataResolverConfig{
+		Mode:   uq.DirectOnly,
+		Direct: &uq.DirectMetadataConfig{Engine: uq.EngineDoris, Host: "localhost", Catalog: "catalog"},
+	}, nil, provider)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	logicalCatalogs, err := resolver.ListCatalogs(ctx)
+	if err != nil || len(logicalCatalogs.Data) != 1 || logicalCatalogs.Data[0].Name != "catalog" || len(log.values()) != 0 {
+		t.Fatalf("legacy catalog metadata changed: %#v, error=%v, SQL=%v", logicalCatalogs, err, log.values())
+	}
+	catalogs, err := resolver.ListDorisCatalogs(ctx)
+	if err != nil || !reflect.DeepEqual(catalogs.Data, []uq.DorisCatalogMetadata{
+		{Name: "ice", CatalogType: "iceberg"}, {Name: "internal", CatalogType: "internal"}, {Name: "lake", CatalogType: "hms"},
+	}) {
+		t.Fatalf("unexpected native catalogs: %#v, error=%v", catalogs, err)
+	}
+	databases, err := resolver.ListDorisDatabases(ctx, "lake")
+	if err != nil || !reflect.DeepEqual(schemaNames(databases.Data), []string{"ads.eu", "dwd"}) {
+		t.Fatalf("unexpected native databases: %#v, error=%v", databases, err)
+	}
+	tables, err := resolver.ListDorisTables(ctx, "lake", "dwd")
+	if err != nil || len(tables.Data) != 2 || tables.Data[0].Name != "customerXprofile" || tables.Data[1].Name != "customer_profile" {
+		t.Fatalf("unexpected native table references: %#v, error=%v", tables, err)
+	}
+	result, err := resolver.FindDorisTables(ctx, "lake", "customer_profile")
+	if err != nil || result.Source != uq.MetadataSourceJDBC || result.Fallback || result.Data.Truncated ||
+		!reflect.DeepEqual(result.Data.Matches, []uq.DorisTableReference{
+			{Catalog: "lake", Database: "ads.eu", Name: "customer_profile", QualifiedName: "`lake`.`ads.eu`.`customer_profile`"},
+			{Catalog: "lake", Database: "dwd", Name: "customer_profile", QualifiedName: "`lake`.`dwd`.`customer_profile`"},
+		}) {
+		t.Fatalf("unexpected exact matches: %#v, error=%v", result, err)
+	}
+	capped, err := resolver.FindDorisTables(ctx, "lake", "customer_profile", uq.DorisTableLookupOptions{MaxResults: 1})
+	if err != nil || !capped.Data.Truncated || !reflect.DeepEqual(capped.Data.Matches, result.Data.Matches[:1]) {
+		t.Fatalf("unexpected capped matches: %#v, error=%v", capped, err)
+	}
+	before := len(log.values())
+	scoped, err := resolver.FindDorisTables(ctx, "lake", "customer_profile", uq.DorisTableLookupOptions{
+		Database: "dwd", MaxResults: 1,
+	})
+	if err != nil || scoped.Data.Truncated || !reflect.DeepEqual(scoped.Data.Matches, result.Data.Matches[1:]) ||
+		!reflect.DeepEqual(log.values()[before:], []string{"SHOW TABLES FROM `lake`.`dwd`"}) {
+		t.Fatalf("unexpected single database matches: %#v, error=%v, SQL=%v", scoped, err, log.values()[before:])
+	}
+	missing, err := resolver.FindDorisTables(ctx, "lake", "missing", uq.DorisTableLookupOptions{Database: "dwd"})
+	if err != nil || len(missing.Data.Matches) != 0 || missing.Data.Truncated {
+		t.Fatalf("expected an empty lookup, got %#v, error=%v", missing, err)
+	}
+	_, err = resolver.FindDorisTables(ctx, "lake", "customer_profile", uq.DorisTableLookupOptions{Database: "unavailable"})
+	var metadataErr *uq.MetadataError
+	if !errors.As(err, &metadataErr) || metadataErr.Class != uq.MetadataTimeout {
+		t.Fatalf("expected a timeout, got %v", err)
+	}
+}
+
 func TestDorisViewCommentDowngradeRequiresMatchingDriverError(t *testing.T) {
 	const denied = "errCode = 2, detailMessage = SHOW CREATE TABLE command denied to user " +
 		"'reader'@'localhost' for table 'app: orders_view'"

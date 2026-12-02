@@ -3,7 +3,7 @@ package com.portofino.unifiedquery.metadata
 import com.portofino.unifiedquery.connector.{ClickHouseMetadataClient, ConnectionPools, DorisEngine}
 
 import java.sql.{Connection, ResultSet, SQLException}
-import java.util.Locale
+import java.util.{Arrays, Locale}
 import scala.collection.mutable.ListBuffer
 import scala.util.Using
 import scala.util.control.NonFatal
@@ -27,6 +27,44 @@ class DorisInstanceMetadataProvider(
     catalogType = DirectCatalogMetadata.catalogType,
     provider = engine,
     properties = getCatalogProperties(logicalCatalog)))
+
+  private[metadata] def listDorisCatalogs(): Seq[DorisCatalogMetadata] =
+    query("SHOW CATALOGS").map { row =>
+      DorisCatalogMetadata(
+        validateSegment(requiredString(row.get("catalogname"), "SHOW CATALOGS CatalogName"), "catalog"),
+        requiredString(row.get("type"), "SHOW CATALOGS Type"))
+    }.sortBy(_.name)
+
+  private[metadata] def listDorisDatabases(catalog: String): Seq[SchemaMetadata] =
+    query(s"SHOW DATABASES FROM ${quoteSegment(catalog, "catalog")}").map { row =>
+      SchemaMetadata(catalog, validateSegment(requiredString(row.first, "SHOW DATABASES name"), "database"))
+    }.sortWith { (left, right) =>
+      // Use the same database order as Python and Go before applying a lookup limit.
+      Arrays.compare(left.name.codePoints().toArray, right.name.codePoints().toArray) < 0
+    }
+
+  private[metadata] def listDorisTables(catalog: String, database: String): Seq[DorisTableReference] = {
+    val qualifiedDatabase = s"${quoteSegment(catalog, "catalog")}.${quoteSegment(database, "database")}"
+    query(s"SHOW TABLES FROM $qualifiedDatabase").map { row =>
+      val name = requiredString(row.first, "SHOW TABLES name")
+      DorisTableReference(catalog, database, name, s"$qualifiedDatabase.${quoteSegment(name, "table")}")
+    }.sortBy(_.name)
+  }
+
+  private[metadata] def findDorisTables(
+    catalog: String,
+    table: String,
+    database: Option[String],
+    maxResults: Int
+  ): DorisTableLookup = {
+    validateSegment(table, "table")
+    if (maxResults < 0)
+      throw new MetadataProviderException(MetadataInvalidRequestError, "maxResults must be nonnegative")
+    val databases = database.fold(listDorisDatabases(catalog).map(_.name))(Seq(_))
+    val matches = databases.iterator.flatMap(db => listDorisTables(catalog, db)).filter(_.name == table)
+    val result = if (maxResults == 0) matches.toVector else matches.take(maxResults).toVector
+    DorisTableLookup(result, matches.hasNext)
+  }
 
   override def listSchemas(
     catalog: String,

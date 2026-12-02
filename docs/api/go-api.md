@@ -183,6 +183,21 @@ Gravitino projects partition source columns into `PartitionKeys` and `PartitionK
 
 Only Gravitino supports `ListPartitions`; its maximum must be positive. Identity exposes representable values; range/list expose names and properties. SQL and Hive direct return `UNAVAILABLE`, with no direct fallback for this operation. Safe table properties populate `Properties`, `StorageFormat`, and `Location`; credentials and credential-bearing URLs are filtered. Lakehouse schema listing does not apply database-system filtering and should use `GRAVITINO_ONLY`.
 
+### Native Doris catalogs
+
+Use a `DirectOnly` resolver configured with `EngineDoris` to list native catalogs, browse databases and tables, and find an exact table name.
+
+```go
+dorisResolver.ListDorisCatalogs(ctx)
+dorisResolver.ListDorisDatabases(ctx, "iceberg_lake")
+dorisResolver.ListDorisTables(ctx, "iceberg_lake", "sales")
+dorisResolver.FindDorisTables(ctx, "iceberg_lake", "customer_profile")
+dorisResolver.FindDorisTables(ctx, "iceberg_lake", "customer_profile",
+	unifiedquery.DorisTableLookupOptions{Database: "sales", MaxResults: 10})
+```
+
+The lookup returns `Data.Matches` with SQL-ready `QualifiedName` fields. An empty `Database` searches visible databases in the supplied catalog. Zero `MaxResults` is unlimited. A positive limit reports additional matches through `Data.Truncated`. The common `ListCatalogs` method returns the configured logical catalog. See the [lookup semantics](../compatibility-matrix.md#native-doris-catalogs).
+
 ## Fallback and direct providers
 
 The modes are `GRAVITINO_ONLY`, `DIRECT_ONLY`, and `GRAVITINO_THEN_DIRECT`. Missing required configuration fails before resource creation. When both sources fail, error chains retain both contexts without copying credentials or response bodies. The resolver does not add caching, stale data, retries, circuit breaking, metrics, or business SQL proxying. See the [compatibility matrix](../compatibility-matrix.md) for fallback classifications.

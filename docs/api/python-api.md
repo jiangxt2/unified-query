@@ -278,6 +278,20 @@ Gravitino `load_table` projects partition source columns into `partition_keys`/`
 
 `GRAVITINO_ONLY.list_catalogs` returns visible catalogs; Gravitino-then-direct returns the one bound catalog. A missing catalog after successful Gravitino access returns `NOT_FOUND`, not fallback. Direct ClickHouse defaults to native TCP 9000. Direct catalogs expose `RELATIONAL`, canonical provider, engine, database, and transport properties. On ClickHouse 23.3, unsupported `SHOW FULL COLUMNS` falls back to `system.columns`, while unsupported `CHECK GRANT` leaves privileges unknown; system-table failures are reported.
 
+### Native Doris catalogs
+
+A `DIRECT_ONLY` Doris resolver exposes the native catalog names visible to its connection identity.
+
+```python
+doris_resolver.list_doris_catalogs()
+doris_resolver.list_doris_databases("iceberg_lake")
+doris_resolver.list_doris_tables("iceberg_lake", "sales")
+result = doris_resolver.find_doris_tables("iceberg_lake", "customer_profile")
+qualified_names = [table.qualified_name for table in result.data.matches]
+```
+
+Pass `database="sales"` to scope an exact lookup to one database. The default `max_results=0` returns all visible matches. A positive limit reports additional matches through `result.data.truncated`. The common `list_catalogs` method returns the configured logical catalog. See the [lookup semantics](../compatibility-matrix.md#native-doris-catalogs).
+
 ## Errors and references
 
 The package exports `UnifiedQueryError`, `QueryExecutionError`, `ConnectionPoolExhaustedError`, and `PoolClosedError`. Metadata uses `MetadataProviderError` and `ErrorClass`; handle classifications rather than depending on full strings, and do not expose exceptions containing business SQL to external users.

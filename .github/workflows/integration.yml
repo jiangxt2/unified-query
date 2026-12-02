@@ -254,3 +254,58 @@ jobs:
           name: go-database-logs-${{ matrix.component }}
           path: /tmp/unified-query-ci-logs
           if-no-files-found: ignore
+
+  doris-native-catalogs:
+    name: Doris native catalogs / ${{ matrix.component }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        component: [doris, doris_4_0]
+    env:
+      UQ_DORIS_IT_COMPONENT: ${{ matrix.component }}
+      UQ_DORIS_CATALOG_MAVEN_OFFLINE: ${{ inputs.maven-offline && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '11'
+      - uses: ./.github/actions/maven-cache
+        with:
+          offline: ${{ inputs.maven-offline }}
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.21'
+          cache-dependency-path: go/go.sum
+      - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10
+        with:
+          python-version: '3.12'
+      - name: Install catalog integration dependencies
+        working-directory: python
+        run: uv sync --locked --extra dev --extra hive --extra integration
+      - name: Prepare pinned Doris and metastore images
+        shell: bash
+        run: |
+          set -euo pipefail
+          images="$(python3 -c 'import json, os; v=json.load(open("it-versions.json")); print(*v[os.environ["UQ_DORIS_IT_COMPONENT"]]["images"].values(), v["hive"]["image"], sep="\n")')"
+          while IFS= read -r image; do
+            if ! docker image inspect "$image" >/dev/null 2>&1; then
+              docker pull "$image"
+            fi
+          done <<< "$images"
+      - name: Verify native catalog contracts in JVM, Python and Go
+        working-directory: python
+        run: uv run --locked --no-sync python -m tests.integration.doris_catalog_runner
+      - name: Upload native catalog integration logs
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: doris-native-catalog-logs-${{ matrix.component }}
+          path: |
+            /tmp/unified-query-ci-logs
+            target/surefire-reports
+          if-no-files-found: ignore

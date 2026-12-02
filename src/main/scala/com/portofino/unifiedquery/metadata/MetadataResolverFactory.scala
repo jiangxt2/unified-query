@@ -196,7 +196,7 @@ object MetadataResolverFactory {
 }
 
 private[metadata] class OwnedMetadataProvider(
-  delegate: MetadataProvider,
+  private[metadata] val delegate: MetadataProvider,
   pools: ConnectionPools
 ) extends MetadataProvider {
   private val closed = new AtomicBoolean(false)

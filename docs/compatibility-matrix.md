@@ -108,6 +108,14 @@ MySQL direct mode enumerates visible databases and uses server `SHOW GRANTS`, in
 
 For Hive, same-catalog comparison also requires Gravitino `impersonation-enable` and the same effective principal and authorization policy. Compare database, table, and column names as subsets and types semantically rather than by exact strings. Hive 3.1.3 uses uppercase primitive `TYPE_NAME` and complete complex-type text; decimal is constructed from the same `GetColumns` row. The SDK does not merge sets or normalize across sources.
 
+### Native Doris catalogs
+
+The Doris-specific discovery methods use `DIRECT_ONLY` with a Doris provider. Native catalogs include `internal` and visible external catalogs. The common resolver operations continue to use their existing logical catalog mapping. Other resolver modes and engines report `UNAVAILABLE` for the Doris-specific methods.
+
+Discovery uses `SHOW CATALOGS`, `SHOW DATABASES FROM <catalog>`, and `SHOW TABLES FROM <catalog>.<database>` with the configured Doris identity. Browsing returns the table and view names exposed by `SHOW TABLES`. Exact lookup compares the reported names literally with case and underscores preserved. It returns matches sorted by database. Scoped lookup uses one `SHOW TABLES` statement. Lookup across databases uses a listing query plus up to one query for each visible database.
+
+An empty successful result means Doris returned no visible match. Errors Doris reports and connection timeouts surface as metadata errors. A positive result limit sets the truncated flag after an extra visible match is found. Doris can cache catalog metadata, and query cost depends on the number of databases and tables the server enumerates.
+
 ## Errors and fallback
 
 Only `NETWORK`, `TIMEOUT`, `UNAVAILABLE`, and `OVERLOADED` allow fallback; DNS failure is `NETWORK`. Authentication, permission, not-found, invalid-request/configuration, mapping, and unknown errors fail closed. Cancellation and certificate-validation failures do not trigger fallback. Classify using structured HTTP, SQLState/vendor, Thrift, exception-chain, and exact privilege evidence; report sanitized operation/source and cause without promising identical underlying exception text.
@@ -152,6 +160,8 @@ go test -tags=integration ./...
 ```
 
 Lakehouse CI creates isolated Generic/Lance and Iceberg catalogs and tables in Gravitino using PostgreSQL for Iceberg metadata. For direct manual execution, the three language suites also accept caller-provisioned catalogs through `GRAVITINO_URI`, `GRAVITINO_METALAKE`, and catalog/schema/table environment variables. Unconfigured direct runs skip or cancel tests and do not establish integration coverage.
+
+Doris native catalog CI runs the JVM, Python, and Go contracts with one isolated FE/BE pair and real Hive and Iceberg tables in a Hive Metastore on each Doris baseline. To reproduce the job with the pinned images present, prepare the Python environment from `python/` with `uv sync --locked --extra dev --extra hive --extra integration` and run `uv run --locked --no-sync python -m tests.integration.doris_catalog_runner`. Select Doris 4.0.6 with `UQ_DORIS_IT_COMPONENT=doris_4_0`. The runner requires each suite to pass and collects logs under `UQ_IT_LOG_DIR`.
 
 Integration uses `apache/gravitino:1.3.1`; the ClickHouse fixture adds the matching `gravitino-catalog-jdbc-clickhouse` plugin and ClickHouse JDBC 0.7.1 from Maven Central. See [Gravitino installation](https://gravitino.apache.org/docs/1.2.0/how-to-install/).
 

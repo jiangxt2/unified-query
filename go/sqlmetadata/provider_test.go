@@ -131,6 +131,21 @@ func (c *fakeConn) QueryContext(_ context.Context, query string, args []driver.N
 	if query == "SHOW DATABASES FROM `internal`" {
 		return rows([]string{"Database"}, []driver.Value{"sales.eu"}, []driver.Value{"app"}), nil
 	}
+	switch query {
+	case "SHOW CATALOGS":
+		return rows([]string{"CatalogId", "CatalogName", "Type"},
+			[]driver.Value{"1", "lake", "hms"},
+			[]driver.Value{"2", "ice", "iceberg"},
+			[]driver.Value{"0", "internal", "internal"}), nil
+	case "SHOW DATABASES FROM `lake`":
+		return rows([]string{"Database"}, []driver.Value{"dwd"}, []driver.Value{"ads.eu"}), nil
+	case "SHOW TABLES FROM `lake`.`dwd`":
+		return rows([]string{"Tables_in_dwd"}, []driver.Value{"customer_profile"}, []driver.Value{"customerXprofile"}), nil
+	case "SHOW TABLES FROM `lake`.`ads.eu`":
+		return rows([]string{"Tables_in_ads.eu"}, []driver.Value{"customer_profile"}), nil
+	case "SHOW TABLES FROM `lake`.`unavailable`":
+		return nil, context.DeadlineExceeded
+	}
 	if strings.HasPrefix(query, "SHOW FULL TABLES FROM `internal`.`app`") {
 		return rows(
 			[]string{"Tables_in_app", "Table_type", "Storage_format", "Inverted_index_storage_format"},

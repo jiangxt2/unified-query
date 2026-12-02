@@ -5,7 +5,7 @@ import com.zaxxer.hikari.HikariDataSource
 import org.scalatest.funsuite.AnyFunSuite
 
 import java.lang.reflect.{InvocationHandler, Method, Proxy}
-import java.sql.{Connection, ResultSet, SQLException, Statement}
+import java.sql.{Connection, ResultSet, SQLException, SQLTimeoutException, Statement}
 import java.util.concurrent.CopyOnWriteArrayList
 import javax.sql.rowset.{RowSetMetaDataImpl, RowSetProvider}
 import scala.jdk.CollectionConverters._
@@ -113,6 +113,69 @@ class DorisInstanceMetadataProviderSuite extends AnyFunSuite {
       }
       assert(error.errorClass == MetadataMappingError)
     }
+  }
+
+  test("Doris resolver discovers native catalogs and exact names while keeping its logical catalog") {
+    val queries = new CopyOnWriteArrayList[String]()
+    val provider = providerWith(queries, {
+      case "SHOW CATALOGS" => resultSet(Seq("CatalogId", "CatalogName", "Type"),
+        Seq(Seq("1", "lake", "hms"), Seq("2", "ice", "iceberg"), Seq("0", "internal", "internal")))
+      case "SHOW DATABASES FROM `lake`" =>
+        resultSet(Seq("Database"), Seq(Seq("dwd"), Seq("ads.eu")))
+      case "SHOW TABLES FROM `lake`.`dwd`" =>
+        resultSet(Seq("Tables_in_dwd"), Seq(Seq("customer_profile"), Seq("customerXprofile")))
+      case "SHOW TABLES FROM `lake`.`ads.eu`" =>
+        resultSet(Seq("Tables_in_ads.eu"), Seq(Seq("customer_profile")))
+      case "SHOW TABLES FROM `lake`.`unavailable`" => throw new SQLTimeoutException("fixture timeout")
+      case other => fail(s"Unexpected SQL: $other")
+    })
+    val resolver = MetadataResolverFactory.assemble(
+      MetadataResolverConfig(DirectOnly, Some(DirectMetadataConfig("doris-instance", "localhost",
+        catalog = Some("catalog")))), None, Some(provider))
+
+    assert(resolver.listCatalogs().data.map(_.name) == Seq("catalog"))
+    assert(queries.isEmpty)
+    assert(resolver.listDorisCatalogs().data == Seq(
+      DorisCatalogMetadata("ice", "iceberg"), DorisCatalogMetadata("internal", "internal"),
+      DorisCatalogMetadata("lake", "hms")))
+    assert(resolver.listDorisDatabases("lake").data.map(_.name) == Seq("ads.eu", "dwd"))
+    assert(resolver.listDorisTables("lake", "dwd").data.map(_.name) == Seq("customerXprofile", "customer_profile"))
+
+    val result = resolver.findDorisTables("lake", "customer_profile")
+    assert(result.source == JdbcMetadataSource)
+    assert(!result.fallback)
+    assert(result.data.matches.map(_.qualifiedName) ==
+      Seq("`lake`.`ads.eu`.`customer_profile`", "`lake`.`dwd`.`customer_profile`"))
+    assert(!result.data.truncated)
+    assert(resolver.findDorisTables("lake", "customer_profile", None, 1).data ==
+      DorisTableLookup(result.data.matches.take(1), truncated = true))
+
+    queries.clear()
+    assert(resolver.findDorisTables("lake", "customer_profile", Some("dwd"), 1).data ==
+      DorisTableLookup(result.data.matches.takeRight(1), truncated = false))
+    assert(queries.asScala.toSeq == Seq("SHOW TABLES FROM `lake`.`dwd`"))
+    assert(resolver.findDorisTables("lake", "missing", Some("dwd")).data == DorisTableLookup(Seq.empty, false))
+    val failure = intercept[MetadataProviderException] {
+      resolver.findDorisTables("lake", "customer_profile", Some("unavailable"))
+    }
+    assert(failure.errorClass == MetadataTimeoutError)
+  }
+
+  test("Doris exact lookup truncates matches in Unicode code point order") {
+    val provider = providerWith(new CopyOnWriteArrayList[String](), {
+      case "SHOW DATABASES FROM `internal`" =>
+        resultSet(Seq("Database"), Seq(Seq("𠮷sales"), Seq("Ａsales")))
+      case "SHOW TABLES FROM `internal`.`𠮷sales`" | "SHOW TABLES FROM `internal`.`Ａsales`" =>
+        resultSet(Seq("Tables"), Seq(Seq("customer_profile")))
+      case other => fail(s"Unexpected SQL: $other")
+    })
+    val resolver = MetadataResolverFactory.assemble(
+      MetadataResolverConfig(DirectOnly, Some(DirectMetadataConfig("doris", "localhost",
+        catalog = Some("catalog")))), None, Some(provider))
+
+    val found = resolver.findDorisTables("internal", "customer_profile", None, 1).data
+    assert(found == DorisTableLookup(Seq(DorisTableReference(
+      "internal", "Ａsales", "customer_profile", "`internal`.`Ａsales`.`customer_profile`")), truncated = true))
   }
 
   test("Doris schema enumeration includes system databases by default and filters on request") {

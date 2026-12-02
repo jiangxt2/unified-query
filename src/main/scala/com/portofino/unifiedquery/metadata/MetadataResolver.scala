@@ -424,6 +424,31 @@ class MetadataResolver private[metadata] (
         Some(primaryError))
   }
 
+  /** Lists native Doris catalogs using the identity of a DIRECT_ONLY Doris resolver. */
+  def listDorisCatalogs(): MetadataResult[Seq[DorisCatalogMetadata]] =
+    executeDoris(_.listDorisCatalogs())
+
+  /** Lists visible databases in the given native Doris catalog. */
+  def listDorisDatabases(catalog: String): MetadataResult[Seq[SchemaMetadata]] =
+    executeDoris(_.listDorisDatabases(catalog))
+
+  /** Lists visible table references in the given native Doris catalog and database. */
+  def listDorisTables(catalog: String, database: String): MetadataResult[Seq[DorisTableReference]] =
+    executeDoris(_.listDorisTables(catalog, database))
+
+  /** Looks up a literal table name across the visible databases of one native Doris catalog. */
+  def findDorisTables(catalog: String, table: String): MetadataResult[DorisTableLookup] =
+    findDorisTables(catalog, table, None, 0)
+
+  /** Looks up a literal table name with an optional database and a limit (zero means unlimited). */
+  def findDorisTables(
+    catalog: String,
+    table: String,
+    database: Option[String],
+    maxResults: Int = 0
+  ): MetadataResult[DorisTableLookup] =
+    executeDoris(_.findDorisTables(catalog, table, database, maxResults))
+
   def listSchemas(catalog: String): MetadataResult[Seq[SchemaMetadata]] =
     listSchemas(catalog, includeSystemSchemas = true)
 
@@ -486,6 +511,19 @@ class MetadataResolver private[metadata] (
     }
     execute(provider, effectiveCatalog, fallback = false, None) { (selected, selectedCatalog) =>
       selected.listPartitions(selectedCatalog, schema, table, maxPartitions).sortBy(_.name)
+    }
+  }
+
+  private def executeDoris[T](call: DorisInstanceMetadataProvider => T): MetadataResult[T] = {
+    val direct = directProvider.map {
+      case owned: OwnedMetadataProvider => owned.delegate
+      case provider => provider
+    }
+    direct match {
+      case Some(doris: DorisInstanceMetadataProvider) if config.mode == DirectOnly =>
+        execute(doris, "", fallback = false, None) { (_, _) => call(doris) }
+      case _ => throw new MetadataProviderException(MetadataUnavailableError,
+        "Native Doris metadata requires a DIRECT_ONLY Doris resolver")
     }
   }
 

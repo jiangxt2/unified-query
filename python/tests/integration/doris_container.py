@@ -34,8 +34,9 @@ class DorisEndpoint:
 class DorisEnvironment:
     """Own one pinned Doris FE/BE pair and verify both runtime versions."""
 
-    def __init__(self, startup_timeout: float = 180.0) -> None:
+    def __init__(self, startup_timeout: float = 180.0, *, local_images_only: bool = False) -> None:
         self.startup_timeout = startup_timeout
+        self._local_images_only = local_images_only
         self._component = doris_component(os.getenv("UQ_DORIS_IT_COMPONENT"))
         self._version = IT_VERSIONS.version(self._component)
         self._client = None
@@ -51,9 +52,8 @@ class DorisEnvironment:
             self._client = docker.from_env()
             self._client.ping()
             self._network = self._client.networks.create(f"uq-py-doris-{suffix}")
-            self._fe = self._client.containers.run(
+            self._fe = self._start_image(
                 IT_VERSIONS.image(self._component, "fe"),
-                detach=True,
                 name=fe_name,
                 hostname=fe_name,
                 network=self._network.name,
@@ -66,9 +66,8 @@ class DorisEnvironment:
             )
             endpoint = DorisEndpoint("127.0.0.1", self._mapped_port(self._fe, DORIS_QUERY_PORT))
             self._wait_for_query(endpoint)
-            self._be = self._client.containers.run(
+            self._be = self._start_image(
                 IT_VERSIONS.image(self._component, "be"),
-                detach=True,
                 name=be_name,
                 hostname=be_name,
                 network=self._network.name,
@@ -87,13 +86,30 @@ class DorisEnvironment:
             self.stop()
             raise
 
+    @property
+    def network_name(self) -> str:
+        if self._network is None:
+            raise RuntimeError("Doris test network is not running")
+        return self._network.name
+
+    def _start_image(self, image, **options):
+        if not self._local_images_only:
+            return self._client.containers.run(image, detach=True, **options)
+        container = self._client.containers.create(image, **options)
+        try:
+            container.start()
+        except Exception:
+            container.remove(force=True, v=True)
+            raise
+        return container
+
     def stop(self) -> None:
         for name, container in (("be", self._be), ("fe", self._fe)):
             if container is None:
                 continue
             self._save_logs(name, container)
             try:
-                container.remove(force=True)
+                container.remove(force=True, v=self._local_images_only)
             except Exception:
                 logger.exception("Failed to remove owned Doris %s IT container", name)
         self._be = None

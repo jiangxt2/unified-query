@@ -44,6 +44,26 @@ class CatalogMetadata:
 
 
 @dataclass(frozen=True)
+class DorisCatalogMetadata:
+    name: str
+    catalog_type: str
+
+
+@dataclass(frozen=True)
+class DorisTableReference:
+    catalog: str
+    database: str
+    name: str
+    qualified_name: str
+
+
+@dataclass(frozen=True)
+class DorisTableLookup:
+    matches: tuple[DorisTableReference, ...]
+    truncated: bool
+
+
+@dataclass(frozen=True)
 class ColumnMetadata:
     name: str
     data_type: str

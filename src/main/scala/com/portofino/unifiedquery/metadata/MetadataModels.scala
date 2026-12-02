@@ -66,6 +66,15 @@ case class CatalogMetadata(
   properties: Map[String, String] = Map.empty
 )
 
+/** Native name and type returned by Doris SHOW CATALOGS. */
+case class DorisCatalogMetadata(name: String, catalogType: String)
+
+/** Visible Doris table or view and its quoted SQL reference. */
+case class DorisTableReference(catalog: String, database: String, name: String, qualifiedName: String)
+
+/** Exact matches in database order, with evidence that a result limit was exceeded. */
+case class DorisTableLookup(matches: Seq[DorisTableReference], truncated: Boolean)
+
 case class SchemaMetadata(
   catalog: String,
   name: String,

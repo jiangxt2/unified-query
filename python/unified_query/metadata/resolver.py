@@ -7,9 +7,17 @@ import os
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar
 
-from .models import DatabasePrivilegeMetadata, ErrorClass, MetadataResult
+from .models import (
+    DatabasePrivilegeMetadata,
+    DorisCatalogMetadata,
+    DorisTableLookup,
+    DorisTableReference,
+    ErrorClass,
+    MetadataResult,
+    SchemaMetadata,
+)
 from .provider import (
     MetadataProvider,
     MetadataProviderError,
@@ -17,6 +25,9 @@ from .provider import (
     classify_error,
     validate_logical_catalog,
 )
+
+if TYPE_CHECKING:
+    from .direct import SqlMetadataProvider
 
 _METADATA_KEYS = frozenset({"mode", "direct", "gravitino"})
 _DIRECT_METADATA_KEYS = frozenset(
@@ -378,6 +389,46 @@ class MetadataResolver:
                 f"direct provider engine '{direct_provider.engine}' "
                 f"does not match configured engine '{config.direct.engine}'"
             )
+
+    def list_doris_catalogs(self) -> MetadataResult[list[DorisCatalogMetadata]]:
+        """List native catalogs visible to the identity of a DIRECT_ONLY Doris resolver."""
+        return self._execute_doris(lambda provider: provider.list_doris_catalogs())
+
+    def list_doris_databases(self, catalog: str) -> MetadataResult[list[SchemaMetadata]]:
+        """List visible databases in a native Doris catalog."""
+        return self._execute_doris(lambda provider: provider.list_doris_databases(catalog))
+
+    def list_doris_tables(self, catalog: str, database: str) -> MetadataResult[list[DorisTableReference]]:
+        """List visible table references in a native Doris catalog and database."""
+        return self._execute_doris(lambda provider: provider.list_doris_tables(catalog, database))
+
+    def find_doris_tables(
+        self,
+        catalog: str,
+        table: str,
+        *,
+        database: str | None = None,
+        max_results: int = 0,
+    ) -> MetadataResult[DorisTableLookup]:
+        """Find literal table names in one native Doris catalog. A zero limit is unlimited."""
+        return self._execute_doris(
+            lambda provider: provider.find_doris_tables(catalog, table, database=database, max_results=max_results)
+        )
+
+    def _execute_doris(self, call: Callable[[SqlMetadataProvider], T]) -> MetadataResult[T]:
+        from .assembly import _OwnedMetadataProvider
+        from .direct import SqlMetadataProvider
+
+        provider = self.direct_provider
+        if isinstance(provider, _OwnedMetadataProvider):
+            provider = provider.delegate
+        if (
+            self.config.mode != FallbackStrategy.DIRECT_ONLY
+            or not isinstance(provider, SqlMetadataProvider)
+            or provider.engine != "doris"
+        ):
+            raise MetadataProviderError(ErrorClass.UNAVAILABLE, "Native Doris metadata requires a DIRECT_ONLY Doris resolver")
+        return self._execute(provider, "", False, None, lambda _provider, _catalog: call(provider))
 
     def list_catalogs(self) -> MetadataResult[list]:
         if self.config.mode == FallbackStrategy.DIRECT_ONLY:

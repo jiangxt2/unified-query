@@ -18,9 +18,14 @@ from unified_query.connectors.gravitino_client import (
 from unified_query.metadata import (
     CatalogMetadata,
     DatabasePrivilegeMetadata,
+    DirectMetadataConfig,
+    DorisCatalogMetadata,
     ErrorClass,
+    FallbackStrategy,
     MetadataProviderError,
+    MetadataResolver,
     MetadataSource,
+    ResolverConfig,
 )
 from unified_query.metadata.direct import (
     ClickHouseMetadataProvider,
@@ -249,6 +254,24 @@ class DorisFakeConnector:
 
     def execute_query(self, sql, database=None, *, params=None):
         self.calls.append((sql, params))
+        if sql == "SHOW CATALOGS":
+            return (
+                [
+                    {"CatalogId": "1", "CatalogName": "lake", "Type": "hms"},
+                    {"CatalogId": "2", "CatalogName": "ice", "Type": "iceberg"},
+                    {"CatalogId": "0", "CatalogName": "internal", "Type": "internal"},
+                ],
+                [],
+                1.0,
+            )
+        if sql == "SHOW DATABASES FROM `lake`":
+            return ([{"Database": "dwd"}, {"Database": "ads.eu"}], [], 1.0)
+        if sql == "SHOW TABLES FROM `lake`.`dwd`":
+            return ([{"Tables_in_dwd": "customer_profile"}, {"Tables_in_dwd": "customerXprofile"}], [], 1.0)
+        if sql == "SHOW TABLES FROM `lake`.`ads.eu`":
+            return ([{"Tables_in_ads.eu": "customer_profile"}], [], 1.0)
+        if sql == "SHOW TABLES FROM `lake`.`unavailable`":
+            raise TimeoutError("fixture timeout")
         if sql == "SHOW DATABASES FROM `internal`":
             return ([{"Database": "sales.eu"}, {"Database": "app"}], [], 1.0)
         if sql.startswith("SHOW FULL TABLES"):
@@ -365,6 +388,43 @@ def test_postgresql_metadata_uses_the_same_typed_result(engine):
 
     assert table.columns[0].name == "id"
     assert table.columns[0].comment == "identifier"
+
+
+def test_doris_native_metadata_through_resolver_preserves_logical_catalog():
+    connector = DorisFakeConnector()
+    provider = SqlMetadataProvider(connector, "doris-instance", "catalog", "app")
+    config = ResolverConfig(FallbackStrategy.DIRECT_ONLY, DirectMetadataConfig("doris", "localhost", catalog="catalog"))
+    resolver = MetadataResolver(config, None, provider)
+
+    assert [catalog.name for catalog in resolver.list_catalogs().data] == ["catalog"]
+    assert connector.calls == []
+    assert resolver.list_doris_catalogs().data == [
+        DorisCatalogMetadata("ice", "iceberg"),
+        DorisCatalogMetadata("internal", "internal"),
+        DorisCatalogMetadata("lake", "hms"),
+    ]
+    assert [schema.name for schema in resolver.list_doris_databases("lake").data] == ["ads.eu", "dwd"]
+    assert [table.name for table in resolver.list_doris_tables("lake", "dwd").data] == [
+        "customerXprofile", "customer_profile"
+    ]
+
+    result = resolver.find_doris_tables("lake", "customer_profile")
+    assert result.source == MetadataSource.JDBC and not result.fallback
+    assert [table.qualified_name for table in result.data.matches] == [
+        "`lake`.`ads.eu`.`customer_profile`", "`lake`.`dwd`.`customer_profile`"
+    ]
+    assert not result.data.truncated
+    capped = resolver.find_doris_tables("lake", "customer_profile", max_results=1).data
+    assert capped.matches == result.data.matches[:1] and capped.truncated
+
+    connector.calls.clear()
+    scoped = resolver.find_doris_tables("lake", "customer_profile", database="dwd", max_results=1).data
+    assert scoped.matches == result.data.matches[1:] and not scoped.truncated
+    assert connector.calls == [("SHOW TABLES FROM `lake`.`dwd`", None)]
+    assert resolver.find_doris_tables("lake", "missing", database="dwd").data.matches == ()
+    with pytest.raises(MetadataProviderError) as exc_info:
+        resolver.find_doris_tables("lake", "customer_profile", database="unavailable")
+    assert exc_info.value.error_class == ErrorClass.TIMEOUT
 
 
 def test_doris_metadata_uses_show_and_supports_instance_wide_down_drill():

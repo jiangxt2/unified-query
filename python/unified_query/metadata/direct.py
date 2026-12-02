@@ -14,6 +14,9 @@ from .models import (
     CatalogMetadata,
     ColumnMetadata,
     DatabasePrivilegeMetadata,
+    DorisCatalogMetadata,
+    DorisTableLookup,
+    DorisTableReference,
     ErrorClass,
     MetadataSource,
     PartitionMetadata,
@@ -753,6 +756,61 @@ class SqlMetadataProvider(MetadataProvider):
                 properties=self.get_catalog_properties(self.logical_catalog),
             )
         ]
+
+    def list_doris_catalogs(self) -> list[DorisCatalogMetadata]:
+        catalogs = [
+            DorisCatalogMetadata(
+                _doris_segment(str(_required_doris_value(row, "catalogname", "SHOW CATALOGS CatalogName")), "catalog"),
+                str(_required_doris_value(row, "type", "SHOW CATALOGS Type")),
+            )
+            for row in self._native_doris_query("SHOW CATALOGS")
+        ]
+        return sorted(catalogs, key=lambda item: item.name)
+
+    def list_doris_databases(self, catalog: str) -> list[SchemaMetadata]:
+        quoted_catalog = _doris_quote(catalog, "catalog")
+        databases = []
+        for row in self._native_doris_query(f"SHOW DATABASES FROM {quoted_catalog}"):
+            name = _required_doris_value(row, next(iter(row), ""), "SHOW DATABASES name")
+            databases.append(SchemaMetadata(catalog, _doris_segment(str(name), "database")))
+        return sorted(databases, key=lambda item: item.name)
+
+    def list_doris_tables(self, catalog: str, database: str) -> list[DorisTableReference]:
+        qualified_database = f"{_doris_quote(catalog, 'catalog')}.{_doris_quote(database, 'database')}"
+        tables = []
+        for row in self._native_doris_query(f"SHOW TABLES FROM {qualified_database}"):
+            name = str(_required_doris_value(row, next(iter(row), ""), "SHOW TABLES name"))
+            tables.append(
+                DorisTableReference(catalog, database, name, f"{qualified_database}.{_doris_quote(name, 'table')}")
+            )
+        return sorted(tables, key=lambda item: item.name)
+
+    def find_doris_tables(
+        self,
+        catalog: str,
+        table: str,
+        *,
+        database: str | None = None,
+        max_results: int = 0,
+    ) -> DorisTableLookup:
+        _doris_segment(table, "table")
+        if max_results < 0:
+            raise MetadataProviderError(ErrorClass.INVALID_REQUEST, "max_results must be nonnegative")
+        databases = [database] if database is not None else [item.name for item in self.list_doris_databases(catalog)]
+        matches = []
+        for name in databases:
+            for candidate in self.list_doris_tables(catalog, name):
+                if candidate.name != table:
+                    continue
+                if max_results and len(matches) == max_results:
+                    return DorisTableLookup(tuple(matches), truncated=True)
+                matches.append(candidate)
+        return DorisTableLookup(tuple(matches), truncated=False)
+
+    def _native_doris_query(self, sql: str) -> list[dict[str, Any]]:
+        if self.engine != "doris":
+            raise MetadataProviderError(ErrorClass.UNAVAILABLE, "Native Doris metadata requires a Doris provider")
+        return self._doris_query(sql)
 
     def list_schemas(self, catalog: str, include_system_schemas: bool = True) -> list[SchemaMetadata]:
         self._require_catalog(catalog)

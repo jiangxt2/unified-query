@@ -243,6 +243,20 @@ MySQL and Doris enumerate all identity-visible databases; the configured databas
 
 Direct catalogs use `catalogType=RELATIONAL` with `engine`, `database`, and `metadataTransport` properties (`sql` or `hiveserver2`). `MetadataResult` reports source, fallback, and sanitized reason. See the [compatibility matrix](../compatibility-matrix.md) for fallback and source-specific behavior.
 
+### Native Doris catalogs
+
+Use these methods on a `DIRECT_ONLY` resolver configured with engine `doris`. The names returned by `listDorisCatalogs` are Doris catalog names. The common `listCatalogs` method continues to return the configured logical catalog.
+
+```scala
+dorisResolver.listDorisCatalogs()
+dorisResolver.listDorisDatabases("iceberg_lake")
+dorisResolver.listDorisTables("iceberg_lake", "sales")
+dorisResolver.findDorisTables("iceberg_lake", "customer_profile")
+dorisResolver.findDorisTables("iceberg_lake", "customer_profile", Some("sales"), maxResults = 10)
+```
+
+Read the references from `result.data.matches`. Each reference has a catalog, database, table name, and quoted `qualifiedName` usable in SQL. A zero limit returns all visible exact matches. A positive limit sets `truncated` when the lookup encounters an additional match. See the [lookup semantics](../compatibility-matrix.md#native-doris-catalogs).
+
 ## Safety
 
 Bind SQL values and validate identifiers. Handle failed Futures at application boundaries. Keep passwords, tokens, certificate passwords, and complete connection strings out of logs. Close streaming iterators and resolvers. See the [Scala user guide](../scala-user-guide.md), [Java API](java-api.md), and [compatibility matrix](../compatibility-matrix.md).

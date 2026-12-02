@@ -12,6 +12,135 @@ import (
 	uq "github.com/jiangxt2/unified-query/go/v2"
 )
 
+// ListDorisCatalogs returns native catalog names and types for the current identity.
+func (p *Provider) ListDorisCatalogs(ctx context.Context) ([]uq.DorisCatalogMetadata, error) {
+	rows, err := p.queryNativeDoris(ctx, "SHOW CATALOGS")
+	if err != nil {
+		return nil, err
+	}
+	catalogs := make([]uq.DorisCatalogMetadata, 0, len(rows))
+	for _, row := range rows {
+		name, err := requiredDorisRowString(row, "catalogname", "SHOW CATALOGS CatalogName")
+		if err != nil {
+			return nil, err
+		}
+		if _, err := validateDorisSegment(name, "catalog"); err != nil {
+			return nil, err
+		}
+		typ, err := requiredDorisRowString(row, "type", "SHOW CATALOGS Type")
+		if err != nil {
+			return nil, err
+		}
+		catalogs = append(catalogs, uq.DorisCatalogMetadata{Name: name, CatalogType: typ})
+	}
+	sort.Slice(catalogs, func(i, j int) bool { return catalogs[i].Name < catalogs[j].Name })
+	return catalogs, nil
+}
+
+// ListDorisDatabases returns visible databases under the given native catalog.
+func (p *Provider) ListDorisDatabases(ctx context.Context, catalog string) ([]uq.SchemaMetadata, error) {
+	quoted, err := quoteDorisSegment(catalog, "catalog")
+	if err != nil {
+		return nil, err
+	}
+	rows, err := p.queryNativeDoris(ctx, "SHOW DATABASES FROM "+quoted)
+	if err != nil {
+		return nil, err
+	}
+	databases := make([]uq.SchemaMetadata, 0, len(rows))
+	for _, row := range rows {
+		name, err := dorisDatabaseRowName(row)
+		if err != nil {
+			return nil, err
+		}
+		if _, err := validateDorisSegment(name, "database"); err != nil {
+			return nil, err
+		}
+		databases = append(databases, uq.SchemaMetadata{Catalog: catalog, Name: name})
+	}
+	sort.Slice(databases, func(i, j int) bool { return databases[i].Name < databases[j].Name })
+	return databases, nil
+}
+
+// ListDorisTables returns the visible references in one native catalog and database.
+func (p *Provider) ListDorisTables(ctx context.Context, catalog, database string) ([]uq.DorisTableReference, error) {
+	quotedCatalog, err := quoteDorisSegment(catalog, "catalog")
+	if err != nil {
+		return nil, err
+	}
+	quotedDatabase, err := quoteDorisSegment(database, "database")
+	if err != nil {
+		return nil, err
+	}
+	relation := quotedCatalog + "." + quotedDatabase
+	rows, err := p.queryNativeDoris(ctx, "SHOW TABLES FROM "+relation)
+	if err != nil {
+		return nil, err
+	}
+	tables := make([]uq.DorisTableReference, 0, len(rows))
+	for _, row := range rows {
+		name, err := dorisTableRowName(row, "SHOW TABLES")
+		if err != nil {
+			return nil, err
+		}
+		quotedName, err := quoteDorisSegment(name, "table")
+		if err != nil {
+			return nil, err
+		}
+		tables = append(tables, uq.DorisTableReference{
+			Catalog: catalog, Database: database, Name: name, QualifiedName: relation + "." + quotedName,
+		})
+	}
+	sort.Slice(tables, func(i, j int) bool { return tables[i].Name < tables[j].Name })
+	return tables, nil
+}
+
+// FindDorisTables matches literal names within one native catalog, optionally one database.
+func (p *Provider) FindDorisTables(
+	ctx context.Context, catalog, table string, options uq.DorisTableLookupOptions,
+) (uq.DorisTableLookup, error) {
+	if _, err := validateDorisSegment(table, "table"); err != nil {
+		return uq.DorisTableLookup{}, err
+	}
+	if options.MaxResults < 0 {
+		return uq.DorisTableLookup{}, metadataError(uq.MetadataInvalidRequest, "MaxResults must be nonnegative", nil)
+	}
+	databases := []uq.SchemaMetadata{{Name: options.Database}}
+	if options.Database == "" {
+		var err error
+		databases, err = p.ListDorisDatabases(ctx, catalog)
+		if err != nil {
+			return uq.DorisTableLookup{}, err
+		}
+	}
+
+	result := uq.DorisTableLookup{Matches: make([]uq.DorisTableReference, 0)}
+	for _, database := range databases {
+		candidates, err := p.ListDorisTables(ctx, catalog, database.Name)
+		if err != nil {
+			return uq.DorisTableLookup{}, err
+		}
+		for _, candidate := range candidates {
+			if candidate.Name != table {
+				continue
+			}
+			if options.MaxResults > 0 && len(result.Matches) == options.MaxResults {
+				result.Truncated = true
+				return result, nil
+			}
+			result.Matches = append(result.Matches, candidate)
+		}
+	}
+	return result, nil
+}
+
+func (p *Provider) queryNativeDoris(ctx context.Context, query string) ([]map[string]any, error) {
+	if p.config.Engine != EngineDoris {
+		return nil, metadataError(uq.MetadataUnavailable, "native Doris metadata requires a Doris provider", nil)
+	}
+	return p.query(ctx, query)
+}
+
 func validateDorisSegment(value, field string) (string, error) {
 	if value == "" {
 		return "", metadataError(uq.MetadataInvalidRequest, field+" must not be empty", nil)
@@ -135,7 +264,7 @@ func (p *Provider) rawDorisTables(
 	}
 	result := make([]uq.TableMetadata, 0, len(rows))
 	for _, row := range rows {
-		name, err := dorisTableRowName(row)
+		name, err := dorisTableRowName(row, "SHOW FULL TABLES")
 		if err != nil {
 			return nil, err
 		}
@@ -165,16 +294,16 @@ func (p *Provider) rawDorisTables(
 	return result, nil
 }
 
-func dorisTableRowName(row map[string]any) (string, error) {
+func dorisTableRowName(row map[string]any, operation string) (string, error) {
 	for key, value := range row {
 		if strings.HasPrefix(key, "tables_in_") {
-			return requiredDorisString(value, "SHOW FULL TABLES name")
+			return requiredDorisString(value, operation+" name")
 		}
 	}
 	if value, ok := row["table"]; ok {
-		return requiredDorisString(value, "SHOW FULL TABLES name")
+		return requiredDorisString(value, operation+" name")
 	}
-	return "", metadataError(uq.MetadataMapping, "SHOW FULL TABLES name is missing or empty", nil)
+	return "", metadataError(uq.MetadataMapping, operation+" name is missing or empty", nil)
 }
 
 func (p *Provider) loadDorisTable(
