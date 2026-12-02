@@ -9,7 +9,13 @@ The Go SDK provides fixed, read-only Gravitino, JDBC, and HiveServer2 metadata A
 - `sqlmetadata` for ClickHouse, Doris, MySQL, and PostgreSQL; `hiveserver2metadata` for HiveServer2 TCLI metadata operations.
 - `metadatafactory` selects drivers, builds DSNs, creates connections, and closes owned resources from structured configuration.
 
-The module path is `github.com/jiangxt2/unified-query/go/v2`. Run `go test ./...` in `go/`; installation through this path requires a published Go version.
+The module path is `github.com/jiangxt2/unified-query/go/v2`. After the corresponding version is published, install it from a consumer module, for example:
+
+```bash
+go get github.com/jiangxt2/unified-query/go/v2@v2.1.0
+```
+
+From a full source checkout, run `go test ./...` in `go/`. Some repository tests use fixtures outside the module directory.
 
 ## Gravitino client
 
