@@ -26,7 +26,17 @@ Dependency versions are defined in `pom.xml`, `python/pyproject.toml`, and `go/g
 
 ## Scala
 
-See the [quickstart](docs/quickstart.md#install-an-sdk) for Maven installation. Register an engine before use:
+Add the Unified Query dependency to your Maven project.
+
+```xml
+<dependency>
+  <groupId>io.github.jiangxt2</groupId>
+  <artifactId>unified-query</artifactId>
+  <version>2.1.0</version>
+</dependency>
+```
+
+Register the engine before running queries.
 
 ```scala
 import com.portofino.unifiedquery.config.MySQLConfig
@@ -60,7 +70,7 @@ val rows = Await.result(
 EngineUtils.closeAllPools()
 ```
 
-A `queryIterator` holds its connection until exhausted or explicitly closed. See the [Scala API](docs/api/scala-api.md).
+A `queryIterator` holds its connection until exhausted or explicitly closed. See the [Scala quickstart](docs/quickstart.md#scala) and [Scala API](docs/api/scala-api.md).
 
 ## Java
 
