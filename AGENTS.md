@@ -23,13 +23,13 @@ Unified Query provides database operations for Doris, ClickHouse, MySQL, Postgre
 Use Maven with JDK 11 for the JVM baseline, uv with Python 3.12 or newer, and Go 1.21 or newer. Consult [language CI](.github/workflows/ci.yml) for the full version matrix. Run commands from the checkout root unless a subshell selects the module directory.
 
 ```bash
-mvn --batch-mode --no-transfer-progress -Dunit.excluded.tags=integration,kyuubi test
+mvn --batch-mode --no-transfer-progress test
 (cd python && uv sync --locked --extra dev --extra postgres --extra hive)
 (cd python && uv run --locked --no-sync ruff check .)
 (cd go && go test -mod=readonly ./...)
 ```
 
-The default CI unit suites exclude Kyuubi-specific tests. For Kyuubi changes, run the affected JVM suites with `mvn -Dunit.excluded.tags=integration test` and the corresponding `python/tests/unit/test_kyuubi*.py` tests. Use the [Kyuubi guide](docs/guides/kyuubi-submission.md) for service-backed tests.
+Language CI includes Kyuubi unit tests on JDK 11, Python 3.12, and Python 3.13. Follow the [Kyuubi guide](docs/guides/kyuubi-submission.md) to run integration tests against Kyuubi and Spark.
 
 For changes to database behavior, run the affected real-service tests using the versions in `it-versions.json`. JVM entry points include `mvn test -Pintegration` and `mvn test -Phive,hive-integration`. Use the [Python test guide](docs/python-tests-guide.md), [Go test documentation](go/README.md), and [integration workflow](.github/workflows/integration.yml) to select the matching suite. Record the test scope, commands, and results.
 
