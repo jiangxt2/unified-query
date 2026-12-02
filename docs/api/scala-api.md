@@ -6,15 +6,7 @@ Kyuubi Batch REST and Spark SQL Session use the separate `com.portofino.unifiedq
 
 ## Dependency and configuration
 
-The current build is 2.1.0, using Scala 2.13.12 and Java 11:
-
-```xml
-<dependency>
-  <groupId>io.github.jiangxt2</groupId>
-  <artifactId>unified-query</artifactId>
-  <version>2.1.0</version>
-</dependency>
-```
+The JVM artifact targets Java 11 and uses Scala 2.13.12. See [Install an SDK](../quickstart.md#install-an-sdk) for the Maven dependency for this documentation version.
 
 Hive JDBC is optional; supply a standalone driver compatible with the target HiveServer2. See the [compatibility matrix](../compatibility-matrix.md).
 

@@ -26,7 +26,7 @@ Dependency versions are defined in `pom.xml`, `python/pyproject.toml`, and `go/g
 
 ## Scala
 
-The current Maven coordinates are:
+Add the Unified Query dependency to your Maven project.
 
 ```xml
 <dependency>
@@ -36,7 +36,7 @@ The current Maven coordinates are:
 </dependency>
 ```
 
-Register an engine before use:
+Register the engine before running queries.
 
 ```scala
 import com.portofino.unifiedquery.config.MySQLConfig
@@ -70,7 +70,7 @@ val rows = Await.result(
 EngineUtils.closeAllPools()
 ```
 
-A `queryIterator` holds its connection until exhausted or explicitly closed. See the [Scala API](docs/api/scala-api.md).
+A `queryIterator` holds its connection until exhausted or explicitly closed. See the [Scala quickstart](docs/quickstart.md#scala) and [Scala API](docs/api/scala-api.md).
 
 ## Java
 
@@ -192,6 +192,7 @@ Language CI runs the JVM and Python Kyuubi unit tests. Run the real Kyuubi/Spark
 
 ## Documentation
 
+- [Documentation home](docs/index.md), [quickstart](docs/quickstart.md), and [key concepts](docs/concepts.md)
 - [Scala API](docs/api/scala-api.md) and [user guide](docs/scala-user-guide.md)
 - [Java API](docs/api/java-api.md)
 - [Python API](docs/api/python-api.md) and [user guide](docs/python-user-guide.md)

@@ -29,7 +29,7 @@ Set `JAVA_HOME` explicitly for Maven validation. The system default Java does no
 
 `it-versions.json` is the integration infrastructure version source. Do not use floating container tags; verify the running version through SQL, API, or CLI. Hive 3.1.3 observations below describe previous validation; the current CI baseline is Hive 4.2.0.
 
-The [database integration workflow](../.github/workflows/integration.yml) runs the general database suites on Doris 3.0.6.2 and dedicated Doris cases on 4.0.6. The test fixtures select 4.0.6 with `UQ_DORIS_IT_COMPONENT=doris_4_0` and default to 3.0.6.2. They verify the running FE and BE versions before executing the cases.
+The database integration workflow (`.github/workflows/integration.yml` in the source checkout) runs the general database suites on Doris 3.0.6.2 and dedicated Doris cases on 4.0.6. The test fixtures select 4.0.6 with `UQ_DORIS_IT_COMPONENT=doris_4_0` and default to 3.0.6.2. They verify the running FE and BE versions before executing the cases.
 
 The ClickHouse metadata compatibility entry point, `scripts/ci_clickhouse_metadata.sh`, requires a fresh isolated service. Set `UQ_CLICKHOUSE_COMPAT_HOST`, `UQ_CLICKHOUSE_COMPAT_PORT`, `UQ_CLICKHOUSE_COMPAT_ISOLATED=1`, and `UQ_CLICKHOUSE_COMPAT_COMPONENT` (`clickhouse_legacy`, `clickhouse_24_8`, `clickhouse`, or `clickhouse_26_8`). Set `UQ_CLICKHOUSE_COMPAT_ADMIN_USER` and `UQ_CLICKHOUSE_COMPAT_ADMIN_PASSWORD` if the admin is not passwordless `default`; outside CI provide a new `UQ_CLICKHOUSE_COMPAT_STATE_FILE`. The script verifies the version, runs Go, Python, and Scala direct metadata tests, and cleans up only the resources recorded in its state file. Each component needs a fresh service; callers provide the service and language toolchains.
 

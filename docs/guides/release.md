@@ -1,6 +1,6 @@
 # Release guide
 
-The public release process is not yet defined. Before publishing Maven, Python, or Go artifacts, confirm the target repository, coordinates, version, license, and publishing permissions, then validate the artifacts and consumption from the release source.
+Before publishing JVM, Python, or Go artifacts, confirm the target repository, coordinates, version, license, and publishing permissions. Use the same approved source commit for each SDK and verify each public installation separately.
 
 ## Maven Central publishing preparation
 
@@ -23,3 +23,25 @@ After merging the publishing workflow into the default branch, create and push a
 The Go SDK is in `go/` and uses the module path `github.com/jiangxt2/unified-query/go/v2`. A version tag must include the module subdirectory and major version: for example, version `v2.1.0` uses the Git tag `go/v2.1.0`. Confirm the final version, release commit, and validation results before creating or pushing the tag.
 
 Use the same approved release commit as the Python and JVM SDKs. After the Go tag is public, verify the version from an isolated consumer with `go get github.com/jiangxt2/unified-query/go/v2@v2.1.0`, `go list -m`, and `go mod verify`. Use the public checksum database for the first download; `go mod verify` checks the downloaded module cache against its recorded hashes. Do not move an existing public version tag; correct an incorrect release with a new version.
+
+## Documentation builds
+
+Documentation lives under `docs/`. Use Python 3.12 to build it from the root of the checkout you want to preview.
+
+```bash
+python -m venv /tmp/unified-query-docs-venv
+. /tmp/unified-query-docs-venv/bin/activate
+python -m pip install -r docs/requirements.txt
+python -m sphinx -W -b html docs /tmp/unified-query-docs-html
+```
+
+Keep public API references and examples in the same change as the corresponding SDK behavior. Update the compatibility matrix when verified support changes. Use the Read the Docs pull request preview to check navigation, links, and code blocks before merging. The public documentation comes from release branches.
+
+## Release documentation
+
+1. Verify the SDKs from Maven Central, PyPI, and the public Go module proxy. Record the version and source commit for all three.
+2. Base `releases/X.Y.Z` on that SDK source commit. If the release commit predates the documentation build, backport the needed documentation and build files through a documentation-only PR. Keep the SDK release tags at their original commit.
+3. Activate the verified release branch in Read the Docs. Review the version label, pinned installation instructions, four language examples, and compatibility matrix in that build.
+4. Set that release as the Read the Docs default. Check that the site root redirects to it and the version menu lists only verified releases. Keep the automatic `latest` and `stable` entries out of the version menu.
+
+To correct published documentation, merge the fix on `master` and backport the applicable documentation change to the affected release branch. Rebuild that branch and check any affected links and examples.

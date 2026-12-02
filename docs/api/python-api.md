@@ -282,4 +282,4 @@ Gravitino `load_table` projects partition source columns into `partition_keys`/`
 
 The package exports `UnifiedQueryError`, `QueryExecutionError`, `ConnectionPoolExhaustedError`, and `PoolClosedError`. Metadata uses `MetadataProviderError` and `ErrorClass`; handle classifications rather than depending on full strings, and do not expose exceptions containing business SQL to external users.
 
-See the [Python README](../../python/README.md), [user guide](../python-user-guide.md), [test guide](../python-tests-guide.md), and [compatibility matrix](../compatibility-matrix.md).
+See the [Python user guide](../python-user-guide.md), [test guide](../python-tests-guide.md), and [compatibility matrix](../compatibility-matrix.md). The source checkout also includes `python/README.md`.
