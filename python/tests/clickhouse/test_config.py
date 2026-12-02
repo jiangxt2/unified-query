@@ -1,7 +1,7 @@
 """
 Configuration loading tests.
 """
-from unified_query_api.core.config import ClickHouseConfig
+from unified_query.core.config import ClickHouseConfig
 
 
 class TestConfig:

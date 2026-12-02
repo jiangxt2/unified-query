@@ -10,12 +10,12 @@ import uuid
 
 import pytest
 
-from unified_query_api.connectors.clickhouse import ClickHouseConnector
-from unified_query_api.connectors.doris import DorisConnector
-from unified_query_api.connectors.mysql import MysqlConnector
-from unified_query_api.connectors.postgresql import PostgresConnector
-from unified_query_api.core.config import ClickHouseConfig, DorisConfig, MySQLConfig, PostgreSQLConfig
-from unified_query_api.core.connection_pools import ConnectionPools, EngineType
+from unified_query.connectors.clickhouse import ClickHouseConnector
+from unified_query.connectors.doris import DorisConnector
+from unified_query.connectors.mysql import MysqlConnector
+from unified_query.connectors.postgresql import PostgresConnector
+from unified_query.core.config import ClickHouseConfig, DorisConfig, MySQLConfig, PostgreSQLConfig
+from unified_query.core.connection_pools import ConnectionPools, EngineType
 
 from .doris_container import DorisEnvironment
 from .hive_container import HiveEnvironment

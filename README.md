@@ -103,9 +103,9 @@ uv sync --extra dev --extra postgres --extra hive
 ```python
 import os
 
-from unified_query_api.connectors.mysql import MysqlConnector
-from unified_query_api.core.config import MySQLConfig
-from unified_query_api.core.connection_pools import ConnectionPools
+from unified_query.connectors.mysql import MysqlConnector
+from unified_query.core.config import MySQLConfig
+from unified_query.core.connection_pools import ConnectionPools
 
 config = MySQLConfig(
     host="mysql.example.internal",

@@ -1,7 +1,7 @@
 """
 Shared unit test helpers.
 """
-from unified_query_api.core.events import QueryEvent, QueryEventListener
+from unified_query.core.events import QueryEvent, QueryEventListener
 
 
 class CaptureListener(QueryEventListener):

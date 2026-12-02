@@ -7,9 +7,9 @@ from decimal import Decimal
 import mysql.connector
 import pytest
 
-from unified_query_api.core.connection_pools import EngineType
-from unified_query_api.core.exceptions import ConnectionPoolExhaustedError
-from unified_query_api.metadata import (
+from unified_query.core.connection_pools import EngineType
+from unified_query.core.exceptions import ConnectionPoolExhaustedError
+from unified_query.metadata import (
     DirectMetadataConfig,
     FallbackStrategy,
     GravitinoConnection,

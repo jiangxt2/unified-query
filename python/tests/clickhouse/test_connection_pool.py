@@ -3,7 +3,7 @@ Connection-pool tests
 """
 import pytest
 
-from unified_query_api.core.connection_pools import ConnectionPools, EngineType
+from unified_query.core.connection_pools import ConnectionPools, EngineType
 
 
 @pytest.mark.integration

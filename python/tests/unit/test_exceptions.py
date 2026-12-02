@@ -1,7 +1,7 @@
 """
 Custom exception unit tests.
 """
-from unified_query_api.core.exceptions import (
+from unified_query.core.exceptions import (
     ConnectionPoolExhaustedError,
     PoolClosedError,
     QueryExecutionError,

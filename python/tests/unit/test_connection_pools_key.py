@@ -8,8 +8,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from unified_query_api.core.config import ClickHouseConfig, DorisConfig
-from unified_query_api.core.connection_pools import ConnectionPools, EngineType
+from unified_query.core.config import ClickHouseConfig, DorisConfig
+from unified_query.core.connection_pools import ConnectionPools, EngineType
 
 
 class TestPoolKeyGeneration:

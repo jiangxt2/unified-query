@@ -2,11 +2,11 @@
 
 import json
 
-from unified_query_api.connectors.catalog_privilege_client import (
+from unified_query.connectors.catalog_privilege_client import (
     CatalogPrivilegeClient,
     CatalogTableInfo,
 )
-from unified_query_api.service import PrivilegeCatalogService
+from unified_query.service import PrivilegeCatalogService
 
 
 class RecordingPrivilegeClient:

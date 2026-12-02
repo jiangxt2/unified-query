@@ -4,7 +4,7 @@ The SDK provides unified queries for Doris, ClickHouse, MySQL, PostgreSQL, and H
 
 ## Install and configure
 
-To install a published PyPI version, run `pip install unified-query-api`.
+To install a published PyPI version, run `pip install unified-query`.
 
 Python 3.12 or later and uv are required:
 
@@ -69,8 +69,8 @@ Hive accepts PLAIN or NOSASL. The server decides whether PLAIN uses LDAP, CUSTOM
 ```python
 import os
 
-from unified_query_api.connectors.mysql import MysqlConnector
-from unified_query_api.core.config import MySQLConfig
+from unified_query.connectors.mysql import MysqlConnector
+from unified_query.core.config import MySQLConfig
 
 config = MySQLConfig(
     host="mysql.example.internal",
@@ -114,7 +114,7 @@ Hive rejects generic `create_table`, `insert_batch`, `insert_ids_batch`, and `in
 import os
 from urllib.parse import quote
 
-from unified_query_api import close_global_pools, quick_query
+from unified_query import close_global_pools, quick_query
 
 password = quote(os.environ["MYSQL_PASSWORD"], safe="")
 url = f"mysql://app_reader:{password}@mysql.example.internal:3306/application"
@@ -134,7 +134,7 @@ finally:
 Connectors and global `ConnectionPools` can register query-event listeners for before/after events, query identity, engine, target, SQL hash/preview, timing, success, and row count. Listener exceptions are logged but do not change query results:
 
 ```python
-from unified_query_api.core.connection_pools import get_global_pools
+from unified_query.core.connection_pools import get_global_pools
 
 pools = get_global_pools()
 pools.add_listener(listener)
@@ -156,14 +156,14 @@ The factory selects connectors, owns pools, and closes them with the resolver:
 ```python
 import os
 
-from unified_query_api.metadata import (
+from unified_query.metadata import (
     DirectMetadataConfig,
     FallbackStrategy,
     GravitinoConnection,
     GravitinoMetadataConfig,
     ResolverConfig,
 )
-from unified_query_api.metadata_factory import new_resolver
+from unified_query.metadata_factory import new_resolver
 
 config = ResolverConfig(
     mode=FallbackStrategy.GRAVITINO_THEN_DIRECT,

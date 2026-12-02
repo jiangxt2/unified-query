@@ -35,7 +35,7 @@ class CatalogPrivilegeClient:
 
     Example:
         # Option 1: use configuration
-        from unified_query_api.core.config import CatalogPrivilegeConfig
+        from unified_query.core.config import CatalogPrivilegeConfig
         config = CatalogPrivilegeConfig()
         client = CatalogPrivilegeClient(config)
 

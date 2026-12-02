@@ -8,10 +8,10 @@ import pytest
 
 from tests.integration.it_versions import IT_VERSIONS
 from tests.integration.native_container import NativeClickHouseEnvironment
-from unified_query_api.connectors.clickhouse import ClickHouseConnector
-from unified_query_api.core.config import ClickHouseConfig
-from unified_query_api.core.connection_pools import ConnectionPools
-from unified_query_api.core.resource_estimate import (
+from unified_query.connectors.clickhouse import ClickHouseConnector
+from unified_query.core.config import ClickHouseConfig
+from unified_query.core.connection_pools import ConnectionPools
+from unified_query.core.resource_estimate import (
     DISTRIBUTED_ESTIMATE_PARTIAL,
     DORIS_COLUMN_STATISTICS_INCOMPLETE,
     RESOURCE_EXPLAIN_SKIPPED_EXECUTABLE_SUBQUERY,

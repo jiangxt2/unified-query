@@ -10,8 +10,8 @@ import os
 
 import pytest
 
-from unified_query_api.connectors.gravitino_client import GravitinoClient
-from unified_query_api.metadata import (
+from unified_query.connectors.gravitino_client import GravitinoClient
+from unified_query.metadata import (
     ErrorClass,
     FallbackStrategy,
     GravitinoConnection,

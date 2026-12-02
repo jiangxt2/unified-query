@@ -3,8 +3,8 @@
 import pytest
 
 from tests.integration.gravitino_container import GravitinoEnvironment
-from unified_query_api.core.config import HiveConfig
-from unified_query_api.metadata import (
+from unified_query.core.config import HiveConfig
+from unified_query.metadata import (
     DirectMetadataConfig,
     ErrorClass,
     FallbackStrategy,

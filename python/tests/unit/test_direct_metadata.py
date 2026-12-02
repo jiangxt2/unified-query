@@ -9,20 +9,20 @@ from urllib.error import URLError
 import pytest
 from mysql.connector.errors import DatabaseError
 
-from unified_query_api.connectors.gravitino_client import (
+from unified_query.connectors.gravitino_client import (
     MAX_GRAVITINO_RESPONSE_BYTES,
     MAX_GRAVITINO_TYPE_NESTING,
     GravitinoClient,
     GravitinoRequestError,
 )
-from unified_query_api.metadata import (
+from unified_query.metadata import (
     CatalogMetadata,
     DatabasePrivilegeMetadata,
     ErrorClass,
     MetadataProviderError,
     MetadataSource,
 )
-from unified_query_api.metadata.direct import (
+from unified_query.metadata.direct import (
     ClickHouseMetadataProvider,
     GravitinoMetadataProvider,
     SqlMetadataProvider,
@@ -880,7 +880,7 @@ def test_gravitino_client_uses_configured_http_timeout(monkeypatch):
         calls["timeout"] = timeout
         return Response()
 
-    monkeypatch.setattr("unified_query_api.connectors.gravitino_client.urlopen", fake_urlopen)
+    monkeypatch.setattr("unified_query.connectors.gravitino_client.urlopen", fake_urlopen)
     client = GravitinoClient("http://gravitino.invalid", "lake", http_timeout_seconds=23)
 
     body, error = client._get("/api/metalakes/lake/catalogs")
@@ -961,7 +961,7 @@ def test_gravitino_http_errors_do_not_expose_response_body(monkeypatch):
         def __exit__(self, *_args):
             return None
 
-    monkeypatch.setattr("unified_query_api.connectors.gravitino_client.urlopen", lambda *_args, **_kwargs: Response())
+    monkeypatch.setattr("unified_query.connectors.gravitino_client.urlopen", lambda *_args, **_kwargs: Response())
     client = GravitinoClient("http://gravitino.invalid", "lake")
 
     _, error = client._get("/api/metalakes/lake/catalogs")
@@ -1189,7 +1189,7 @@ def test_gravitino_client_emits_structured_transport_errors(monkeypatch, reason,
     def fail_request(*_args, **_kwargs):
         raise URLError(reason)
 
-    monkeypatch.setattr("unified_query_api.connectors.gravitino_client.urlopen", fail_request)
+    monkeypatch.setattr("unified_query.connectors.gravitino_client.urlopen", fail_request)
     client = GravitinoClient("http://gravitino.invalid", "lake")
 
     body, error = client._get("/api/metalakes/lake/catalogs")

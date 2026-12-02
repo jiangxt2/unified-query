@@ -9,9 +9,9 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from unified_query_api.connectors.base import BaseConnector
-from unified_query_api.core.config import DorisConfig
-from unified_query_api.core.connection_pools import EngineType
+from unified_query.connectors.base import BaseConnector
+from unified_query.core.config import DorisConfig
+from unified_query.core.connection_pools import EngineType
 
 
 def _make_connector():
@@ -35,7 +35,7 @@ class TestParallelInsert:
         connector = _make_connector()
         inserted_rows = []
 
-        with patch("unified_query_api.connectors.base.ProtocolHandler.insert_batch") as mock:
+        with patch("unified_query.connectors.base.ProtocolHandler.insert_batch") as mock:
             def _fake_insert(conn, database, table_name, columns, data, batch_size, is_http, supports_transactions, is_native):
                 rows = list(data)
                 inserted_rows.append(rows)
@@ -59,7 +59,7 @@ class TestParallelInsert:
         state = {"active": 0, "peak": 0}
         state_lock = threading.Lock()
 
-        with patch("unified_query_api.connectors.base.ProtocolHandler.insert_batch") as mock:
+        with patch("unified_query.connectors.base.ProtocolHandler.insert_batch") as mock:
             def _slow_insert(conn, database, table_name, columns, data, batch_size, is_http, supports_transactions, is_native):
                 rows = list(data)
                 with state_lock:
@@ -84,7 +84,7 @@ class TestParallelInsert:
         """A batch failure propagates RuntimeError."""
         connector = _make_connector()
 
-        with patch("unified_query_api.connectors.base.ProtocolHandler.insert_batch") as mock:
+        with patch("unified_query.connectors.base.ProtocolHandler.insert_batch") as mock:
             mock.side_effect = RuntimeError("insert failed")
 
             with pytest.raises(RuntimeError, match="insert failed"):
@@ -97,7 +97,7 @@ class TestParallelInsert:
         connector = _make_connector()
         threads_seen = set()
 
-        with patch("unified_query_api.connectors.base.ProtocolHandler.insert_batch") as mock:
+        with patch("unified_query.connectors.base.ProtocolHandler.insert_batch") as mock:
             def _fake_insert(conn, database, table_name, columns, data, batch_size, is_http, supports_transactions, is_native):
                 rows = list(data)
                 threads_seen.add(threading.get_ident())
@@ -119,7 +119,7 @@ class TestParallelInsert:
 
         connector.return_connection = lambda conn: returned.append(conn)
 
-        with patch("unified_query_api.connectors.base.ProtocolHandler.insert_batch") as mock:
+        with patch("unified_query.connectors.base.ProtocolHandler.insert_batch") as mock:
             mock.return_value = (100, 1.0)
             connector.insert_batch(
                 "test", "t1", ["id"], _make_data(400), batch_size=100, parallelism=4

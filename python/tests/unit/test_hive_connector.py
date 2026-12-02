@@ -4,10 +4,10 @@ import types
 
 import pytest
 
-from unified_query_api.connectors.hive import HiveConnector
-from unified_query_api.core.config import HiveConfig
-from unified_query_api.core.connection_pools import ConnectionPools, EngineType
-from unified_query_api.core.hive_pool import HivePool
+from unified_query.connectors.hive import HiveConnector
+from unified_query.core.config import HiveConfig
+from unified_query.core.connection_pools import ConnectionPools, EngineType
+from unified_query.core.hive_pool import HivePool
 
 
 class FakeCursor:
@@ -230,7 +230,7 @@ def test_hive_generic_typed_ddl_and_batch_insert_fail_fast():
 
 
 def test_hive_dict_params_reject_ambiguous_percent_formatting():
-    from unified_query_api.connectors.protocol_handler import ProtocolHandler
+    from unified_query.connectors.protocol_handler import ProtocolHandler
 
     ProtocolHandler._validate_hive_params("SELECT * FROM t WHERE id = %(id)s", {"id": 1})
     ProtocolHandler._validate_hive_params("SELECT '100%%' WHERE id = %(id)s", {"id": 1})
@@ -325,7 +325,7 @@ def test_hive_pool_close_wakes_blocked_borrower(monkeypatch):
 
     assert not thread.is_alive()
     assert len(result) == 1
-    from unified_query_api.core.exceptions import PoolClosedError
+    from unified_query.core.exceptions import PoolClosedError
 
     assert isinstance(result[0], PoolClosedError)
 
@@ -359,7 +359,7 @@ def test_hive_pool_discards_dequeued_connection_when_close_wins(monkeypatch):
     release_health_check.set()
     thread.join(1.0)
 
-    from unified_query_api.core.exceptions import PoolClosedError
+    from unified_query.core.exceptions import PoolClosedError
 
     assert not thread.is_alive()
     assert len(result) == 1

@@ -1,7 +1,7 @@
 """Pure sql_safe.py unit tests without a database connection."""
 import pytest
 
-from unified_query_api.core.sql_safe import (
+from unified_query.core.sql_safe import (
     disable_identifier_validation,
     enable_identifier_validation,
     escape_postgresql_string_literal,

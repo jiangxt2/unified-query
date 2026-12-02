@@ -130,7 +130,7 @@ def _event_to_dict(event: QueryEvent) -> Dict[str, Any]:
 
 class LoggingListener(QueryEventListener):
     """
-    Default listener emitting structured JSON to logger "unified_query_api.events".
+    Default listener emitting structured JSON to logger "unified_query.events".
 
     Record after events with timing and results; ignore before events.
 
@@ -143,7 +143,7 @@ class LoggingListener(QueryEventListener):
     """
 
     def __init__(self, logger_: Optional[logging.Logger] = None):
-        self._logger = logger_ or logging.getLogger("unified_query_api.events")
+        self._logger = logger_ or logging.getLogger("unified_query.events")
 
     def on_query_event(self, event: QueryEvent) -> None:
         if event.type != "after":

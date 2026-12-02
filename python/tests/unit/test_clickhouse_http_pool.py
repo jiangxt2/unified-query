@@ -8,9 +8,9 @@ import time
 
 import pytest
 
-from unified_query_api.core.clickhouse_http_pool import ClickHouseHttpPool
-from unified_query_api.core.config import ClickHouseConfig
-from unified_query_api.core.exceptions import ConnectionPoolExhaustedError, PoolClosedError
+from unified_query.core.clickhouse_http_pool import ClickHouseHttpPool
+from unified_query.core.config import ClickHouseConfig
+from unified_query.core.exceptions import ConnectionPoolExhaustedError, PoolClosedError
 
 
 class _FakeClient:

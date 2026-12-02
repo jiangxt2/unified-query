@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from unified_query_api.metadata import (
+from unified_query.metadata import (
     CatalogMetadata,
     DirectMetadataConfig,
     ErrorClass,

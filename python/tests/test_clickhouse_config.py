@@ -3,7 +3,7 @@ ClickHouse configuration loading tests
 
 Verify that ClickHouseConfig reads settings from the .env file.
 """
-from unified_query_api.core.config import ENV_FILE, settings
+from unified_query.core.config import ENV_FILE, settings
 
 
 def test_env_file_exists():

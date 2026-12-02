@@ -7,10 +7,10 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from unified_query_api.core.base_pool import BasePool
-from unified_query_api.core.clickhouse_http_pool import ClickHouseHttpPool
-from unified_query_api.core.config import ClickHouseConfig
-from unified_query_api.core.connection_pools import ConnectionPools
+from unified_query.core.base_pool import BasePool
+from unified_query.core.clickhouse_http_pool import ClickHouseHttpPool
+from unified_query.core.config import ClickHouseConfig
+from unified_query.core.connection_pools import ConnectionPools
 
 # ==================== BasePool default implementation ====================
 
@@ -37,9 +37,9 @@ class TestMySQLProtocolPoolLeakDetection:
     def pool(self):
         """Create a minimal pool with min_size=0 to avoid real connections."""
         with patch(
-            "unified_query_api.core.mysql_protocol_pool.mysql.connector"
+            "unified_query.core.mysql_protocol_pool.mysql.connector"
         ):
-            from unified_query_api.core.mysql_protocol_pool import MySQLProtocolPool
+            from unified_query.core.mysql_protocol_pool import MySQLProtocolPool
             p = MySQLProtocolPool(
                 host="127.0.0.1", port=3306, user="test",
                 password="", database="test", min_size=0, max_size=5,

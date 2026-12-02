@@ -5,8 +5,8 @@ import os
 
 import pytest
 
-from unified_query_api.connectors import GravitinoClient
-from unified_query_api.core.config import GravitinoConfig
+from unified_query.connectors import GravitinoClient
+from unified_query.core.config import GravitinoConfig
 
 
 @pytest.mark.external_integration

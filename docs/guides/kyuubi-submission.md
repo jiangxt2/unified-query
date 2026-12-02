@@ -120,7 +120,7 @@ The synchronous Java facade delegates HTTP, JSON, pagination, and errors to Scal
 ~~~python
 import os
 
-from unified_query_api import KyuubiSqlSessionClient
+from unified_query import KyuubiSqlSessionClient
 
 client = KyuubiSqlSessionClient(
     os.environ["KYUUBI_URI"],
@@ -162,7 +162,7 @@ The caller submits one statement at a time, waiting for success before the next 
 import os
 from uuid import uuid4
 
-from unified_query_api import KyuubiSqlSessionClient
+from unified_query import KyuubiSqlSessionClient
 
 client = KyuubiSqlSessionClient(
     os.environ["KYUUBI_URI"],
@@ -268,7 +268,7 @@ Python:
 ~~~python
 import os
 
-from unified_query_api import KyuubiBatchClient, KyuubiBatchRequest
+from unified_query import KyuubiBatchClient, KyuubiBatchRequest
 
 client = KyuubiBatchClient(
     os.environ["KYUUBI_URI"],

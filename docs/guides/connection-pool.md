@@ -49,7 +49,7 @@ Hikari defaults are in `src/main/resources/hikari.properties`. `EngineConfig` su
 Python uses engine/protocol-specific pools. Connectors default to global `ConnectionPools`, or accept an owned manager:
 
 ```python
-from unified_query_api.core.connection_pools import ConnectionPools
+from unified_query.core.connection_pools import ConnectionPools
 
 with ConnectionPools() as pools:
     connector = MysqlConnector(mysql_config, pool_manager=pools)
@@ -105,7 +105,7 @@ EngineUtils.closeAllPools()
 Python:
 
 ```python
-from unified_query_api import close_global_pools
+from unified_query import close_global_pools
 
 close_global_pools()
 ```

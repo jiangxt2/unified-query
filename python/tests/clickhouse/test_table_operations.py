@@ -3,7 +3,7 @@ Table operation tests
 """
 import pytest
 
-from unified_query_api.connectors import ClickHouseConnector
+from unified_query.connectors import ClickHouseConnector
 
 
 @pytest.mark.integration

@@ -7,18 +7,18 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from unified_query_api.core.exceptions import QueryExecutionError
+from unified_query.core.exceptions import QueryExecutionError
 
 
 class TestQuickQueryErrorPaths:
     """quick_query error paths"""
 
-    @patch("unified_query_api.core.quick.get_global_pools")
-    @patch("unified_query_api.core.quick.parse_connection_string")
+    @patch("unified_query.core.quick.get_global_pools")
+    @patch("unified_query.core.quick.parse_connection_string")
     def test_pool_closed_during_get_connection(self, mock_parse, mock_get_pools):
         """Propagate PoolClosedError when borrowing from a closed pool"""
-        from unified_query_api.core.exceptions import PoolClosedError
-        from unified_query_api.core.quick import quick_query
+        from unified_query.core.exceptions import PoolClosedError
+        from unified_query.core.quick import quick_query
 
         mock_config = MagicMock()
         mock_config.host = "h"
@@ -33,12 +33,12 @@ class TestQuickQueryErrorPaths:
         with pytest.raises(PoolClosedError):
             quick_query("clickhouse://h:8123/db?user=a&password=b", "SELECT 1")
 
-    @patch("unified_query_api.core.quick.get_global_pools")
-    @patch("unified_query_api.core.quick.parse_connection_string")
-    @patch("unified_query_api.connectors.protocol_handler.ProtocolHandler")
+    @patch("unified_query.core.quick.get_global_pools")
+    @patch("unified_query.core.quick.parse_connection_string")
+    @patch("unified_query.connectors.protocol_handler.ProtocolHandler")
     def test_connection_returned_on_query_error(self, mock_handler, mock_parse, mock_get_pools):
         """Return the connection after a query failure"""
-        from unified_query_api.core.quick import quick_query
+        from unified_query.core.quick import quick_query
 
         mock_config = MagicMock()
         mock_config.host = "h"
@@ -60,11 +60,11 @@ class TestQuickQueryErrorPaths:
         # Verify connection return.
         mock_pools.return_connection.assert_called_once()
 
-    @patch("unified_query_api.core.quick.get_global_pools")
-    @patch("unified_query_api.core.quick.parse_connection_string")
+    @patch("unified_query.core.quick.get_global_pools")
+    @patch("unified_query.core.quick.parse_connection_string")
     def test_value_error_passthrough(self, mock_parse, mock_get_pools):
         """Propagate ValueError from parse_connection_string without wrapping"""
-        from unified_query_api.core.quick import quick_query
+        from unified_query.core.quick import quick_query
 
         mock_parse.side_effect = ValueError("Missing host")
 
@@ -74,11 +74,11 @@ class TestQuickQueryErrorPaths:
         # The pool manager is not accessed.
         mock_get_pools.assert_not_called()
 
-    @patch("unified_query_api.core.quick.get_global_pools")
-    @patch("unified_query_api.core.quick.parse_connection_string")
+    @patch("unified_query.core.quick.get_global_pools")
+    @patch("unified_query.core.quick.parse_connection_string")
     def test_conn_none_after_get_returns_none(self, mock_parse, mock_get_pools):
         """Handle None from get_connection safely in finally"""
-        from unified_query_api.core.quick import quick_query
+        from unified_query.core.quick import quick_query
 
         mock_config = MagicMock()
         mock_config.host = "h"
@@ -107,12 +107,12 @@ class TestQuickQueryErrorPaths:
             ("hive://h:10000/default?user=u&password=p", "default", "hive"),
         ),
     )
-    @patch("unified_query_api.core.quick.get_global_pools")
-    @patch("unified_query_api.connectors.protocol_handler.ProtocolHandler")
+    @patch("unified_query.core.quick.get_global_pools")
+    @patch("unified_query.connectors.protocol_handler.ProtocolHandler")
     def test_new_engines_dispatch_through_public_quick_query(
         self, mock_handler, mock_get_pools, url, expected_namespace, expected_dialect
     ):
-        from unified_query_api.core.quick import quick_query
+        from unified_query.core.quick import quick_query
 
         mock_pools = MagicMock()
         mock_pools.get_connection.return_value = MagicMock()
@@ -129,12 +129,12 @@ class TestQuickQueryErrorPaths:
 class TestQuickCommandErrorPaths:
     """quick_command error paths"""
 
-    @patch("unified_query_api.core.quick.get_global_pools")
-    @patch("unified_query_api.core.quick.parse_connection_string")
-    @patch("unified_query_api.connectors.protocol_handler.ProtocolHandler")
+    @patch("unified_query.core.quick.get_global_pools")
+    @patch("unified_query.core.quick.parse_connection_string")
+    @patch("unified_query.connectors.protocol_handler.ProtocolHandler")
     def test_command_error_wrapped(self, mock_handler, mock_parse, mock_get_pools):
         """Command failure raises QueryExecutionError"""
-        from unified_query_api.core.quick import quick_command
+        from unified_query.core.quick import quick_command
 
         mock_config = MagicMock()
         mock_config.host = "h"
@@ -155,10 +155,10 @@ class TestQuickCommandErrorPaths:
 
         mock_pools.return_connection.assert_called_once()
 
-    @patch("unified_query_api.core.quick.get_global_pools")
-    @patch("unified_query_api.connectors.protocol_handler.ProtocolHandler")
+    @patch("unified_query.core.quick.get_global_pools")
+    @patch("unified_query.connectors.protocol_handler.ProtocolHandler")
     def test_hive_quick_command_is_non_transactional(self, mock_handler, mock_get_pools):
-        from unified_query_api.core.quick import quick_command
+        from unified_query.core.quick import quick_command
 
         mock_pools = MagicMock()
         mock_pools.get_connection.return_value = MagicMock()

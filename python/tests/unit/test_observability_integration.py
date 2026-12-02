@@ -8,10 +8,10 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from unified_query_api.connectors.base import BaseConnector
-from unified_query_api.core.config import ClickHouseConfig, DorisConfig
-from unified_query_api.core.connection_pools import ConnectionPools, EngineType
-from unified_query_api.core.events import (
+from unified_query.connectors.base import BaseConnector
+from unified_query.core.config import ClickHouseConfig, DorisConfig
+from unified_query.core.connection_pools import ConnectionPools, EngineType
+from unified_query.core.events import (
     QueryEvent,
     QueryEventListener,
 )
@@ -34,7 +34,7 @@ class TestEndToEndExecuteQuery:
 
         mock_conn = MagicMock()
         with patch.object(connector, "get_connection", return_value=mock_conn):
-            with patch("unified_query_api.connectors.base.ProtocolHandler.execute_query",
+            with patch("unified_query.connectors.base.ProtocolHandler.execute_query",
                        return_value=([{"col": 1}, {"col": 2}], ["col"], 12.5)):
                 results, columns, duration = connector.execute_query(
                     "SELECT col FROM t", database="analytics"
@@ -58,7 +58,7 @@ class TestEndToEndExecuteQuery:
 
         mock_conn = MagicMock()
         with patch.object(connector, "get_connection", return_value=mock_conn):
-            with patch("unified_query_api.connectors.base.ProtocolHandler.execute_query",
+            with patch("unified_query.connectors.base.ProtocolHandler.execute_query",
                        side_effect=ValueError("Table not found")):
                 with pytest.raises(ValueError, match="Table not found"):
                     connector.execute_query("SELECT * FROM nonexistent")
@@ -81,7 +81,7 @@ class TestEndToEndExecuteQuery:
 
         mock_conn = MagicMock()
         with patch.object(connector, "get_connection", return_value=mock_conn):
-            with patch("unified_query_api.connectors.base.ProtocolHandler.execute_query",
+            with patch("unified_query.connectors.base.ProtocolHandler.execute_query",
                        return_value=([{"id": 1}], ["id"], 5.0)):
                 connector.execute_query("SELECT * FROM t WHERE id=1")
 
@@ -103,7 +103,7 @@ class TestEndToEndExecuteQuery:
 
         mock_conn = MagicMock()
         with patch.object(connector, "get_connection", return_value=mock_conn):
-            with patch("unified_query_api.connectors.base.ProtocolHandler.execute_query",
+            with patch("unified_query.connectors.base.ProtocolHandler.execute_query",
                        return_value=([], [], 3.0)):
                 connector.execute_query("SELECT 1", database="ads")
 
@@ -127,7 +127,7 @@ class TestEndToEndExecuteQuery:
 
         mock_conn = MagicMock()
         with patch.object(connector, "get_connection", return_value=mock_conn):
-            with patch("unified_query_api.connectors.base.ProtocolHandler.execute_query",
+            with patch("unified_query.connectors.base.ProtocolHandler.execute_query",
                        return_value=([], [], 0)):
                 connector.execute_query("SELECT id FROM users WHERE id > 100")
                 connector.execute_query("SELECT id FROM users WHERE id > 100")
@@ -150,7 +150,7 @@ class TestEndToEndExecuteQuery:
 
         mock_conn = MagicMock()
         with patch.object(connector, "get_connection", return_value=mock_conn):
-            with patch("unified_query_api.connectors.base.ProtocolHandler.execute_query",
+            with patch("unified_query.connectors.base.ProtocolHandler.execute_query",
                        return_value=([], [], 0)):
                 connector.execute_query(
                     "SELECT * FROM users WHERE name='Alice' AND age=25 AND city='Beijing'"
@@ -178,7 +178,7 @@ class TestEndToEndExecuteQuery:
 
         mock_conn = MagicMock()
         with patch.object(connector, "get_connection", return_value=mock_conn):
-            with patch("unified_query_api.connectors.base.ProtocolHandler.execute_query",
+            with patch("unified_query.connectors.base.ProtocolHandler.execute_query",
                        return_value=([], [], 10.0)):
                 connector.execute_query("SELECT 1")
 
@@ -206,7 +206,7 @@ class TestEndToEndExecuteUpdate:
 
         mock_conn = MagicMock()
         with patch.object(connector, "get_connection", return_value=mock_conn):
-            with patch("unified_query_api.connectors.base.ProtocolHandler.execute_update",
+            with patch("unified_query.connectors.base.ProtocolHandler.execute_update",
                        return_value=(5, 25.0)):
                 affected, duration = connector.execute_update(
                     "DELETE FROM t WHERE status='done'"
@@ -230,7 +230,7 @@ class TestEndToEndExecuteUpdate:
 
         mock_conn = MagicMock()
         with patch.object(connector, "get_connection", return_value=mock_conn):
-            with patch("unified_query_api.connectors.base.ProtocolHandler.execute_update",
+            with patch("unified_query.connectors.base.ProtocolHandler.execute_update",
                        side_effect=RuntimeError("Read-only mode")):
                 with pytest.raises(RuntimeError):
                     connector.execute_update("DROP TABLE important")
@@ -259,7 +259,7 @@ class TestEndToEndInsertBatch:
         data = iter([[1, "a"], [2, "b"], [3, "c"]])
         mock_conn = MagicMock()
         with patch.object(connector, "get_connection", return_value=mock_conn):
-            with patch("unified_query_api.connectors.base.ProtocolHandler.insert_batch",
+            with patch("unified_query.connectors.base.ProtocolHandler.insert_batch",
                        return_value=(3, 15.0)):
                 total, duration = connector.insert_batch(
                     "test", "users", ["id", "name"], data, batch_size=10
@@ -283,7 +283,7 @@ class TestEndToEndInsertBatch:
 
         mock_conn = MagicMock()
         with patch.object(connector, "get_connection", return_value=mock_conn):
-            with patch("unified_query_api.connectors.base.ProtocolHandler.insert_batch",
+            with patch("unified_query.connectors.base.ProtocolHandler.insert_batch",
                        side_effect=RuntimeError("Duplicate key")):
                 with pytest.raises(RuntimeError):
                     connector.insert_batch(
@@ -307,7 +307,7 @@ class TestEndToEndInsertBatch:
 
         mock_conn = MagicMock()
         with patch.object(connector, "get_connection", return_value=mock_conn):
-            with patch("unified_query_api.connectors.base.ProtocolHandler.insert_batch",
+            with patch("unified_query.connectors.base.ProtocolHandler.insert_batch",
                        return_value=(100, 50.0)):
                 connector.insert_batch(
                     "test", "users", ["id", "name", "age"],
@@ -420,7 +420,7 @@ class TestEndToEndConnScope:
         mock_conn = MagicMock()
         with patch.object(connector, "get_connection", return_value=mock_conn):
             with patch.object(connector, "return_connection") as mock_return:
-                with patch("unified_query_api.connectors.base.ProtocolHandler.execute_query",
+                with patch("unified_query.connectors.base.ProtocolHandler.execute_query",
                            return_value=([], [], 0)):
                     connector.execute_query("SELECT 1")
 
@@ -433,7 +433,7 @@ class TestEndToEndConnScope:
         mock_conn = MagicMock()
         with patch.object(connector, "get_connection", return_value=mock_conn):
             with patch.object(connector, "return_connection") as mock_return:
-                with patch("unified_query_api.connectors.base.ProtocolHandler.execute_update",
+                with patch("unified_query.connectors.base.ProtocolHandler.execute_update",
                            side_effect=RuntimeError("fail")):
                     try:
                         connector.execute_update("DROP TABLE t")
@@ -449,7 +449,7 @@ class TestEndToEndConnScope:
         mock_conn = MagicMock()
         with patch.object(connector, "get_connection", return_value=mock_conn):
             with patch.object(connector, "return_connection") as mock_return:
-                with patch("unified_query_api.connectors.base.ProtocolHandler.insert_batch",
+                with patch("unified_query.connectors.base.ProtocolHandler.insert_batch",
                            side_effect=RuntimeError("fail")):
                     try:
                         connector.insert_batch(
@@ -487,7 +487,7 @@ class TestEndToEndTwoLevelListeners:
 
         mock_conn = MagicMock()
         with patch.object(connector, "get_connection", return_value=mock_conn):
-            with patch("unified_query_api.connectors.base.ProtocolHandler.execute_query",
+            with patch("unified_query.connectors.base.ProtocolHandler.execute_query",
                        return_value=([{"id": 1}], ["id"], 5.0)):
                 connector.execute_query("SELECT id FROM t")
 
@@ -519,7 +519,7 @@ class TestEndToEndTwoLevelListeners:
 
         mock_conn = MagicMock()
         with patch.object(connector, "get_connection", return_value=mock_conn):
-            with patch("unified_query_api.connectors.base.ProtocolHandler.execute_query",
+            with patch("unified_query.connectors.base.ProtocolHandler.execute_query",
                        return_value=([], [], 0)):
                 result = connector.execute_query("SELECT 1")
 

@@ -7,7 +7,7 @@ Pure logic tests for ColumnDetail and ColumnMetadata without external services.
 import pytest
 from clickhouse_driver.errors import NetworkError, ServerException, SocketTimeoutError
 
-from unified_query_api.connectors.clickhouse_metadata import (
+from unified_query.connectors.clickhouse_metadata import (
     _LEGACY_COLUMNS_SQL,
     ClickHouseMetadataClient,
     ColumnDetail,
@@ -45,7 +45,7 @@ def test_unsupported_check_grant_only_matches_legacy_syntax():
 
 
 def test_legacy_fallback_does_not_hide_transport_or_permission_errors():
-    from unified_query_api.metadata import ErrorClass, MetadataProviderError
+    from unified_query.metadata import ErrorClass, MetadataProviderError
 
     message = "Code: 62. Syntax error: COLUMNS. Expected TABLE; expected one of: DATABASES"
     for error in (TimeoutError(message), ConnectionError(message), MetadataProviderError(ErrorClass.PERMISSION, message)):
@@ -59,7 +59,7 @@ def test_legacy_fallback_does_not_hide_transport_or_permission_errors():
 
 @pytest.mark.parametrize("name", ["timeout_events", "authentication_events"])
 def test_structured_legacy_syntax_ignores_keywords_in_identifiers(name):
-    from unified_query_api.metadata import ErrorClass, MetadataProviderError
+    from unified_query.metadata import ErrorClass, MetadataProviderError
 
     columns = ServerException(
         f"Syntax error: COLUMNS FROM `analytics`.`{name}`. Expected one of: DATABASES", code=62
@@ -79,7 +79,7 @@ def test_structured_legacy_syntax_ignores_keywords_in_identifiers(name):
 
 
 def test_structured_legacy_syntax_does_not_hide_outer_failures():
-    from unified_query_api.metadata import ErrorClass, MetadataProviderError
+    from unified_query.metadata import ErrorClass, MetadataProviderError
 
     syntax = ServerException("Syntax error: COLUMNS FROM timeout_events. Expected one of: DATABASES", code=62)
     for outer in (TimeoutError("timeout"), ConnectionError("disconnected"), NetworkError("network"),
@@ -144,8 +144,8 @@ def test_legacy_columns_use_server_key_flags(monkeypatch):
 
 
 def test_legacy_columns_reject_incomplete_response(monkeypatch):
-    from unified_query_api.metadata.models import ErrorClass
-    from unified_query_api.metadata.provider import MetadataProviderError
+    from unified_query.metadata.models import ErrorClass
+    from unified_query.metadata.provider import MetadataProviderError
 
     client = object.__new__(ClickHouseMetadataClient)
     def execute(sql, params=None):

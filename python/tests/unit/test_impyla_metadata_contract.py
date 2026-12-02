@@ -18,7 +18,7 @@ from impala._thrift_gen.TCLIService.ttypes import (
 )
 from thrift.Thrift import TApplicationException
 
-from unified_query_api.metadata.hs2 import HiveServer2MetadataProvider
+from unified_query.metadata.hs2 import HiveServer2MetadataProvider
 
 
 def test_impyla_024_cursor_routes_schema_and_table_calls_to_structured_operations():

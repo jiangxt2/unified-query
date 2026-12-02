@@ -9,9 +9,9 @@ from unittest.mock import patch
 
 import pytest
 
-from unified_query_api.core.clickhouse_native_pool import ClickHouseNativePool
-from unified_query_api.core.config import ClickHouseConfig
-from unified_query_api.core.exceptions import ConnectionPoolExhaustedError, PoolClosedError
+from unified_query.core.clickhouse_native_pool import ClickHouseNativePool
+from unified_query.core.config import ClickHouseConfig
+from unified_query.core.exceptions import ConnectionPoolExhaustedError, PoolClosedError
 
 
 class _FakeConnection:
@@ -41,7 +41,7 @@ class _FakeClient:
 def _make_pool(max_size: int = 10, min_size: int = 0) -> ClickHouseNativePool:
     config = ClickHouseConfig(host="127.0.0.1", port=9000, database="default")
     with patch(
-        "unified_query_api.core.clickhouse_native_pool.clickhouse_driver.Client",
+        "unified_query.core.clickhouse_native_pool.clickhouse_driver.Client",
         side_effect=lambda **_: _FakeClient(),
     ):
         pool = ClickHouseNativePool(config, min_size=min_size, max_size=max_size)
@@ -212,7 +212,7 @@ class TestNativePool:
         """_create_client constructs Client with host, port, user, password and database."""
         config = ClickHouseConfig(host="10.0.0.9", port=9000, username="u1", password="p1", database="db1")
         pool = ClickHouseNativePool(config, min_size=0, max_size=2)
-        with patch("unified_query_api.core.clickhouse_native_pool.clickhouse_driver.Client") as mock_client:
+        with patch("unified_query.core.clickhouse_native_pool.clickhouse_driver.Client") as mock_client:
             pool._create_client()
             mock_client.assert_called_once_with(
                 host="10.0.0.9", port=9000, user="u1", password="p1", database="db1"

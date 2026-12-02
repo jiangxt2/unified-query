@@ -12,15 +12,15 @@ Exercise the main features:
 import logging
 import os
 
-from unified_query_api.connectors import (
+from unified_query.connectors import (
     CatalogPrivilegeClient,
     ClickHouseConnector,
     ClickHouseMetadataClient,
     GravitinoClient,
 )
-from unified_query_api.core.config import CatalogPrivilegeConfig, ClickHouseConfig, DorisConfig, GravitinoConfig
-from unified_query_api.core.connection_pools import ConnectionPools, EngineType
-from unified_query_api.service import PrivilegeCatalogService
+from unified_query.core.config import CatalogPrivilegeConfig, ClickHouseConfig, DorisConfig, GravitinoConfig
+from unified_query.core.connection_pools import ConnectionPools, EngineType
+from unified_query.service import PrivilegeCatalogService
 
 
 def test_config():

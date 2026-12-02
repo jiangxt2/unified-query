@@ -4,10 +4,10 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from unified_query_api.connectors import MysqlConnector, PostgresConnector
-from unified_query_api.connectors.protocol_handler import ProtocolHandler
-from unified_query_api.core.config import DorisConfig, MySQLConfig, PostgreSQLConfig
-from unified_query_api.core.connection_pools import ConnectionPools, EngineType
+from unified_query.connectors import MysqlConnector, PostgresConnector
+from unified_query.connectors.protocol_handler import ProtocolHandler
+from unified_query.core.config import DorisConfig, MySQLConfig, PostgreSQLConfig
+from unified_query.core.connection_pools import ConnectionPools, EngineType
 
 
 def test_relational_configs_normalize_security_and_isolate_pool_keys():
@@ -65,12 +65,12 @@ def test_relational_configs_normalize_security_and_isolate_pool_keys():
 
 
 def test_mysql_required_tls_rejects_an_insecure_driver_connection(monkeypatch):
-    from unified_query_api.core.mysql_protocol_pool import MySQLProtocolPool
+    from unified_query.core.mysql_protocol_pool import MySQLProtocolPool
 
     insecure = MagicMock()
     insecure.is_secure = False
     monkeypatch.setattr(
-        "unified_query_api.core.mysql_protocol_pool.mysql.connector.connect",
+        "unified_query.core.mysql_protocol_pool.mysql.connector.connect",
         lambda **_kwargs: insecure,
     )
     pool = MySQLProtocolPool(
@@ -91,7 +91,7 @@ def test_mysql_required_tls_rejects_an_insecure_driver_connection(monkeypatch):
 
 
 def test_mysql_pool_discards_a_connection_closed_by_an_abandoned_stream():
-    from unified_query_api.core.mysql_protocol_pool import MySQLProtocolPool
+    from unified_query.core.mysql_protocol_pool import MySQLProtocolPool
 
     connection = MagicMock()
     connection.is_connected.return_value = False
@@ -116,7 +116,7 @@ def test_mysql_pool_discards_a_connection_closed_by_an_abandoned_stream():
 
 
 def test_mysql_pool_resets_transaction_only_when_enabled():
-    from unified_query_api.core.mysql_protocol_pool import MySQLProtocolPool
+    from unified_query.core.mysql_protocol_pool import MySQLProtocolPool
 
     connection = MagicMock()
     connection.is_connected.return_value = True
@@ -141,7 +141,7 @@ def test_mysql_pool_resets_transaction_only_when_enabled():
 
 
 def test_mysql_pool_restores_default_database_before_reuse():
-    from unified_query_api.core.mysql_protocol_pool import MySQLProtocolPool
+    from unified_query.core.mysql_protocol_pool import MySQLProtocolPool
 
     connection = MagicMock()
     connection.is_connected.return_value = True
@@ -168,8 +168,8 @@ def test_mysql_pool_restores_default_database_before_reuse():
 
 
 def test_mysql_pool_rejects_activation_after_close():
-    from unified_query_api.core.exceptions import PoolClosedError
-    from unified_query_api.core.mysql_protocol_pool import MySQLProtocolPool
+    from unified_query.core.exceptions import PoolClosedError
+    from unified_query.core.mysql_protocol_pool import MySQLProtocolPool
 
     connection = MagicMock()
     pool = MySQLProtocolPool(
@@ -191,7 +191,7 @@ def test_mysql_pool_rejects_activation_after_close():
 
 def test_doris_pool_restores_default_database_on_return():
     pools = ConnectionPools(min_size=0, max_size=1)
-    with patch("unified_query_api.core.connection_pools.MySQLProtocolPool") as pool_type:
+    with patch("unified_query.core.connection_pools.MySQLProtocolPool") as pool_type:
         pools._create_doris_pool(DorisConfig(database="analytics"))
     assert pool_type.call_args.kwargs["restore_database_on_return"] is True
 

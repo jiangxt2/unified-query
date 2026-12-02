@@ -1,5 +1,5 @@
 [project]
-name = "unified-query-api"
+name = "unified-query"
 version = "2.1.0"
 description = "Python SDK for querying Doris, ClickHouse, MySQL, PostgreSQL and Hive"
 license = {text = "Apache-2.0"}

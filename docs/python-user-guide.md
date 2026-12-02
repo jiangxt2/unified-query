@@ -26,8 +26,8 @@ Python 3.12 or later is required; PostgreSQL and Hive drivers are optional extra
 ```python
 import os
 
-from unified_query_api.connectors.mysql import MysqlConnector
-from unified_query_api.core.config import MySQLConfig
+from unified_query.connectors.mysql import MysqlConnector
+from unified_query.core.config import MySQLConfig
 
 config = MySQLConfig(
     host="mysql.example.internal",
@@ -132,7 +132,7 @@ Python's bitmap batch size defaults to 10000, while Scala's defaults to 1000. Hi
 ## Quick API
 
 ```python
-from unified_query_api import close_global_pools, quick_query
+from unified_query import close_global_pools, quick_query
 
 try:
     rows = quick_query(
@@ -149,8 +149,8 @@ Quick queries return tuples rather than named rows. Do not log connection string
 ## Hive
 
 ```python
-from unified_query_api.connectors.hive import HiveConnector
-from unified_query_api.core.config import HiveConfig
+from unified_query.connectors.hive import HiveConnector
+from unified_query.core.config import HiveConfig
 
 hive = HiveConfig(
     host="hiveserver2.example.internal",
@@ -172,8 +172,8 @@ The server can validate PLAIN with LDAP/CUSTOM/PAM/NONE; NOSASL requires a serve
 Business SQL goes directly to the target engine. The factory constructs metadata connectors and owns their pools:
 
 ```python
-from unified_query_api.metadata import ResolverConfig
-from unified_query_api.metadata_factory import new_resolver
+from unified_query.metadata import ResolverConfig
+from unified_query.metadata_factory import new_resolver
 
 resolver_config = ResolverConfig.from_env()  # UQ_METADATA_CONFIG
 resolver = new_resolver(resolver_config)
@@ -197,7 +197,7 @@ Database privileges use a shared model: ClickHouse direct returns determinable r
 ## Events and shutdown
 
 ```python
-from unified_query_api.core.connection_pools import get_global_pools
+from unified_query.core.connection_pools import get_global_pools
 
 pools = get_global_pools()
 pools.add_listener(listener)

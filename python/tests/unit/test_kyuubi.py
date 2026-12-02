@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from unified_query_api import (
+from unified_query import (
     KyuubiBatchClient,
     KyuubiBatchRequest,
     KyuubiHttpError,

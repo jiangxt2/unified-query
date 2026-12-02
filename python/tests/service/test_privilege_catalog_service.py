@@ -10,9 +10,9 @@ import json
 
 import pytest
 
-from unified_query_api.connectors import CatalogPrivilegeClient, ClickHouseMetadataClient
-from unified_query_api.core.config import CatalogPrivilegeConfig
-from unified_query_api.service import PrivilegeCatalogService
+from unified_query.connectors import CatalogPrivilegeClient, ClickHouseMetadataClient
+from unified_query.core.config import CatalogPrivilegeConfig
+from unified_query.service import PrivilegeCatalogService
 
 pytestmark = pytest.mark.integration
 

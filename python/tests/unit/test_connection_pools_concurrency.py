@@ -11,9 +11,9 @@ from queue import Empty, Full, Queue
 
 import pytest
 
-from unified_query_api.core.config import DorisConfig
-from unified_query_api.core.connection_pools import ConnectionPools, EngineType
-from unified_query_api.core.exceptions import ConnectionPoolExhaustedError, PoolClosedError
+from unified_query.core.config import DorisConfig
+from unified_query.core.connection_pools import ConnectionPools, EngineType
+from unified_query.core.exceptions import ConnectionPoolExhaustedError, PoolClosedError
 
 
 class _FakePool:

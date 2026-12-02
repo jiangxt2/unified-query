@@ -7,7 +7,7 @@ Unified Query provides database operations for Doris, ClickHouse, MySQL, Postgre
 | Area | Entry points |
 | --- | --- |
 | Scala/Java | `src/main/scala/com/portofino/unifiedquery/`, `src/main/java/`, and `pom.xml` |
-| Python | `python/unified_query_api/`, `python/tests/`, and `python/pyproject.toml` |
+| Python | `python/unified_query/`, `python/tests/`, and `python/pyproject.toml` |
 | Go | `go/` for the SDK and `go/sqlmetadata/integration/` for the separate integration module |
 | Tests and contracts | `src/test/`, `src/hive/test/`, `testdata/`, `it-versions.json`, and [language CI](.github/workflows/ci.yml) |
 

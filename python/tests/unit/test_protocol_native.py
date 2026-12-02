@@ -9,9 +9,9 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from unified_query_api.connectors.protocol_handler import ProtocolHandler
-from unified_query_api.core.config import ClickHouseConfig
-from unified_query_api.core.connection_pools import ConnectionPools
+from unified_query.connectors.protocol_handler import ProtocolHandler
+from unified_query.core.config import ClickHouseConfig
+from unified_query.core.connection_pools import ConnectionPools
 
 # ------------------------------------------------------------------
 #  ProtocolHandler native branch
@@ -131,32 +131,32 @@ class TestPoolSelection:
 
     def test_http_protocol_creates_http_pool(self):
         pools, config = self._pools("http", port=8123)
-        with patch("unified_query_api.core.connection_pools.ClickHouseHttpPool") as mock_pool:
+        with patch("unified_query.core.connection_pools.ClickHouseHttpPool") as mock_pool:
             pools._create_clickhouse_pool(config)
             mock_pool.assert_called_once()
 
     def test_clickhouse_alias_creates_http_pool(self):
         pools, config = self._pools("clickhouse", port=8123)
-        with patch("unified_query_api.core.connection_pools.ClickHouseHttpPool") as mock_pool:
+        with patch("unified_query.core.connection_pools.ClickHouseHttpPool") as mock_pool:
             pools._create_clickhouse_pool(config)
             mock_pool.assert_called_once()
 
     def test_mysql_protocol_creates_mysql_pool(self):
         pools, config = self._pools("mysql", port=9004)
-        with patch("unified_query_api.core.connection_pools.MySQLProtocolPool") as mock_pool:
+        with patch("unified_query.core.connection_pools.MySQLProtocolPool") as mock_pool:
             pools._create_clickhouse_pool(config)
             mock_pool.assert_called_once()
             assert mock_pool.call_args.kwargs["restore_database_on_return"] is True
 
     def test_native_protocol_creates_native_pool(self):
         pools, config = self._pools("native", port=9000)
-        with patch("unified_query_api.core.connection_pools.ClickHouseNativePool") as mock_pool:
+        with patch("unified_query.core.connection_pools.ClickHouseNativePool") as mock_pool:
             pools._create_clickhouse_pool(config)
             mock_pool.assert_called_once()
 
     def test_tcp_alias_creates_native_pool(self):
         pools, config = self._pools("tcp", port=9000)
-        with patch("unified_query_api.core.connection_pools.ClickHouseNativePool") as mock_pool:
+        with patch("unified_query.core.connection_pools.ClickHouseNativePool") as mock_pool:
             pools._create_clickhouse_pool(config)
             mock_pool.assert_called_once()
 
@@ -181,7 +181,7 @@ class TestNativeQueryIterator:
     """QueryIterator native streaming branch."""
 
     def _make_iterator(self):
-        from unified_query_api.connectors.base import _QueryIterator
+        from unified_query.connectors.base import _QueryIterator
 
         connector = MagicMock()
         connector._is_http = False
@@ -211,7 +211,7 @@ class TestNativeQueryIterator:
 
     def test_start_initializes_native_stream(self):
         """Extract column names from the first execute_iter item in native _start()."""
-        from unified_query_api.connectors.base import _QueryIterator
+        from unified_query.connectors.base import _QueryIterator
 
         connector = MagicMock()
         connector._is_http = False
@@ -465,7 +465,7 @@ class TestMetadataNative:
     """Convert native metadata query tuple parameters to named parameters."""
 
     def _make_client(self):
-        from unified_query_api.connectors.clickhouse_metadata import ClickHouseMetadataClient
+        from unified_query.connectors.clickhouse_metadata import ClickHouseMetadataClient
 
         client = ClickHouseMetadataClient.__new__(ClickHouseMetadataClient)
         client._is_http = False

@@ -10,9 +10,9 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from tests.unit.test_utils import CaptureListener, FailingListener
-from unified_query_api.connectors.base import BaseConnector
-from unified_query_api.core.connection_pools import ConnectionPools, EngineType
-from unified_query_api.core.events import (
+from unified_query.connectors.base import BaseConnector
+from unified_query.core.connection_pools import ConnectionPools, EngineType
+from unified_query.core.events import (
     LoggingListener,
     QueryEvent,
     QueryEventListener,
@@ -309,7 +309,7 @@ class TestLoggingListener:
             host="h", port=1, database="d",
             sql_hash="h", sql_preview="s",
         )
-        with caplog.at_level(logging.INFO, logger="unified_query_api.events"):
+        with caplog.at_level(logging.INFO, logger="unified_query.events"):
             listener.on_query_event(e)
         assert len(caplog.records) == 0
 
@@ -321,7 +321,7 @@ class TestLoggingListener:
             sql_hash="a1b2c3d4e5f6a7b8", sql_preview="SELECT count(*) FROM t",
             duration_ms=123, wait_ms=2, success=True, row_count=456,
         )
-        with caplog.at_level(logging.INFO, logger="unified_query_api.events"):
+        with caplog.at_level(logging.INFO, logger="unified_query.events"):
             listener.on_query_event(e)
 
         assert len(caplog.records) == 1
@@ -353,7 +353,7 @@ class TestListenerRegistration:
     """Listener registration and removal."""
 
     def test_add_remove_connector_listener(self):
-        from unified_query_api.core.config import ClickHouseConfig
+        from unified_query.core.config import ClickHouseConfig
         config = ClickHouseConfig(host="127.0.0.1", port=8123)
         connector = BaseConnector(config, EngineType.CLICKHOUSE)
 
@@ -365,7 +365,7 @@ class TestListenerRegistration:
         assert listener not in connector._listeners
 
     def test_remove_nonexistent_listener_does_not_raise(self):
-        from unified_query_api.core.config import ClickHouseConfig
+        from unified_query.core.config import ClickHouseConfig
 
         config = ClickHouseConfig(host="127.0.0.1", port=8123)
         connector = BaseConnector(config, EngineType.CLICKHOUSE)
@@ -373,7 +373,7 @@ class TestListenerRegistration:
 
     def test_connector_listener_independent(self):
         """Listeners on different connectors are isolated."""
-        from unified_query_api.core.config import ClickHouseConfig
+        from unified_query.core.config import ClickHouseConfig
         config = ClickHouseConfig(host="127.0.0.1", port=8123)
 
         c1 = BaseConnector(config, EngineType.CLICKHOUSE)
@@ -416,7 +416,7 @@ class TestFireEventMerge:
             def on_query_event(self, event: QueryEvent) -> None:
                 order.append(self.name)
 
-        from unified_query_api.core.config import ClickHouseConfig
+        from unified_query.core.config import ClickHouseConfig
         config = ClickHouseConfig(host="127.0.0.1", port=8123)
         connector = BaseConnector(config, EngineType.CLICKHOUSE)
 
@@ -443,7 +443,7 @@ class TestFireEventMerge:
             def on_query_event(self, event: QueryEvent) -> None:
                 self.called = True
 
-        from unified_query_api.core.config import ClickHouseConfig
+        from unified_query.core.config import ClickHouseConfig
         config = ClickHouseConfig(host="127.0.0.1", port=8123)
         connector = BaseConnector(config, EngineType.CLICKHOUSE)
 
@@ -462,7 +462,7 @@ class TestFireEventMerge:
         assert good.called is True
 
     def test_empty_listeners_does_not_raise(self):
-        from unified_query_api.core.config import ClickHouseConfig
+        from unified_query.core.config import ClickHouseConfig
         config = ClickHouseConfig(host="127.0.0.1", port=8123)
         connector = BaseConnector(config, EngineType.CLICKHOUSE)
 
@@ -480,7 +480,7 @@ class TestExecuteQueryHook:
     """execute_query emits before/after events with correct fields."""
 
     def test_before_and_after_events_fired(self):
-        from unified_query_api.core.config import ClickHouseConfig
+        from unified_query.core.config import ClickHouseConfig
         config = ClickHouseConfig(host="127.0.0.1", port=8123)
         connector = BaseConnector(config, EngineType.CLICKHOUSE)
         listener = CaptureListener()
@@ -488,7 +488,7 @@ class TestExecuteQueryHook:
 
         mock_conn = MagicMock()
         with patch.object(connector, "get_connection", return_value=mock_conn):
-            with patch("unified_query_api.connectors.base.ProtocolHandler.execute_query",
+            with patch("unified_query.connectors.base.ProtocolHandler.execute_query",
                        return_value=([{"id": 1}], ["id"], 5.0)):
                 results, columns, duration = connector.execute_query(
                     "SELECT * FROM t WHERE id=1", database="test"
@@ -511,7 +511,7 @@ class TestExecuteQueryHook:
         assert results == [{"id": 1}]
 
     def test_after_event_on_error(self):
-        from unified_query_api.core.config import ClickHouseConfig
+        from unified_query.core.config import ClickHouseConfig
         config = ClickHouseConfig(host="127.0.0.1", port=8123)
         connector = BaseConnector(config, EngineType.CLICKHOUSE)
         listener = CaptureListener()
@@ -519,7 +519,7 @@ class TestExecuteQueryHook:
 
         mock_conn = MagicMock()
         with patch.object(connector, "get_connection", return_value=mock_conn):
-            with patch("unified_query_api.connectors.base.ProtocolHandler.execute_query",
+            with patch("unified_query.connectors.base.ProtocolHandler.execute_query",
                        side_effect=RuntimeError("Connection lost")):
                 with pytest.raises(RuntimeError, match="Connection lost"):
                     connector.execute_query("SELECT 1")
@@ -534,7 +534,7 @@ class TestExecuteQueryHook:
 
     def test_connection_always_returned(self):
         """Connections are returned after errors."""
-        from unified_query_api.core.config import ClickHouseConfig
+        from unified_query.core.config import ClickHouseConfig
         config = ClickHouseConfig(host="127.0.0.1", port=8123)
         connector = BaseConnector(config, EngineType.CLICKHOUSE)
 
@@ -542,7 +542,7 @@ class TestExecuteQueryHook:
         # patch both get_connection AND return_connection
         with patch.object(connector, "get_connection", return_value=mock_conn):
             with patch.object(connector, "return_connection") as mock_return:
-                with patch("unified_query_api.connectors.base.ProtocolHandler.execute_query",
+                with patch("unified_query.connectors.base.ProtocolHandler.execute_query",
                            side_effect=RuntimeError("fail")):
                     try:
                         connector.execute_query("SELECT 1")
@@ -558,7 +558,7 @@ class TestExecuteUpdateHook:
     """execute_update reports affected rows."""
 
     def test_row_count_is_affected_rows(self):
-        from unified_query_api.core.config import ClickHouseConfig
+        from unified_query.core.config import ClickHouseConfig
         config = ClickHouseConfig(host="127.0.0.1", port=8123)
         connector = BaseConnector(config, EngineType.CLICKHOUSE)
         listener = CaptureListener()
@@ -566,7 +566,7 @@ class TestExecuteUpdateHook:
 
         mock_conn = MagicMock()
         with patch.object(connector, "get_connection", return_value=mock_conn):
-            with patch("unified_query_api.connectors.base.ProtocolHandler.execute_update",
+            with patch("unified_query.connectors.base.ProtocolHandler.execute_update",
                        return_value=(3, 10.0)):
                 affected, duration = connector.execute_update("DELETE FROM t WHERE x=1")
 
@@ -585,7 +585,7 @@ class TestInsertBatchHook:
 
     def test_row_count_is_cumulative(self):
         """Single-threaded row_count is the cumulative inserted count."""
-        from unified_query_api.core.config import ClickHouseConfig
+        from unified_query.core.config import ClickHouseConfig
         config = ClickHouseConfig(host="127.0.0.1", port=8123)
         connector = BaseConnector(config, EngineType.CLICKHOUSE)
         listener = CaptureListener()
@@ -595,7 +595,7 @@ class TestInsertBatchHook:
         data = iter([[1], [2], [3], [4], [5]])
 
         with patch.object(connector, "get_connection", return_value=mock_conn):
-            with patch("unified_query_api.connectors.base.ProtocolHandler.insert_batch",
+            with patch("unified_query.connectors.base.ProtocolHandler.insert_batch",
                        return_value=(5, 25.0)):
                 total, duration = connector.insert_batch(
                     "test", "users", ["id"], data, batch_size=2
@@ -615,7 +615,7 @@ class TestQueryIteratorHook:
     """QueryIterator emits before after _start and after on close."""
 
     def test_before_after_events(self):
-        from unified_query_api.core.config import ClickHouseConfig
+        from unified_query.core.config import ClickHouseConfig
         config = ClickHouseConfig(host="127.0.0.1", port=8123)
         connector = BaseConnector(config, EngineType.CLICKHOUSE)
         connector._is_http = False  # Use the MySQL path for cursor mocking.

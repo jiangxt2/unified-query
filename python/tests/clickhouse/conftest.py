@@ -5,9 +5,9 @@ from __future__ import annotations
 import pytest
 
 from tests.integration.native_container import NativeClickHouseEnvironment
-from unified_query_api.connectors import ClickHouseConnector
-from unified_query_api.core.config import ClickHouseConfig
-from unified_query_api.core.connection_pools import close_global_pools
+from unified_query.connectors import ClickHouseConnector
+from unified_query.core.config import ClickHouseConfig
+from unified_query.core.connection_pools import close_global_pools
 
 
 @pytest.fixture(scope="session")

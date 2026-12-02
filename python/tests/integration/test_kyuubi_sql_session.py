@@ -6,7 +6,7 @@ from uuid import uuid4
 import pytest
 
 from tests.integration.kyuubi_container import KyuubiDockerEnvironment
-from unified_query_api import KyuubiSqlSessionClient
+from unified_query import KyuubiSqlSessionClient
 
 pytestmark = pytest.mark.external_integration
 

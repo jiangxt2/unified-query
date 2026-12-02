@@ -4,10 +4,10 @@ import re
 
 import pytest
 
-from unified_query_api.connectors.doris import DorisConnector
-from unified_query_api.core.config import DorisConfig
-from unified_query_api.core.connection_pools import ConnectionPools
-from unified_query_api.metadata.direct import SqlMetadataProvider, _doris_database, _doris_name
+from unified_query.connectors.doris import DorisConnector
+from unified_query.core.config import DorisConfig
+from unified_query.core.connection_pools import ConnectionPools
+from unified_query.metadata.direct import SqlMetadataProvider, _doris_database, _doris_name
 
 pytestmark = pytest.mark.integration
 

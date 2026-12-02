@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 
 import pytest
 
-from unified_query_api import KyuubiSqlOperationRequestError, KyuubiSqlSessionClient
+from unified_query import KyuubiSqlOperationRequestError, KyuubiSqlSessionClient
 
 
 @contextmanager

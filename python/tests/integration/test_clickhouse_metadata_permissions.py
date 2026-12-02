@@ -6,9 +6,9 @@ import clickhouse_driver
 import pytest
 from clickhouse_driver.errors import ServerException
 
-from unified_query_api.connectors.clickhouse_metadata import ClickHouseMetadataClient
-from unified_query_api.core.config import ClickHouseConfig
-from unified_query_api.core.connection_pools import ConnectionPools
+from unified_query.connectors.clickhouse_metadata import ClickHouseMetadataClient
+from unified_query.core.config import ClickHouseConfig
+from unified_query.core.connection_pools import ConnectionPools
 
 DATABASE = "uq_metadata_access"
 PASSWORD = "uq-metadata-it"

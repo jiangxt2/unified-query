@@ -5,9 +5,9 @@ from dataclasses import asdict, fields
 
 import pytest
 
-from unified_query_api.connectors.gravitino_client import GravitinoClient
-from unified_query_api.core.config import GravitinoConfig
-from unified_query_api.metadata import (
+from unified_query.connectors.gravitino_client import GravitinoClient
+from unified_query.core.config import GravitinoConfig
+from unified_query.metadata import (
     CatalogMetadata,
     ColumnMetadata,
     DatabasePrivilegeMetadata,
@@ -25,8 +25,8 @@ from unified_query_api.metadata import (
     SchemaMetadata,
     TableMetadata,
 )
-from unified_query_api.metadata.direct import GravitinoMetadataProvider
-from unified_query_api.metadata.provider import is_system_schema
+from unified_query.metadata.direct import GravitinoMetadataProvider
+from unified_query.metadata.provider import is_system_schema
 
 
 class FakeProvider(MetadataProvider):
@@ -251,13 +251,13 @@ def test_config_rejects_malformed_gravitino_uri_as_invalid_config(uri):
     ],
 )
 def test_error_classification_uses_structured_transport_evidence(error, expected):
-    from unified_query_api.metadata.provider import classify_error
+    from unified_query.metadata.provider import classify_error
 
     assert classify_error(error).error_class == expected
 
 
 def test_error_message_redacts_generic_sensitive_assignments():
-    from unified_query_api.metadata.provider import classify_error
+    from unified_query.metadata.provider import classify_error
 
     error = classify_error(RuntimeError("request failed: password=secret token=query-secret"))
     assert "secret" not in str(error)
@@ -605,7 +605,7 @@ def test_gravitino_provider_maps_unsupported_partition_operations_to_unavailable
     client = GravitinoClient(GravitinoConfig(host="127.0.0.1", port=8090, metalake="lake"))
 
     def method_not_allowed(_path):
-        from unified_query_api.connectors.gravitino_client import GravitinoRequestError
+        from unified_query.connectors.gravitino_client import GravitinoRequestError
 
         return None, GravitinoRequestError("HTTP 405", 405)
 

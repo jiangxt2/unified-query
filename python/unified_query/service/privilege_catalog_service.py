@@ -22,9 +22,9 @@ class PrivilegeCatalogService:
     Query databases, tables, and columns; cache privileges for 10 minutes by default.
 
     Example:
-        from unified_query_api.core.config import CatalogPrivilegeConfig, ClickHouseConfig
-        from unified_query_api.connectors import CatalogPrivilegeClient, ClickHouseMetadataClient
-        from unified_query_api.service import PrivilegeCatalogService
+        from unified_query.core.config import CatalogPrivilegeConfig, ClickHouseConfig
+        from unified_query.connectors import CatalogPrivilegeClient, ClickHouseMetadataClient
+        from unified_query.service import PrivilegeCatalogService
 
         privilege_client = CatalogPrivilegeClient(CatalogPrivilegeConfig())
         metadata_client = ClickHouseMetadataClient(ClickHouseConfig())

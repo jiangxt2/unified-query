@@ -9,9 +9,9 @@ import logging
 
 import pytest
 
-from unified_query_api.connectors._url import safe_uri_for_logging
-from unified_query_api.connectors.catalog_privilege_client import CatalogPrivilegeClient
-from unified_query_api.connectors.gravitino_client import (
+from unified_query.connectors._url import safe_uri_for_logging
+from unified_query.connectors.catalog_privilege_client import CatalogPrivilegeClient
+from unified_query.connectors.gravitino_client import (
     MAX_GRAVITINO_RESPONSE_BYTES,
     MAX_GRAVITINO_TYPE_NESTING,
     ColumnInfo,
@@ -23,7 +23,7 @@ from unified_query_api.connectors.gravitino_client import (
 def test_gravitino_initialization_log_redacts_uri_secrets(caplog):
     with caplog.at_level(
         logging.INFO,
-        logger="unified_query_api.connectors.gravitino_client",
+        logger="unified_query.connectors.gravitino_client",
     ):
         GravitinoClient(
             "http://admin:s3cr3t@gravitino:8090/prefix?token=query-secret#fragment-secret",
@@ -39,7 +39,7 @@ def test_gravitino_initialization_log_redacts_uri_secrets(caplog):
 def test_catalog_privilege_initialization_log_redacts_uri_secrets(caplog):
     with caplog.at_level(
         logging.INFO,
-        logger="unified_query_api.connectors.catalog_privilege_client",
+        logger="unified_query.connectors.catalog_privilege_client",
     ):
         CatalogPrivilegeClient("http://admin:s3cr3t@privileges:18080/api?token=query-secret#fragment-secret")
 
@@ -60,7 +60,7 @@ def test_safe_uri_for_logging_handles_boundaries():
 
 
 def test_strict_table_detail_rejects_nonzero_api_code_and_accepts_root_shape():
-    from unified_query_api.core.config import GravitinoConfig
+    from unified_query.core.config import GravitinoConfig
 
     client = GravitinoClient(GravitinoConfig(host="127.0.0.1", port=8090, metalake="test"))
     detail, error = client._parse_table_detail_strict('{"code":1002,"table":{"name":"events","columns":[]}}')
@@ -82,7 +82,7 @@ def test_strict_table_detail_rejects_nonzero_api_code_and_accepts_root_shape():
 
 
 def test_table_detail_preserves_sanitized_server_error():
-    from unified_query_api.core.config import GravitinoConfig
+    from unified_query.core.config import GravitinoConfig
 
     client = GravitinoClient(GravitinoConfig(host="127.0.0.1", port=8090, metalake="test"))
     payload = '{"code":1002,"type":"RuntimeException","message":"backend down password=secret","columns":[]}'
@@ -122,7 +122,7 @@ def test_gravitino_response_size_limit(monkeypatch):
         def __exit__(self, *_args):
             return None
 
-    monkeypatch.setattr("unified_query_api.connectors.gravitino_client.urlopen", lambda *_args, **_kwargs: Response())
+    monkeypatch.setattr("unified_query.connectors.gravitino_client.urlopen", lambda *_args, **_kwargs: Response())
     client = GravitinoClient("http://gravitino.invalid", "lake")
 
     body, error = client._get("/api/metalakes/lake/catalogs")
@@ -134,7 +134,7 @@ def test_gravitino_response_size_limit(monkeypatch):
 
 
 def test_strict_table_detail_normalizes_type_aliases_and_nullable_compatibility():
-    from unified_query_api.core.config import GravitinoConfig
+    from unified_query.core.config import GravitinoConfig
 
     client = GravitinoClient(GravitinoConfig(host="127.0.0.1", port=8090, metalake="test"))
     detail, error = client._parse_table_detail_strict(
@@ -161,7 +161,7 @@ def test_strict_table_detail_normalizes_type_aliases_and_nullable_compatibility(
     ],
 )
 def test_strict_table_detail_rejects_missing_or_invalid_column_fields(payload):
-    from unified_query_api.core.config import GravitinoConfig
+    from unified_query.core.config import GravitinoConfig
 
     client = GravitinoClient(GravitinoConfig(host="127.0.0.1", port=8090, metalake="test"))
     detail, error = client._parse_table_detail_strict(payload)
@@ -181,7 +181,7 @@ def test_strict_table_detail_rejects_missing_or_invalid_column_fields(payload):
     ],
 )
 def test_gravitino_config_requires_valid_endpoint(config):
-    from unified_query_api.core.config import GravitinoConfig
+    from unified_query.core.config import GravitinoConfig
 
     with pytest.raises(ValueError):
         GravitinoConfig(**config)
@@ -255,7 +255,7 @@ class TestParseColumns:
 
     def _make_client(self):
         """Create a minimal GravitinoClient without a connection."""
-        from unified_query_api.core.config import GravitinoConfig
+        from unified_query.core.config import GravitinoConfig
 
         return GravitinoClient(GravitinoConfig(host="127.0.0.1", port=8090, metalake="test"))
 
@@ -415,7 +415,7 @@ class TestParseColumns:
 
 class TestStrictPartitionParsing:
     def _make_client(self):
-        from unified_query_api.core.config import GravitinoConfig
+        from unified_query.core.config import GravitinoConfig
 
         return GravitinoClient(GravitinoConfig(host="127.0.0.1", port=8090, metalake="test"))
 

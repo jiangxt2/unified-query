@@ -27,7 +27,7 @@ class PostgreSQLPool(BasePool):
             from psycopg_pool import ConnectionPool
         except ImportError as exc:
             raise RuntimeError(
-                "PostgreSQL support requires the optional dependency; install unified-query-api[postgres]"
+                "PostgreSQL support requires the optional dependency; install unified-query[postgres]"
             ) from exc
 
         self.config = config

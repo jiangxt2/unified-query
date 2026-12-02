@@ -9,10 +9,10 @@ from unittest.mock import MagicMock
 import pytest
 
 from tests.unit.test_utils import CaptureListener
-from unified_query_api.connectors.base import BaseConnector
-from unified_query_api.core.config import ClickHouseConfig, MySQLConfig
-from unified_query_api.core.connection_pools import EngineType
-from unified_query_api.core.resource_estimate import (
+from unified_query.connectors.base import BaseConnector
+from unified_query.core.config import ClickHouseConfig, MySQLConfig
+from unified_query.core.connection_pools import EngineType
+from unified_query.core.resource_estimate import (
     DORIS_COLUMN_STATISTICS_INCOMPLETE,
     READ_ROWS_UNAVAILABLE_FOR_STORAGE,
     RESOURCE_EXPLAIN_SKIPPED_EXECUTABLE_SUBQUERY,

@@ -6,9 +6,9 @@ Cover engines, protocol inference, URL encoding, and malformed inputs.
 
 import pytest
 
-from unified_query_api.core.config import DorisConfig, HiveConfig, MySQLConfig, PostgreSQLConfig
-from unified_query_api.core.connection_pools import EngineType
-from unified_query_api.core.quick import parse_connection_string
+from unified_query.core.config import DorisConfig, HiveConfig, MySQLConfig, PostgreSQLConfig
+from unified_query.core.connection_pools import EngineType
+from unified_query.core.quick import parse_connection_string
 
 
 class TestParseClickHouse:

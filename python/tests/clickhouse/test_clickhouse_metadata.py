@@ -3,7 +3,7 @@ ClickHouseMetadataClient tests
 """
 import pytest
 
-from unified_query_api.connectors import ClickHouseMetadataClient
+from unified_query.connectors import ClickHouseMetadataClient
 
 
 @pytest.mark.integration

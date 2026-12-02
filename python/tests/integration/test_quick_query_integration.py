@@ -17,9 +17,9 @@ import time
 
 import pytest
 
-from unified_query_api import quick_command, quick_query
-from unified_query_api.core.connection_pools import EngineType, get_global_pools
-from unified_query_api.core.quick import parse_connection_string
+from unified_query import quick_command, quick_query
+from unified_query.core.connection_pools import EngineType, get_global_pools
+from unified_query.core.quick import parse_connection_string
 
 # Connection strings with environment overrides for CI
 _CH_HOST_A = os.getenv("QUICK_TEST_CH_HOST_A", "127.0.0.3")
@@ -136,7 +136,7 @@ class TestQuickQueryErrors:
 
     def test_syntax_error_raises(self):
         """Invalid SQL raises QueryExecutionError"""
-        from unified_query_api import QueryExecutionError
+        from unified_query import QueryExecutionError
 
         with pytest.raises(QueryExecutionError):
             quick_query(CLICKHOUSE_URL_EMBER, "SELECTT 1")

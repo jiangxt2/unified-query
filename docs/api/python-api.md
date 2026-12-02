@@ -9,12 +9,12 @@ cd python
 uv sync --extra dev --extra postgres --extra hive
 ```
 
-Configuration classes are in `unified_query_api.core.config`; connectors are in `unified_query_api.connectors`. `QueryResourceEstimate`, `ScanEstimate`, and `PruningEstimate` are also exported from the package root.
+Configuration classes are in `unified_query.core.config`; connectors are in `unified_query.connectors`. `QueryResourceEstimate`, `ScanEstimate`, and `PruningEstimate` are also exported from the package root.
 
 ```python
-from unified_query_api.connectors.postgresql import PostgresConnector
-from unified_query_api.core.config import PostgreSQLConfig
-from unified_query_api.core.connection_pools import ConnectionPools
+from unified_query.connectors.postgresql import PostgresConnector
+from unified_query.core.config import PostgreSQLConfig
+from unified_query.core.connection_pools import ConnectionPools
 ```
 
 | Configuration | Environment prefix | Important fields |
@@ -35,7 +35,7 @@ The Batch REST client accepts the Spark resource, class, configuration, and argu
 ```python
 import os
 
-from unified_query_api import KyuubiBatchClient, KyuubiBatchRequest
+from unified_query import KyuubiBatchClient, KyuubiBatchRequest
 
 client = KyuubiBatchClient(
     "https://kyuubi.example.internal",
@@ -57,8 +57,8 @@ It provides `submit`, `get_batch`, `get_local_log`, and `cancel`, without automa
 ```python
 import os
 
-from unified_query_api.connectors.postgresql import PostgresConnector
-from unified_query_api.core.config import PostgreSQLConfig
+from unified_query.connectors.postgresql import PostgresConnector
+from unified_query.core.config import PostgreSQLConfig
 
 config = PostgreSQLConfig(
     host="postgresql.example.internal",
@@ -159,7 +159,7 @@ These methods return `(inserted_rows, duration_ms)` and require an existing tabl
 ## Quick API, pools, and events
 
 ```python
-from unified_query_api import close_global_pools, quick_command, quick_query
+from unified_query import close_global_pools, quick_command, quick_query
 
 rows = quick_query(
     connection_string,
@@ -174,7 +174,7 @@ close_global_pools()
 `quick_query` returns tuples without column names. Supported schemes are `clickhouse`, `doris`, `mysql`, `postgresql`/`postgres`, and `hive`. Do not log credential-bearing connection strings. The `timeout` keyword on `quick_query`/`quick_command` is not currently propagated. The distinct connection-string `?timeout=<seconds>` controls connection timeout for MySQL, PostgreSQL, and Hive only; Hive query timeout uses `query_timeout`.
 
 ```python
-from unified_query_api.core.connection_pools import (
+from unified_query.core.connection_pools import (
     close_global_pools,
     get_global_pools,
 )
@@ -196,9 +196,9 @@ Connectors also offer `add_listener` and `remove_listener`. Listeners receive be
 `CatalogPrivilegeClient` and `PrivilegeCatalogService` are independent of `MetadataResolver`. The service combines privilege and ClickHouse metadata, caches privileges for the current identity, and does not replace underlying service authorization:
 
 ```python
-from unified_query_api.connectors import CatalogPrivilegeClient, ClickHouseMetadataClient
-from unified_query_api.core.config import CatalogPrivilegeConfig
-from unified_query_api.service import PrivilegeCatalogService
+from unified_query.connectors import CatalogPrivilegeClient, ClickHouseMetadataClient
+from unified_query.core.config import CatalogPrivilegeConfig
+from unified_query.service import PrivilegeCatalogService
 
 privilege_client = CatalogPrivilegeClient(CatalogPrivilegeConfig())
 metadata_client = ClickHouseMetadataClient(clickhouse_config)
@@ -217,8 +217,8 @@ Legacy `GravitinoClient` and `ClickHouseMetadataClient` retain targeted `fetch_*
 ## Metadata resolver
 
 ```python
-from unified_query_api.metadata import ResolverConfig
-from unified_query_api.metadata_factory import new_resolver
+from unified_query.metadata import ResolverConfig
+from unified_query.metadata_factory import new_resolver
 
 resolver_config = ResolverConfig.from_env()
 resolver = new_resolver(resolver_config)

@@ -32,7 +32,7 @@ jobs:
             check_env="$RUNNER_TEMP/check-${package##*/}"
             uv venv "$check_env" --python 3.12
             uv pip install --python "$check_env/bin/python" "$package"
-            (cd "$RUNNER_TEMP" && "$check_env/bin/python" -I -c 'import unified_query_api')
+            (cd "$RUNNER_TEMP" && "$check_env/bin/python" -I -c 'from importlib.metadata import version; import unified_query; print(version("unified-query"))')
           done
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:

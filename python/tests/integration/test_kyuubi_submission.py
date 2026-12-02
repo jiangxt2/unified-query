@@ -8,7 +8,7 @@ from uuid import uuid4
 import pytest
 
 from tests.integration.kyuubi_container import KyuubiDockerEnvironment
-from unified_query_api import KyuubiBatchClient, KyuubiBatchRequest, KyuubiHttpError
+from unified_query import KyuubiBatchClient, KyuubiBatchRequest, KyuubiHttpError
 
 pytestmark = pytest.mark.external_integration
 

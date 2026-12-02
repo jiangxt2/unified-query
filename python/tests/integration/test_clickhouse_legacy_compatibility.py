@@ -6,7 +6,7 @@ import clickhouse_driver
 import pytest
 
 from tests.integration.test_clickhouse_metadata_permissions import _probe_check_grant
-from unified_query_api.metadata import (
+from unified_query.metadata import (
     DirectMetadataConfig,
     FallbackStrategy,
     MetadataProviderError,

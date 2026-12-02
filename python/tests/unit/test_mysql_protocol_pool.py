@@ -15,9 +15,9 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from unified_query_api.core.base_pool import PoolStats
-from unified_query_api.core.exceptions import ConnectionPoolExhaustedError, PoolClosedError
-from unified_query_api.core.mysql_protocol_pool import IDLE_PING_THRESHOLD, MySQLProtocolPool
+from unified_query.core.base_pool import PoolStats
+from unified_query.core.exceptions import ConnectionPoolExhaustedError, PoolClosedError
+from unified_query.core.mysql_protocol_pool import IDLE_PING_THRESHOLD, MySQLProtocolPool
 
 # ---------------------------------------------------------------------------
 #  Mock helpers

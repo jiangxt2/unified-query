@@ -11,8 +11,8 @@ from impala.error import HttpError
 from thrift.Thrift import TApplicationException
 from thrift.transport.TTransport import TTransportException
 
-from unified_query_api.core.exceptions import ConnectionPoolExhaustedError, PoolClosedError
-from unified_query_api.metadata import ErrorClass, HiveServer2MetadataProvider, MetadataProviderError, MetadataSource
+from unified_query.core.exceptions import ConnectionPoolExhaustedError, PoolClosedError
+from unified_query.metadata import ErrorClass, HiveServer2MetadataProvider, MetadataProviderError, MetadataSource
 
 
 class FakeBatch(list):
@@ -577,7 +577,7 @@ def test_operation_timeout_cancels_and_discards_connection(monkeypatch):
     session = FakeSession([pending])
     connector = FakeConnector([session], query_timeout=1)
     times = iter([0.0, 1.0])
-    monkeypatch.setattr("unified_query_api.metadata.hs2.time.monotonic", lambda: next(times))
+    monkeypatch.setattr("unified_query.metadata.hs2.time.monotonic", lambda: next(times))
 
     with pytest.raises(MetadataProviderError) as captured:
         HiveServer2MetadataProvider("catalog", connector).list_schemas("catalog")
@@ -596,7 +596,7 @@ def test_operation_timeout_preserves_cancel_failure_as_cause(monkeypatch):
     )
     connector = FakeConnector([FakeSession([pending])], query_timeout=1)
     times = iter([0.0, 1.0])
-    monkeypatch.setattr("unified_query_api.metadata.hs2.time.monotonic", lambda: next(times))
+    monkeypatch.setattr("unified_query.metadata.hs2.time.monotonic", lambda: next(times))
 
     with pytest.raises(MetadataProviderError) as captured:
         HiveServer2MetadataProvider("catalog", connector).list_schemas("catalog")
@@ -609,7 +609,7 @@ def test_operation_timeout_covers_fetch_and_discards_connection(monkeypatch):
     fetching = FakeOperation(SCHEMA_SCHEMA, [FakeBatch([(None, "db")], False)])
     connector = FakeConnector([FakeSession([fetching])], query_timeout=1)
     times = iter([0.0, 0.5, 1.1])
-    monkeypatch.setattr("unified_query_api.metadata.hs2.time.monotonic", lambda: next(times))
+    monkeypatch.setattr("unified_query.metadata.hs2.time.monotonic", lambda: next(times))
 
     with pytest.raises(MetadataProviderError) as captured:
         HiveServer2MetadataProvider("catalog", connector).list_schemas("catalog")

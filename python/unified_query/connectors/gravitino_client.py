@@ -95,7 +95,7 @@ class GravitinoClient:
 
     Example:
         # Option 1: use configuration
-        from unified_query_api.core.config import GravitinoConfig
+        from unified_query.core.config import GravitinoConfig
         config = GravitinoConfig()
         client = GravitinoClient(config)
 

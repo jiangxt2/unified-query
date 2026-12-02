@@ -9,11 +9,11 @@ from tests.integration.hive_container import (
     LDAP_PASSWORD,
     LDAP_USER,
 )
-from unified_query_api.connectors.gravitino_client import GravitinoClient
-from unified_query_api.connectors.hive import HiveConnector
-from unified_query_api.core.config import HiveConfig
-from unified_query_api.core.connection_pools import ConnectionPools, EngineType
-from unified_query_api.metadata import (
+from unified_query.connectors.gravitino_client import GravitinoClient
+from unified_query.connectors.hive import HiveConnector
+from unified_query.core.config import HiveConfig
+from unified_query.core.connection_pools import ConnectionPools, EngineType
+from unified_query.metadata import (
     DirectMetadataConfig,
     ErrorClass,
     FallbackStrategy,
