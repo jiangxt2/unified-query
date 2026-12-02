@@ -5,6 +5,11 @@ on:
   push:
     branches: [main, master]
   workflow_dispatch:
+    inputs:
+      maven-offline:
+        description: Verify Maven commands using the exact dependency cache
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -30,7 +35,9 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ matrix.java }}
-          cache: maven
+      - uses: ./.github/actions/maven-cache
+        with:
+          offline: ${{ inputs.maven-offline }}
       - name: Unit tests on the Java 11 baseline
         if: matrix.java == '11'
         run: mvn --batch-mode --no-transfer-progress test
