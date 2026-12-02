@@ -208,4 +208,4 @@ cd sqlmetadata/integration
 go test -tags=integration ./...
 ```
 
-Integration versions come from `it-versions.json`; these commands are entry points, not proof of a particular test run. See the [Go README](../../go/README.md), [SQL provider](../../go/sqlmetadata/README.md), [HiveServer2 provider](../../go/hiveserver2metadata/README.md), and [compatibility matrix](../compatibility-matrix.md).
+See the [compatibility matrix](../compatibility-matrix.md) for validated service versions. In the source checkout, `it-versions.json` pins the test infrastructure and `go/README.md`, `go/sqlmetadata/README.md`, and `go/hiveserver2metadata/README.md` describe the integration setup.

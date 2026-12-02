@@ -4,6 +4,8 @@ Use a connector for business queries, the quick API for small one-off calls, and
 
 ## Install and choose a connector
 
+See [Install an SDK](quickstart.md#install-an-sdk) to install the package. To set up a local source checkout with uv:
+
 ```bash
 cd python
 

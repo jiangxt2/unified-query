@@ -26,17 +26,7 @@ Dependency versions are defined in `pom.xml`, `python/pyproject.toml`, and `go/g
 
 ## Scala
 
-The current Maven coordinates are:
-
-```xml
-<dependency>
-  <groupId>io.github.jiangxt2</groupId>
-  <artifactId>unified-query</artifactId>
-  <version>2.1.0</version>
-</dependency>
-```
-
-Register an engine before use:
+See the [quickstart](docs/quickstart.md#install-an-sdk) for Maven installation. Register an engine before use:
 
 ```scala
 import com.portofino.unifiedquery.config.MySQLConfig
@@ -192,6 +182,7 @@ Language CI runs the JVM and Python Kyuubi unit tests. Run the real Kyuubi/Spark
 
 ## Documentation
 
+- [Documentation home](docs/index.md), [quickstart](docs/quickstart.md), and [key concepts](docs/concepts.md)
 - [Scala API](docs/api/scala-api.md) and [user guide](docs/scala-user-guide.md)
 - [Java API](docs/api/java-api.md)
 - [Python API](docs/api/python-api.md) and [user guide](docs/python-user-guide.md)
