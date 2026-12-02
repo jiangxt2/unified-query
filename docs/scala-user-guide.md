@@ -6,7 +6,7 @@ Use asynchronous `EngineUtils` from JVM services; `EngineUtilsJava` offers synch
 
 ```xml
 <dependency>
-  <groupId>com.portofino.unifiedquery</groupId>
+  <groupId>io.github.jiangxt2</groupId>
   <artifactId>unified-query</artifactId>
   <version>2.1.0</version>
 </dependency>

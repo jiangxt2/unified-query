@@ -8,7 +8,7 @@ The current build version is 2.1.0, targeting Java 11 and Scala binary 2.13:
 
 ```xml
 <dependency>
-  <groupId>com.portofino.unifiedquery</groupId>
+  <groupId>io.github.jiangxt2</groupId>
   <artifactId>unified-query</artifactId>
   <version>2.1.0</version>
 </dependency>

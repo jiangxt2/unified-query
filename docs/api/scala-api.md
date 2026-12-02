@@ -10,7 +10,7 @@ The current build is 2.1.0, using Scala 2.13.12 and Java 11:
 
 ```xml
 <dependency>
-  <groupId>com.portofino.unifiedquery</groupId>
+  <groupId>io.github.jiangxt2</groupId>
   <artifactId>unified-query</artifactId>
   <version>2.1.0</version>
 </dependency>

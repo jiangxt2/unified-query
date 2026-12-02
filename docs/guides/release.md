@@ -4,7 +4,7 @@ The public release process is not yet defined. Before publishing Maven, Python, 
 
 ## Maven Central publishing preparation
 
-The JVM coordinates are `com.portofino.unifiedquery:unified-query`; confirm publishing permission for that namespace and the target version in the Central Portal before release. The `central-release` Maven profile publishes the ordinary library JAR with its declared dependencies, sources, Scala API documentation, and GPG signatures. The default Maven build continues to produce the existing shaded JAR.
+The JVM coordinates are `io.github.jiangxt2:unified-query`; confirm publishing permission for that namespace and the target version in the Central Portal before release. The `central-release` Maven profile publishes the ordinary library JAR with its declared dependencies, sources, Scala API documentation, and GPG signatures. The default Maven build continues to produce the existing shaded JAR.
 
 Use Java 11 and configure a GPG signing key and the Central Portal user token in a local Maven `settings.xml` server named `central`. Keep credentials out of the repository. From the reviewed release commit, run `mvn -Pcentral-release verify`, inspect the artifacts and signatures, and verify consumption in a separate Maven project.
 
