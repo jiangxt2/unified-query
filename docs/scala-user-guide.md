@@ -4,15 +4,7 @@ Use asynchronous `EngineUtils` from JVM services; `EngineUtilsJava` offers synch
 
 ## Install and select an engine
 
-```xml
-<dependency>
-  <groupId>io.github.jiangxt2</groupId>
-  <artifactId>unified-query</artifactId>
-  <version>2.1.0</version>
-</dependency>
-```
-
-The build defines the current version. Java 11 and Scala 2.13.12 are required.
+See [Install an SDK](quickstart.md#install-an-sdk) for the Maven dependency. Use Java 11 and Scala 2.13.12 for the examples.
 
 | Engine | Query | Generic table creation | Batch writes | Transaction capability |
 | --- | --- | --- | --- | --- |

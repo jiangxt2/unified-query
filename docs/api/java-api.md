@@ -4,15 +4,7 @@
 
 ## Dependency and registration
 
-The current build version is 2.1.0, targeting Java 11 and Scala binary 2.13:
-
-```xml
-<dependency>
-  <groupId>io.github.jiangxt2</groupId>
-  <artifactId>unified-query</artifactId>
-  <version>2.1.0</version>
-</dependency>
-```
+The JVM artifact targets Java 11 and Scala binary 2.13. See [Install an SDK](../quickstart.md#install-an-sdk) for the Maven dependency for this documentation version.
 
 Use `MODULE$` to access Scala engine case objects:
 
@@ -27,7 +19,8 @@ ClickHouseConfig config = ClickHouseConfig$.MODULE$.apply(
     "8123",
     "app_reader",
     System.getenv("CLICKHOUSE_PASSWORD"),
-    "http"
+    "http",
+    "default"
 );
 
 EngineUtilsJava.register(ClickHouseEngine$.MODULE$, config);

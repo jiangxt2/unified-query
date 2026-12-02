@@ -105,4 +105,4 @@ uv sync --extra dev --extra postgres --extra hive
 
 For Docker failures, inspect the daemon, disk, ports, and logs; do not convert failures into skips or clear shared caches. For version failures, compare the image with `it-versions.json` rather than relaxing assertions. For Hive authentication, check PLAIN/NOSASL, binary/http, TLS CA, and server configuration; authentication failure must not fall back to NOSASL.
 
-Before long runs, record the suite, coverage, code state, runtime, reason, result, and log path. See the [Python README](../python/README.md), [Python API](api/python-api.md), and [compatibility matrix](compatibility-matrix.md).
+Before long runs, record the suite, coverage, code state, runtime, reason, result, and log path. See the [Python user guide](python-user-guide.md), [Python API](api/python-api.md), and [compatibility matrix](compatibility-matrix.md).
