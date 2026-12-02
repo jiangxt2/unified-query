@@ -5,6 +5,11 @@ on:
   push:
     branches: [main, master]
   workflow_dispatch:
+    inputs:
+      maven-offline:
+        description: Verify Maven commands using the exact dependency cache
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -29,7 +34,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '11'
-          cache: maven
+      - uses: ./.github/actions/maven-cache
+        with:
+          offline: ${{ inputs.maven-offline }}
       - run: mvn --batch-mode --no-transfer-progress test -Pintegration
       - name: Upload integration logs
         if: always()
@@ -53,7 +60,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '11'
-          cache: maven
+      - uses: ./.github/actions/maven-cache
+        with:
+          offline: ${{ inputs.maven-offline }}
       - run: mvn --batch-mode --no-transfer-progress test -Phive,hive-integration
       - name: Upload Hive logs
         if: always()
@@ -80,14 +89,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '11'
-          cache: maven
+      - uses: ./.github/actions/maven-cache
+        with:
+          offline: ${{ inputs.maven-offline }}
       - name: Resolve Hive MySQL JDBC driver
-        shell: bash
-        run: |
-          version="$(python3 -c 'import xml.etree.ElementTree as ET; print((ET.parse("pom.xml").findtext("{http://maven.apache.org/POM/4.0.0}properties/{http://maven.apache.org/POM/4.0.0}mysql.version") or "").strip())')"
-          test -n "$version"
-          mvn --batch-mode --no-transfer-progress org.apache.maven.plugins:maven-dependency-plugin:3.6.1:get -Dartifact="com.mysql:mysql-connector-j:$version" -Dtransitive=false
-          test -s "$HOME/.m2/repository/com/mysql/mysql-connector-j/$version/mysql-connector-j-$version.jar"
+        run: bash scripts/ci_maven_artifacts.sh hive-mysql
       - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10
         with:
           python-version: '3.12'
@@ -157,14 +163,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '11'
-          cache: maven
+      - uses: ./.github/actions/maven-cache
+        with:
+          offline: ${{ inputs.maven-offline }}
       - name: Resolve Hive MySQL JDBC driver
-        shell: bash
-        run: |
-          version="$(python3 -c 'import xml.etree.ElementTree as ET; print((ET.parse("pom.xml").findtext("{http://maven.apache.org/POM/4.0.0}properties/{http://maven.apache.org/POM/4.0.0}mysql.version") or "").strip())')"
-          test -n "$version"
-          mvn --batch-mode --no-transfer-progress org.apache.maven.plugins:maven-dependency-plugin:3.6.1:get -Dartifact="com.mysql:mysql-connector-j:$version" -Dtransitive=false
-          test -s "$HOME/.m2/repository/com/mysql/mysql-connector-j/$version/mysql-connector-j-$version.jar"
+        run: bash scripts/ci_maven_artifacts.sh hive-mysql
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
           go-version: '1.21'
@@ -174,12 +177,8 @@ jobs:
         run: |
           set -euo pipefail
           version="$(python3 -c 'import json; print(json.load(open("it-versions.json"))["gravitino"]["version"])')"
-          mvn --batch-mode --no-transfer-progress org.apache.maven.plugins:maven-dependency-plugin:3.6.1:get -Dartifact="org.apache.gravitino:gravitino-catalog-jdbc-clickhouse:$version" -Dtransitive=false
-          mvn --batch-mode --no-transfer-progress org.apache.maven.plugins:maven-dependency-plugin:3.6.1:get -Dartifact=com.clickhouse:clickhouse-jdbc:0.7.1:jar:all -Dtransitive=false
           context="$RUNNER_TEMP/gravitino-clickhouse-image"
-          mkdir -p "$context"
-          cp "$HOME/.m2/repository/org/apache/gravitino/gravitino-catalog-jdbc-clickhouse/$version/gravitino-catalog-jdbc-clickhouse-$version.jar" "$context/"
-          cp "$HOME/.m2/repository/com/clickhouse/clickhouse-jdbc/0.7.1/clickhouse-jdbc-0.7.1-all.jar" "$context/"
+          bash scripts/ci_maven_artifacts.sh gravitino-clickhouse "$context"
           docker build --build-arg "GRAVITINO_VERSION=$version" -t "unified-query/gravitino-clickhouse-it:$version" -f go/sqlmetadata/integration/gravitino-clickhouse-image/Dockerfile "$context"
       - name: Run database and Hive integration tests
         working-directory: go/sqlmetadata/integration

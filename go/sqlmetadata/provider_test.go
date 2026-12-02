@@ -250,6 +250,9 @@ func openExpandedFakeDB(t *testing.T, engine, variant string, log *queryLog, ope
 }
 
 func (c *fakeConn) expandedRows(query string) (driver.Rows, error) {
+	if c.expandedVariant == "authentication" {
+		return nil, errors.New("access denied for user")
+	}
 	if strings.Contains(query, "VERSION()") {
 		return rows([]string{"version"}, []driver.Value{"test-1.0"}), nil
 	}
@@ -351,49 +354,64 @@ func TestClickHouseSQLIsIsolatedFromOtherEngineBranches(t *testing.T) {
 	}
 }
 
-func TestCanonicalMySQLAndPostgreSQLUseExpandedMetadataScope(t *testing.T) {
-	db := openFakeDB(t, EngineMySQL)
-	legacy, err := New(db, Config{Engine: EngineMySQL, LogicalCatalog: "catalog", DefaultSchema: "app"})
-	if err != nil {
-		t.Fatal(err)
+func TestCanonicalAndAliasUseSameMetadataScope(t *testing.T) {
+	tests := []struct {
+		engine    string
+		canonical string
+		want      []string
+	}{
+		{EngineMySQL, EngineMySQL, []string{"app", "zeta"}},
+		{EngineMySQLInstance, EngineMySQL, []string{"app", "zeta"}},
+		{EnginePostgreSQL, EnginePostgreSQL, []string{"public"}},
+		{EnginePostgreSQLDatabase, EnginePostgreSQL, []string{"public"}},
 	}
-	if legacy.Engine() != EngineMySQL || !legacy.mysqlInstance {
-		t.Fatalf("canonical MySQL provider is not instance-wide: %#v", legacy)
-	}
-	instance, err := New(db, Config{Engine: EngineMySQLInstance, LogicalCatalog: "catalog", DefaultSchema: "app"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if instance.Engine() != EngineMySQL || !instance.mysqlInstance || instance.config.DefaultSchema != "app" {
-		t.Fatalf("unexpected MySQL instance provider state: %#v", instance)
-	}
-	postgres, err := New(db, Config{Engine: EnginePostgreSQLDatabase, LogicalCatalog: "catalog", DefaultSchema: "public"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if postgres.Engine() != EnginePostgreSQL || !postgres.postgresqlDatabase {
-		t.Fatalf("unexpected PostgreSQL database provider state: %#v", postgres)
+	for _, test := range tests {
+		t.Run(test.engine, func(t *testing.T) {
+			db := openExpandedFakeDB(t, test.canonical, "", nil, nil)
+			provider, err := New(db, Config{
+				Engine: test.engine, LogicalCatalog: "catalog", DefaultSchema: "other\nschema",
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if provider.Engine() != test.canonical {
+				t.Fatalf("engine = %q, want %q", provider.Engine(), test.canonical)
+			}
+			schemas, err := provider.ListSchemas(context.Background(), "catalog", false)
+			if err != nil || !reflect.DeepEqual(schemaNames(schemas), test.want) {
+				t.Fatalf("filtered schemas = %#v, error = %v, want %v", schemas, err, test.want)
+			}
+		})
 	}
 }
 
 func TestCanonicalAndAliasErrorClassificationMatch(t *testing.T) {
-	legacy, err := New(openFakeDB(t, EngineMySQL), Config{Engine: EngineMySQL, LogicalCatalog: "catalog"})
-	if err != nil {
-		t.Fatal(err)
+	for _, engine := range []string{EngineMySQL, EngineMySQLInstance, EnginePostgreSQL, EnginePostgreSQLDatabase} {
+		t.Run(engine, func(t *testing.T) {
+			db := openExpandedFakeDB(t, engine, "authentication", nil, nil)
+			provider, err := New(db, Config{Engine: engine, LogicalCatalog: "catalog"})
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, err = provider.ListSchemas(context.Background(), "catalog")
+			var metadataErr *uq.MetadataError
+			if !errors.As(err, &metadataErr) || metadataErr.Class != uq.MetadataAuthentication {
+				t.Fatalf("expected authentication error, got %v", err)
+			}
+		})
 	}
-	expanded, err := New(openFakeDB(t, EngineMySQLInstance), Config{
-		Engine: EngineMySQLInstance, LogicalCatalog: "catalog",
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	legacyError, ok := legacy.classifyError(errors.New("access denied for user")).(*uq.MetadataError)
-	if !ok || legacyError.Class != uq.MetadataAuthentication {
-		t.Fatalf("canonical error classification is not enhanced: %#v", legacyError)
-	}
-	expandedError, ok := expanded.classifyError(errors.New("access denied for user")).(*uq.MetadataError)
-	if !ok || expandedError.Class != uq.MetadataAuthentication {
-		t.Fatalf("expanded error classification did not use enhanced mapping: %#v", expandedError)
+}
+
+func TestDefaultSchemaValidationForClickHouseAndDoris(t *testing.T) {
+	for _, engine := range []string{EngineClickHouse, EngineDoris, EngineDorisInstance} {
+		t.Run(engine, func(t *testing.T) {
+			db := openFakeDB(t, engine)
+			_, err := New(db, Config{Engine: engine, LogicalCatalog: "catalog", DefaultSchema: "bad\nschema"})
+			var metadataErr *uq.MetadataError
+			if !errors.As(err, &metadataErr) || metadataErr.Class != uq.MetadataInvalidRequest {
+				t.Fatalf("expected invalid default schema error, got %v", err)
+			}
+		})
 	}
 }
 

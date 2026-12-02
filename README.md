@@ -183,12 +183,12 @@ These commands describe test entry points, not results for a particular checkout
 Pull requests, pushes to `main` or `master`, and manual runs start language checks, database integration tests, and the ClickHouse metadata compatibility matrix.
 
 - JDK 11 runs unit and database tests; JDK 17 runs a compatibility compile. Python 3.12 and 3.13 run unit tests. Go 1.21 runs unit tests; Go 1.27 runs a compatibility compile. Support depends on actual CI results.
-- Database jobs separate JVM, HiveServer2, Python, Go Gravitino, and Go SQL/HiveServer2. ClickHouse compatibility jobs use three versions from `it-versions.json`.
+- Database jobs separate JVM, HiveServer2, Python, Go Gravitino, and Go SQL/HiveServer2. The `ClickHouse metadata / required` job checks that all three compatibility versions from `it-versions.json` passed.
 - Container-test diagnostics are retained as workflow artifacts on failure.
 
 Lakehouse CI starts isolated Gravitino and PostgreSQL containers, creates Lance and Iceberg tables, and runs the Python, JVM, and Go metadata contracts. It does not require repository secrets.
 
-Kyuubi tests are outside CI; the [Kyuubi guide](docs/guides/kyuubi-submission.md) describes manual integration tests. Legacy quick-query and `tests/gravitino` entries require caller-provided environments.
+Language CI runs the JVM and Python Kyuubi unit tests. Run the real Kyuubi/Spark integration tests manually as described in the [Kyuubi guide](docs/guides/kyuubi-submission.md). Legacy quick-query and `tests/gravitino` entries require caller-provided environments.
 
 ## Documentation
 

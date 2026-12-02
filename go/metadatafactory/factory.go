@@ -64,22 +64,14 @@ func newDirectProvider(config uq.DirectMetadataConfig) (uq.MetadataProvider, err
 	if err != nil {
 		return nil, err
 	}
-	providerEngine := normalized.Engine
 	defaultSchema := normalized.Database
-	switch normalized.Engine {
-	case uq.EngineClickHouse:
+	if normalized.Engine == uq.EngineClickHouse {
 		// The configured database selects the initial connection database only;
 		// metadata discovery still enumerates every database visible to the user.
 		defaultSchema = ""
-	case uq.EngineDoris:
-		providerEngine = uq.EngineDorisInstance
-	case uq.EngineMySQL:
-		providerEngine = uq.EngineMySQLInstance
-	case uq.EnginePostgreSQL:
-		providerEngine = uq.EnginePostgreSQLDatabase
 	}
 	provider, err := sqlmetadata.New(db, sqlmetadata.Config{
-		Engine: string(providerEngine), LogicalCatalog: normalized.Catalog,
+		Engine: string(normalized.Engine), LogicalCatalog: normalized.Catalog,
 		DefaultSchema: defaultSchema, InitialDatabase: normalized.Database, CloseDB: true,
 	})
 	if err != nil {

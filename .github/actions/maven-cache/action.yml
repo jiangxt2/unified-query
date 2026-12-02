@@ -1,0 +1,57 @@
+name: Restore Maven dependencies
+description: Restore the Maven repository populated by the default branch
+inputs:
+  offline:
+    description: Require the exact cache and run Maven offline
+    default: 'false'
+outputs:
+  cache-hit:
+    description: Whether the exact key was restored
+    value: ${{ steps.restore.outputs.cache-hit }}
+  cache-primary-key:
+    description: Key used to save the fully populated repository
+    value: ${{ steps.restore.outputs.cache-primary-key }}
+runs:
+  using: composite
+  steps:
+    - name: Read Maven version
+      id: maven
+      shell: bash
+      env:
+        CACHE_NAMESPACE: unified-query-maven-v1-${{ runner.os }}-${{ runner.arch }}
+      run: |
+        version="$(mvn --version | sed -E 's/\x1b\[[0-9;]*m//g' | awk '/^Apache Maven / { print $3 }')"
+        if [[ ! "$version" =~ ^[0-9][A-Za-z0-9._+-]*$ ]]; then
+          echo "::error::Could not determine the Maven version for the dependency cache"
+          exit 1
+        fi
+        printf 'prefix=%s-%s-\n' "$CACHE_NAMESPACE" "$version" >> "$GITHUB_OUTPUT"
+        legacy_arch="$(printf '%s' "$RUNNER_ARCH" | tr '[:upper:]' '[:lower:]')"
+        printf 'legacy-prefix=setup-java-%s-%s-maven-\n' "$RUNNER_OS" "$legacy_arch" >> "$GITHUB_OUTPUT"
+        printf 'legacy-path=%s/.m2/repository\n' "$HOME" >> "$GITHUB_OUTPUT"
+    - name: Restore Maven repository
+      id: restore
+      uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
+      with:
+        path: ~/.m2/repository
+        key: ${{ steps.maven.outputs.prefix }}${{ hashFiles('**/pom.xml', 'it-versions.json', 'scripts/ci_maven_artifacts.sh', '.github/workflows/maven-cache.yml') }}
+        restore-keys: ${{ steps.maven.outputs.prefix }}
+    - name: Restore previous setup-java cache
+      if: inputs.offline != 'true' && steps.restore.outputs.cache-matched-key == ''
+      uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
+      with:
+        # The legacy cache version was computed with the absolute path.
+        path: ${{ steps.maven.outputs.legacy-path }}
+        key: ${{ steps.maven.outputs.legacy-prefix }}${{ hashFiles('**/pom.xml', '**/.mvn/wrapper/maven-wrapper.properties', '**/.mvn/extensions.xml') }}
+        restore-keys: ${{ steps.maven.outputs.legacy-prefix }}
+    - name: Enable Maven offline verification
+      if: inputs.offline == 'true'
+      shell: bash
+      env:
+        EXACT_CACHE: ${{ steps.restore.outputs.cache-hit }}
+      run: |
+        if [[ "$EXACT_CACHE" != true ]]; then
+          echo "::error::Offline verification requires the exact Maven cache for this revision"
+          exit 1
+        fi
+        printf 'MAVEN_ARGS=%s\n' "${MAVEN_ARGS:+$MAVEN_ARGS }-o" >> "$GITHUB_ENV"

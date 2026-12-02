@@ -715,27 +715,15 @@ class SqlMetadataProvider(MetadataProvider):
         logical_catalog: str,
         default_schema: str | None = None,
     ) -> None:
-        normalized = engine.strip().lower()
-        if normalized not in {
-            "doris",
-            "doris-instance",
-            "mysql",
-            "mysql-instance",
-            "postgresql",
-            "postgresql-database",
-        }:
+        normalized = _canonical_engine(engine)
+        if normalized not in {"doris", "mysql", "postgresql"}:
             raise ValueError(f"unsupported SQL metadata engine: {engine}")
         self.connector = connector
-        self._engine = _canonical_engine(normalized)
-        self._doris_instance = normalized in {"doris", "doris-instance"}
-        self._mysql_instance = normalized in {"mysql", "mysql-instance"}
-        self._postgresql_database = normalized in {"postgresql", "postgresql-database"}
+        self._engine = normalized
         self.logical_catalog = validate_logical_catalog(logical_catalog)
         self.default_schema = (
             _doris_segment(default_schema, "schema")
-            if default_schema and self.engine == "doris"
-            else validate_identifier(default_schema, "schema")
-            if default_schema and not (self._mysql_instance or self._postgresql_database)
+            if default_schema and normalized == "doris"
             else None
         )
 
@@ -759,14 +747,14 @@ class SqlMetadataProvider(MetadataProvider):
 
     def list_schemas(self, catalog: str, include_system_schemas: bool = True) -> list[SchemaMetadata]:
         self._require_catalog(catalog)
-        if self.engine == "doris" and self._doris_instance:
+        if self.engine == "doris":
             result = []
             for row in self._doris_query("SHOW DATABASES FROM `internal`"):
                 name = _doris_segment(str(next(iter(row.values()), "")), "database")
                 if include_system_schemas or not is_system_schema(self.engine, name):
                     result.append(SchemaMetadata(catalog, name))
             return sorted(result, key=lambda item: item.name)
-        if self._mysql_instance:
+        if self.engine == "mysql":
             rows, columns = self._metadata_query(
                 "SHOW DATABASES",
                 operation="MySQL SHOW DATABASES",
@@ -781,32 +769,17 @@ class SqlMetadataProvider(MetadataProvider):
                 if include_system_schemas or not is_system_schema(self.engine, name):
                     result.append(SchemaMetadata(catalog, name))
             return sorted(result, key=lambda item: item.name)
-        if self._postgresql_database:
-            rows, _ = self._metadata_query(
-                "SELECT schema_name AS schema_name FROM information_schema.schemata ORDER BY schema_name",
-                operation="PostgreSQL schemata",
-                required=("schema_name",),
-            )
-            result = []
-            for row in rows:
-                name = _metadata_name(_required_metadata_value(row, "schema_name", "schema name"), "schema name")
-                if include_system_schemas or not is_system_schema(self.engine, name):
-                    result.append(SchemaMetadata(catalog, name))
-            return sorted(result, key=lambda item: item.name)
-        if self.default_schema:
-            return [SchemaMetadata(catalog, self.default_schema)]
-        if self.engine == "doris":
-            database = self._require_schema_scope(getattr(self.connector.config, "database", ""))
-            return [SchemaMetadata(catalog, database)]
-        if self.engine == "mysql":
-            database = self._require_schema_scope(getattr(self.connector.config, "database", ""))
-            return [SchemaMetadata(catalog, database)]
-        sql = "SELECT schema_name FROM information_schema.schemata ORDER BY schema_name"
-        return [
-            SchemaMetadata(catalog, str(row["schema_name"]))
-            for row in self._query(sql)
-            if include_system_schemas or not is_system_schema(self.engine, str(row["schema_name"]))
-        ]
+        rows, _ = self._metadata_query(
+            "SELECT schema_name AS schema_name FROM information_schema.schemata ORDER BY schema_name",
+            operation="PostgreSQL schemata",
+            required=("schema_name",),
+        )
+        result = []
+        for row in rows:
+            name = _metadata_name(_required_metadata_value(row, "schema_name", "schema name"), "schema name")
+            if include_system_schemas or not is_system_schema(self.engine, name):
+                result.append(SchemaMetadata(catalog, name))
+        return sorted(result, key=lambda item: item.name)
 
     def list_tables(self, catalog: str, schema: str) -> list[TableMetadata]:
         self._require_catalog(catalog)
@@ -815,36 +788,12 @@ class SqlMetadataProvider(MetadataProvider):
                 replace(table, comment=self._doris_table_comment(table))
                 for table in self._doris_raw_tables(catalog, schema)
             ]
-        if self._mysql_instance or self._postgresql_database:
-            return self._list_expanded_tables(catalog, schema)
-        safe_schema = validate_identifier(schema, "schema")
-        self._require_schema_scope(safe_schema)
-        if self.engine == "mysql":
-            return self._list_mysql_expanded_tables(catalog, safe_schema)
-        else:
-            sql = (
-                "SELECT t.table_name, t.table_type, "
-                "COALESCE(pg_catalog.obj_description(c.oid), '') AS table_comment "
-                "FROM information_schema.tables t "
-                "LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = t.table_schema "
-                "LEFT JOIN pg_catalog.pg_class c ON c.relnamespace = n.oid AND c.relname = t.table_name "
-                "WHERE t.table_schema = %s ORDER BY t.table_name"
-            )
-        return [
-            TableMetadata(
-                catalog,
-                safe_schema,
-                str(row["table_name"]),
-                table_type=str(row.get("table_type") or "TABLE"),
-                comment=str(row.get("table_comment") or ""),
-            )
-            for row in self._query(sql, (safe_schema,))
-        ]
+        return self._list_expanded_tables(catalog, schema)
 
     def load_table(self, catalog: str, schema: str, table: str) -> TableMetadata:
         self._require_catalog(catalog)
         if self.engine == "doris":
-            safe_schema = self._require_schema_scope(_doris_segment(schema, "database"))
+            safe_schema = _doris_segment(schema, "database")
             safe_table = _doris_segment(table, "table")
             table_info = next(
                 (item for item in self._doris_raw_tables(catalog, safe_schema) if item.name == safe_table),
@@ -864,58 +813,7 @@ class SqlMetadataProvider(MetadataProvider):
                 comment=self._doris_table_comment(table_info),
                 columns=columns,
             )
-        if self._mysql_instance or self._postgresql_database:
-            return self._load_expanded_table(catalog, schema, table)
-        safe_schema = validate_identifier(schema, "schema")
-        safe_table = validate_identifier(table, "table")
-        listed = self.list_tables(catalog, safe_schema)
-        table_info = next((item for item in listed if item.name == safe_table), None)
-        if table_info is None:
-            raise MetadataProviderError(ErrorClass.NOT_FOUND, f"Table '{safe_schema}.{safe_table}' does not exist")
-
-        if self.engine != "mysql":
-            column_sql = (
-                "SELECT cols.column_name, "
-                "CASE WHEN cols.data_type = 'USER-DEFINED' THEN cols.udt_name ELSE cols.data_type END "
-                "AS data_type, cols.is_nullable, cols.column_default, cols.ordinal_position, "
-                "COALESCE(pg_catalog.col_description(pc.oid, cols.ordinal_position), '') AS comment, "
-                "'' AS extra, EXISTS ("
-                "SELECT 1 FROM information_schema.table_constraints tc "
-                "JOIN information_schema.key_column_usage kcu "
-                "ON kcu.constraint_name = tc.constraint_name "
-                "AND kcu.constraint_schema = tc.constraint_schema "
-                "AND kcu.table_schema = tc.table_schema AND kcu.table_name = tc.table_name "
-                "WHERE tc.constraint_type = 'PRIMARY KEY' "
-                "AND kcu.table_schema = cols.table_schema AND kcu.table_name = cols.table_name "
-                "AND kcu.column_name = cols.column_name) AS is_primary_key "
-                "FROM information_schema.columns cols "
-                "JOIN pg_catalog.pg_namespace pn ON pn.nspname = cols.table_schema "
-                "JOIN pg_catalog.pg_class pc ON pc.relnamespace = pn.oid AND pc.relname = cols.table_name "
-                "WHERE cols.table_schema = %s AND cols.table_name = %s "
-                "ORDER BY cols.ordinal_position"
-            )
-        else:
-            return self._load_expanded_table(catalog, safe_schema, safe_table)
-        columns = []
-        for row in self._query(column_sql, (safe_schema, safe_table)):
-            name = str(row["column_name"])
-            columns.append(
-                ColumnMetadata(
-                    name=name,
-                    data_type=str(row.get("data_type") or ""),
-                    nullable=str(row.get("is_nullable") or "").upper() == "YES",
-                    comment=str(row.get("comment") or ""),
-                    ordinal_position=int(row.get("ordinal_position") or 0),
-                    default_value=(None if row.get("column_default") is None else str(row["column_default"])),
-                    is_primary_key=str(row.get("is_primary_key") or "").lower() in {"1", "true", "t", "yes"},
-                    properties=freeze_properties(
-                        {
-                            "extra": row.get("extra"),
-                        }
-                    ),
-                )
-            )
-        return TableMetadata(**{**table_info.__dict__, "columns": tuple(columns)})
+        return self._load_expanded_table(catalog, schema, table)
 
     def _list_expanded_tables(
         self,
@@ -925,7 +823,7 @@ class SqlMetadataProvider(MetadataProvider):
         table: str | None = None,
     ) -> list[TableMetadata]:
         safe_schema = _metadata_name(schema, "schema")
-        if self._mysql_instance:
+        if self.engine == "mysql":
             return self._list_mysql_expanded_tables(catalog, safe_schema, connection, table=table)
         sql = (
             "SELECT t.table_name, t.table_type, "
@@ -1051,7 +949,7 @@ class SqlMetadataProvider(MetadataProvider):
         safe_schema = _metadata_name(schema, "schema")
         safe_table = _metadata_name(table, "table")
         with self.connector._metadata_connection() as connection:
-            if self._mysql_instance:
+            if self.engine == "mysql":
                 table_info = next(
                     (
                         item
@@ -1108,50 +1006,47 @@ class SqlMetadataProvider(MetadataProvider):
                     ErrorClass.NOT_FOUND,
                     f"Table '{safe_schema}.{safe_table}' does not exist",
                 )
-            if self._mysql_instance:
-                raise AssertionError("MySQL expanded path must return above")
-            else:
-                column_sql = (
-                    "SELECT c.column_name AS column_name, c.data_type AS data_type, "
-                    "c.udt_schema AS udt_schema, c.udt_name AS native_type, "
-                    "c.domain_schema AS domain_schema, c.domain_name AS domain_name, "
-                    "c.is_nullable AS is_nullable, c.column_default AS column_default, "
-                    "c.ordinal_position AS ordinal_position, "
-                    "COALESCE(pg_catalog.col_description(pc.oid, pca.attnum), '') AS comment, "
-                    "'' AS extra, c.character_maximum_length AS character_maximum_length, "
-                    "c.numeric_precision AS numeric_precision, c.numeric_scale AS numeric_scale, "
-                    "c.datetime_precision AS datetime_precision, "
-                    "EXISTS (SELECT 1 FROM pg_catalog.pg_constraint con "
-                    "JOIN pg_catalog.pg_attribute pa ON pa.attrelid = con.conrelid "
-                    "AND pa.attnum = ANY(con.conkey) "
-                    "WHERE con.contype = 'p' AND con.conrelid = pc.oid "
-                    "AND pa.attnum = c.ordinal_position) AS is_primary_key "
-                    "FROM information_schema.columns c "
-                    "JOIN pg_catalog.pg_namespace pn ON pn.nspname = c.table_schema "
-                    "JOIN pg_catalog.pg_class pc ON pc.relnamespace = pn.oid "
-                    "AND pc.relname = c.table_name "
-                    "LEFT JOIN pg_catalog.pg_attribute pca ON pca.attrelid = pc.oid "
-                    "AND pca.attnum = c.ordinal_position AND NOT pca.attisdropped "
-                    "WHERE c.table_schema = %s AND c.table_name = %s ORDER BY c.ordinal_position"
-                )
-                required = (
-                    "column_name",
-                    "data_type",
-                    "udt_schema",
-                    "native_type",
-                    "domain_schema",
-                    "domain_name",
-                    "is_nullable",
-                    "column_default",
-                    "ordinal_position",
-                    "comment",
-                    "extra",
-                    "character_maximum_length",
-                    "numeric_precision",
-                    "numeric_scale",
-                    "datetime_precision",
-                    "is_primary_key",
-                )
+            column_sql = (
+                "SELECT c.column_name AS column_name, c.data_type AS data_type, "
+                "c.udt_schema AS udt_schema, c.udt_name AS native_type, "
+                "c.domain_schema AS domain_schema, c.domain_name AS domain_name, "
+                "c.is_nullable AS is_nullable, c.column_default AS column_default, "
+                "c.ordinal_position AS ordinal_position, "
+                "COALESCE(pg_catalog.col_description(pc.oid, pca.attnum), '') AS comment, "
+                "'' AS extra, c.character_maximum_length AS character_maximum_length, "
+                "c.numeric_precision AS numeric_precision, c.numeric_scale AS numeric_scale, "
+                "c.datetime_precision AS datetime_precision, "
+                "EXISTS (SELECT 1 FROM pg_catalog.pg_constraint con "
+                "JOIN pg_catalog.pg_attribute pa ON pa.attrelid = con.conrelid "
+                "AND pa.attnum = ANY(con.conkey) "
+                "WHERE con.contype = 'p' AND con.conrelid = pc.oid "
+                "AND pa.attnum = c.ordinal_position) AS is_primary_key "
+                "FROM information_schema.columns c "
+                "JOIN pg_catalog.pg_namespace pn ON pn.nspname = c.table_schema "
+                "JOIN pg_catalog.pg_class pc ON pc.relnamespace = pn.oid "
+                "AND pc.relname = c.table_name "
+                "LEFT JOIN pg_catalog.pg_attribute pca ON pca.attrelid = pc.oid "
+                "AND pca.attnum = c.ordinal_position AND NOT pca.attisdropped "
+                "WHERE c.table_schema = %s AND c.table_name = %s ORDER BY c.ordinal_position"
+            )
+            required = (
+                "column_name",
+                "data_type",
+                "udt_schema",
+                "native_type",
+                "domain_schema",
+                "domain_name",
+                "is_nullable",
+                "column_default",
+                "ordinal_position",
+                "comment",
+                "extra",
+                "character_maximum_length",
+                "numeric_precision",
+                "numeric_scale",
+                "datetime_precision",
+                "is_primary_key",
+            )
             rows, _ = self._metadata_query(
                 column_sql,
                 (safe_schema, safe_table),
@@ -1166,20 +1061,11 @@ class SqlMetadataProvider(MetadataProvider):
                 if ordinal <= 0:
                     raise _metadata_mapping("column ordinal must be positive")
                 property_mappings = (
-                    (
-                        ("native_type", "nativeType"),
-                        ("extra", "extra"),
-                        ("character_set_name", "characterSet"),
-                        ("collation_name", "collation"),
-                    )
-                    if self._mysql_instance
-                    else (
-                        ("udt_schema", "udtSchema"),
-                        ("native_type", "udtName"),
-                        ("domain_schema", "domainSchema"),
-                        ("domain_name", "domainName"),
-                        ("extra", "extra"),
-                    )
+                    ("udt_schema", "udtSchema"),
+                    ("native_type", "udtName"),
+                    ("domain_schema", "domainSchema"),
+                    ("domain_name", "domainName"),
+                    ("extra", "extra"),
                 )
                 columns.append(
                     ColumnMetadata(
@@ -1204,7 +1090,7 @@ class SqlMetadataProvider(MetadataProvider):
 
     def list_database_privileges(self, catalog: str) -> list[DatabasePrivilegeMetadata]:
         self._require_catalog(catalog)
-        if self._mysql_instance:
+        if self.engine == "mysql":
             with self.connector._metadata_connection() as connection:
                 schema_rows, schema_columns = self._metadata_query(
                     "SHOW DATABASES",
@@ -1273,7 +1159,7 @@ class SqlMetadataProvider(MetadataProvider):
                     )
                 )
             return result
-        if self._postgresql_database:
+        if self.engine == "postgresql":
             with self.connector._metadata_connection() as connection:
                 rows, _ = self._metadata_query(
                     "SELECT schema_name AS schema_name, "
@@ -1297,11 +1183,6 @@ class SqlMetadataProvider(MetadataProvider):
                         )
                     )
             return result
-        if self.engine != "doris" or not self._doris_instance:
-            return [
-                DatabasePrivilegeMetadata(catalog, schema.name)
-                for schema in self.list_schemas(catalog, include_system_schemas=False)
-            ]
         databases = [schema.name for schema in self.list_schemas(catalog, include_system_schemas=False)]
         rows = self._doris_query("SHOW GRANTS")
         if len(rows) != 1:
@@ -1309,22 +1190,17 @@ class SqlMetadataProvider(MetadataProvider):
         return _database_privileges(catalog, databases, rows[0])
 
     def _doris_raw_tables(self, catalog: str, schema: str) -> list[TableMetadata]:
-        safe_schema = self._require_schema_scope(_doris_segment(schema, "database"))
+        safe_schema = _doris_segment(schema, "database")
         result = []
         for row in self._doris_query(f"SHOW FULL TABLES FROM {_doris_database(safe_schema)}"):
             name = _doris_segment(str(next(iter(row.values()), "")), "table")
             native_type = str(_required_doris_value(row, "table_type", "SHOW FULL TABLES Table_type"))
-            if self._doris_instance:
-                properties = {"dorisNativeTableType": native_type}
-                inverted = row.get("inverted_index_storage_format")
-                if inverted is not None and str(inverted) != "":
-                    properties["dorisInvertedIndexStorageFormat"] = str(inverted)
-                storage = None if row.get("storage_format") in {None, ""} else str(row["storage_format"])
-                table_type = "TABLE" if native_type.upper() == "BASE TABLE" else native_type.upper()
-            else:
-                properties = {}
-                storage = None
-                table_type = native_type
+            properties = {"dorisNativeTableType": native_type}
+            inverted = row.get("inverted_index_storage_format")
+            if inverted is not None and str(inverted) != "":
+                properties["dorisInvertedIndexStorageFormat"] = str(inverted)
+            storage = None if row.get("storage_format") in {None, ""} else str(row["storage_format"])
+            table_type = "TABLE" if native_type.upper() == "BASE TABLE" else native_type.upper()
             result.append(
                 TableMetadata(
                     catalog,
@@ -1343,17 +1219,12 @@ class SqlMetadataProvider(MetadataProvider):
         nullable_value = str(_required_doris_value(row, "null", "SHOW FULL COLUMNS Null")).upper()
         if nullable_value not in {"YES", "NO"}:
             raise _doris_mapping(f"Unsupported Doris nullable value '{nullable_value}' for column '{name}'")
-        if self._doris_instance:
-            properties = {"dorisNativeType": native_type}
-            if row.get("key") not in {None, ""}:
-                properties["dorisColumnKey"] = str(row["key"])
-            if row.get("extra") not in {None, ""}:
-                properties["extra"] = str(row["extra"])
-            data_type = _normalize_doris_type(native_type)
-        else:
-            properties = freeze_properties({"extra": row.get("extra")})
-            data_type = native_type
-        key_tokens = {token.strip().upper() for token in str(row.get("key") or "").split(",") if token.strip()}
+        properties = {"dorisNativeType": native_type}
+        if row.get("key") not in {None, ""}:
+            properties["dorisColumnKey"] = str(row["key"])
+        if row.get("extra") not in {None, ""}:
+            properties["extra"] = str(row["extra"])
+        data_type = _normalize_doris_type(native_type)
         default_value = None if row.get("default") is None else str(row["default"])
         return ColumnMetadata(
             name,
@@ -1362,7 +1233,7 @@ class SqlMetadataProvider(MetadataProvider):
             str(row.get("comment") or ""),
             ordinal,
             default_value,
-            "PRI" in key_tokens if not self._doris_instance else False,
+            False,
             properties=properties,
         )
 
@@ -1394,13 +1265,6 @@ class SqlMetadataProvider(MetadataProvider):
             raise
         except Exception as error:
             raise _classify_doris_error(error) from error
-
-    def _query(self, sql: str, params: tuple[Any, ...] | None = None) -> list[dict[str, Any]]:
-        try:
-            rows, _, _ = self.connector.execute_query(sql, params=params)
-            return rows
-        except Exception as error:
-            raise classify_error(error) from error
 
     def _metadata_query(
         self,
@@ -1462,26 +1326,6 @@ class SqlMetadataProvider(MetadataProvider):
                 ErrorClass.NOT_FOUND,
                 f"Catalog '{catalog}' is not bound to provider '{self.logical_catalog}'",
             )
-
-    def _require_schema_scope(self, schema: str) -> str:
-        safe_schema = (
-            _doris_segment(schema, "schema") if self.engine == "doris" else validate_identifier(schema, "schema")
-        )
-        if self.engine == "doris" and self._doris_instance:
-            return safe_schema
-        if self.engine not in {"doris", "mysql"}:
-            return safe_schema
-        configured = self.default_schema or (
-            _doris_segment(getattr(self.connector.config, "database", ""), "database")
-            if self.engine == "doris"
-            else validate_identifier(getattr(self.connector.config, "database", ""), "database")
-        )
-        if safe_schema != configured:
-            raise MetadataProviderError(
-                ErrorClass.NOT_FOUND,
-                f"Schema '{safe_schema}' is not bound to provider '{self.logical_catalog}'",
-            )
-        return safe_schema
 
 
 class ClickHouseMetadataProvider(MetadataProvider):
