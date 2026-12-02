@@ -4,6 +4,8 @@ The SDK provides unified queries for Doris, ClickHouse, MySQL, PostgreSQL, and H
 
 ## Install and configure
 
+To install a published PyPI version, run `pip install unified-query-api`.
+
 Python 3.12 or later and uv are required:
 
 ```bash
@@ -227,7 +229,7 @@ Configuration can also come from a mapping or `UQ_METADATA_CONFIG` JSON:
 
 `DIRECT_ONLY` requires direct configuration, `GRAVITINO_ONLY` requires a Gravitino connection and metalake, and `GRAVITINO_THEN_DIRECT` requires both; missing fields fail with `INVALID_CONFIG` before connections are created. A direct resolver binds one logical catalog, defaulting to the canonical engine name.
 
-MySQL/Doris enumerate databases visible to the identity; the configured database is the initial connection target. `list_schemas` includes visible system schemas by default and filters them with `False`. Hive direct uses HiveServer2 only. See the [compatibility matrix](../docs/compatibility-matrix.md) for fallback and fail-closed rules.
+MySQL/Doris enumerate databases visible to the identity; the configured database is the initial connection target. `list_schemas` includes visible system schemas by default and filters them with `False`. Hive direct uses HiveServer2 only. See the [compatibility matrix](https://github.com/jiangxt2/unified-query/blob/master/docs/compatibility-matrix.md) for fallback and fail-closed rules.
 
 `list_database_privileges` is a provider and resolver API. Direct ClickHouse returns determinable fields as booleans; unavailable native rights remain `None`. Distributed capability also depends on cluster visibility, TABLE ENGINE, and global REMOTE permissions. Hive direct uses structured `GetSchemas`/`GetTables`/`GetColumns`, reports `JDBC` with `metadataTransport=hiveserver2`, returns unknown database rights, and reports `UNAVAILABLE` for partitions.
 
@@ -241,4 +243,4 @@ uv run --extra dev ruff check .
 uv run --extra dev pytest -q tests/unit
 ```
 
-See the [Python API](../docs/api/python-api.md), [user guide](../docs/python-user-guide.md), [test guide](../docs/python-tests-guide.md), [connection pools](../docs/guides/connection-pool.md), and [compatibility matrix](../docs/compatibility-matrix.md). Commands are entry points, not evidence of a test run for a particular checkout.
+See the [Python API](https://github.com/jiangxt2/unified-query/blob/master/docs/api/python-api.md), [user guide](https://github.com/jiangxt2/unified-query/blob/master/docs/python-user-guide.md), [test guide](https://github.com/jiangxt2/unified-query/blob/master/docs/python-tests-guide.md), [connection pools](https://github.com/jiangxt2/unified-query/blob/master/docs/guides/connection-pool.md), and [compatibility matrix](https://github.com/jiangxt2/unified-query/blob/master/docs/compatibility-matrix.md). Commands are entry points, not evidence of a test run for a particular checkout.

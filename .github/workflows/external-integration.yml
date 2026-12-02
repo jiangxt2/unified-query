@@ -5,6 +5,11 @@ on:
   push:
     branches: [main, master]
   workflow_dispatch:
+    inputs:
+      maven-offline:
+        description: Verify Maven commands using the exact dependency cache
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -28,7 +33,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '11'
-          cache: maven
+      - uses: ./.github/actions/maven-cache
+        with:
+          offline: ${{ inputs.maven-offline }}
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
           go-version: '1.21'
@@ -42,7 +49,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mvn --batch-mode --no-transfer-progress org.apache.maven.plugins:maven-dependency-plugin:3.6.1:get -Dartifact=org.postgresql:postgresql:42.7.3 -Dtransitive=false
+          bash scripts/ci_maven_artifacts.sh lakehouse-postgres
           python3 -c 'import json; v=json.load(open("it-versions.json")); print(v["gravitino"]["image"]); print(v["postgresql"]["image"])' | while IFS= read -r image; do
             docker pull "$image"
           done

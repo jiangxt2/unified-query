@@ -7,6 +7,9 @@
     <groupId>com.portofino.unifiedquery</groupId>
     <artifactId>unified-query</artifactId>
     <version>2.1.0</version>
+    <name>Unified Query</name>
+    <description>Unified query and metadata clients for Doris, ClickHouse, MySQL, PostgreSQL, and HiveServer2.</description>
+    <url>https://github.com/jiangxt2/unified-query</url>
 
     <licenses>
         <license>
@@ -15,9 +18,24 @@
         </license>
     </licenses>
 
+    <developers>
+        <developer>
+            <id>jiangxt2</id>
+            <name>jiangxt2</name>
+            <url>https://github.com/jiangxt2</url>
+        </developer>
+    </developers>
+
+    <scm>
+        <connection>scm:git:https://github.com/jiangxt2/unified-query.git</connection>
+        <developerConnection>scm:git:https://github.com/jiangxt2/unified-query.git</developerConnection>
+        <url>https://github.com/jiangxt2/unified-query</url>
+    </scm>
+
     <properties>
         <java.version>11</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <shade.skip>false</shade.skip>
         <scala.version>2.13.12</scala.version>
         <scala.binary.version>2.13</scala.binary.version>
         <arrow.version>17.0.0</arrow.version>
@@ -318,6 +336,7 @@
                             <goal>shade</goal>
                         </goals>
                         <configuration>
+                            <skip>${shade.skip}</skip>
                             <createDependencyReducedPom>false</createDependencyReducedPom>
                             <artifactSet>
                                 <excludes>
@@ -349,6 +368,99 @@
     </build>
 
     <profiles>
+        <profile>
+            <id>central-release</id>
+            <properties>
+                <shade.skip>true</shade.skip>
+                <maven.jar.forceCreation>true</maven.jar.forceCreation>
+            </properties>
+            <build>
+                <directory>${project.basedir}/target/central-release</directory>
+                <resources>
+                    <resource>
+                        <directory>src/main/resources</directory>
+                    </resource>
+                    <resource>
+                        <directory>${project.basedir}</directory>
+                        <targetPath>META-INF</targetPath>
+                        <includes><include>LICENSE</include></includes>
+                    </resource>
+                </resources>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-resources-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>include-api-doc-license</id>
+                                <phase>prepare-package</phase>
+                                <goals><goal>copy-resources</goal></goals>
+                                <configuration>
+                                    <outputDirectory>${project.reporting.outputDirectory}/scaladocs/META-INF</outputDirectory>
+                                    <resources>
+                                        <resource>
+                                            <directory>${project.basedir}</directory>
+                                            <includes><include>LICENSE</include></includes>
+                                        </resource>
+                                    </resources>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.scalatest</groupId>
+                        <artifactId>scalatest-maven-plugin</artifactId>
+                        <configuration>
+                            <tagsToExclude>${unit.excluded.tags}</tagsToExclude>
+                        </configuration>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-source-plugin</artifactId>
+                        <version>3.3.1</version>
+                        <executions>
+                            <execution>
+                                <id>attach-sources</id>
+                                <goals><goal>jar-no-fork</goal></goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>net.alchim31.maven</groupId>
+                        <artifactId>scala-maven-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>attach-api-docs</id>
+                                <phase>package</phase>
+                                <goals><goal>doc-jar</goal></goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-gpg-plugin</artifactId>
+                        <version>3.1.0</version>
+                        <executions>
+                            <execution>
+                                <id>sign-artifacts</id>
+                                <phase>verify</phase>
+                                <goals><goal>sign</goal></goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.sonatype.central</groupId>
+                        <artifactId>central-publishing-maven-plugin</artifactId>
+                        <version>0.12.0</version>
+                        <extensions>true</extensions>
+                        <configuration>
+                            <publishingServerId>central</publishingServerId>
+                            <autoPublish>false</autoPublish>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
         <profile>
             <id>unit</id>
             <activation>

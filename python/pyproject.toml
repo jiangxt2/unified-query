@@ -3,7 +3,7 @@ name = "unified-query-api"
 version = "2.1.0"
 description = "Python SDK for querying Doris, ClickHouse, MySQL, PostgreSQL and Hive"
 license = {text = "Apache-2.0"}
-#readme = "README.md"
+readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "mysql-connector-python>=9.1.0",
