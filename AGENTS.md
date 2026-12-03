@@ -18,6 +18,16 @@ Unified Query provides database operations for Doris, ClickHouse, MySQL, Postgre
 - Bind SQL values as parameters and validate identifiers through the existing helpers. Keep credentials and unsanitized connection strings out of logs, exceptions, and examples. Resolve direct credentials from explicit configuration.
 - When changing a public API, update the corresponding [language reference](docs/api/) and affected examples in the same change. Add a test for the public behavior, including relevant error or compatibility cases. For a shared metadata change, check all affected language implementations and the [compatibility matrix](docs/compatibility-matrix.md).
 
+## Documentation and releases
+
+- Publish documentation matching each released version, and preserve documentation for previous releases. Do not maintain or publish documentation for the `master` branch.
+- Verify SDK capabilities, installation versions, configuration, examples, and compatibility claims against the corresponding release's source, artifacts, and test evidence. State each service version's validated scope without presenting a tested version as an API version restriction.
+- Keep English and Simplified Chinese documentation aligned and provide language switching. A page reload when switching languages is acceptable.
+- Provide a useful home page and a standalone getting-started page with Java, Python, and Go SDK installation examples. Organize the guides around each SDK's capabilities and common calls; keep page sections expanded in the left navigation.
+- Make examples complete and runnable, with required services, data, imports, dependencies, and environment variables explained. Use Doris for data-engine query examples. Place the shared Gravitino demo setup in the Go metadata guide and link to it from other guides when needed.
+- Keep content concise and use tables, bullet points, and code blocks to aid scanning. Avoid standalone Scala, core concepts, feature, reference, JVM project configuration, Gravitino metadata, and connection-pool pages; incorporate necessary material into the SDK guides. Omit contribution and RoaringBitmap bulk-insertion content from the documentation site, and do not show a yellow notice bar.
+- Before each release, verify both language builds, internal links and anchors, affected examples, and the versioned Read the Docs build and language entry points. Report real-service and mocked verification accurately. Visual review can be performed by the user without screenshot confirmation.
+
 ## Build and test
 
 Use Maven with JDK 11 for the JVM baseline, uv with Python 3.12 or newer, and Go 1.21 or newer. Consult [language CI](.github/workflows/ci.yml) for the full version matrix. Run commands from the checkout root unless a subshell selects the module directory.
