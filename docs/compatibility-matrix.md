@@ -17,8 +17,8 @@ Set `JAVA_HOME` explicitly for Maven validation. The system default Java does no
 
 | Service | Version | Validated scope |
 | --- | --- | --- |
-| Doris | 3.0.6.2 | Default integration baseline for JVM/Python queries, writes, and resource estimates, plus three-language metadata |
-| Doris | 4.0.6 | Dedicated JVM/Python query, write, and resource-estimate cases, plus three-language metadata |
+| Doris | 3.0.6.2 | Default integration baseline for JVM/Python queries, writes, and resource estimates, plus three-language metadata and FE connection failover |
+| Doris | 4.0.6 | Dedicated JVM/Python query, write, and resource-estimate cases, plus three-language metadata and FE connection failover |
 | ClickHouse | 23.3.22.3 | Default integration baseline; native direct metadata and restricted-user compatibility |
 | ClickHouse | 24.8.14.39, 26.8.1.2041 | Three-language native direct metadata and restricted-user compatibility |
 | MySQL | 8.4.10 | JVM/Python queries, three-language metadata, and server-side Hive Metastore backend |

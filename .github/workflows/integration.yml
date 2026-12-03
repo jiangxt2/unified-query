@@ -158,6 +158,7 @@ jobs:
           uv run --locked --no-sync pytest -v -m integration
           tests/integration/test_doris_workflow.py
           tests/integration/test_doris_metadata.py
+          tests/integration/test_doris_failover.py
           tests/integration/test_resource_estimate_workflow.py::test_doris_resource_estimate_workflow
       - name: Upload integration logs
         if: always()

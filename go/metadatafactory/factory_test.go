@@ -46,6 +46,21 @@ func TestNewResolverCreatesEverySupportedDirectEngineFromStructuredConfig(t *tes
 	}
 }
 
+func TestNewResolverCreatesLazyDorisFEListFromExistingHostField(t *testing.T) {
+	resolver, err := NewResolver(uq.MetadataResolverConfig{
+		Mode: uq.DirectOnly,
+		Direct: &uq.DirectMetadataConfig{
+			Engine: uq.EngineDorisInstance, Host: "primary.invalid,secondary.invalid:19030,[::1]",
+		},
+	})
+	if err != nil {
+		t.Fatalf("creating a resolver must not connect to its FEs: %v", err)
+	}
+	if err := resolver.Close(); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestNormalizeDirectConfigAppliesEngineDefaults(t *testing.T) {
 	tests := []struct {
 		engine   uq.MetadataEngine

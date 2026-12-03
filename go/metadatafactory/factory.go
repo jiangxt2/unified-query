@@ -3,6 +3,7 @@ package metadatafactory
 
 import (
 	"database/sql"
+	"database/sql/driver"
 	"fmt"
 	"net"
 	"net/url"
@@ -16,6 +17,7 @@ import (
 
 	uq "github.com/jiangxt2/unified-query/go/v2"
 	"github.com/jiangxt2/unified-query/go/v2/hiveserver2metadata"
+	"github.com/jiangxt2/unified-query/go/v2/internal/dorisendpoints"
 	"github.com/jiangxt2/unified-query/go/v2/sqlmetadata"
 )
 
@@ -153,6 +155,25 @@ func openDatabase(config uq.DirectMetadataConfig) (*sql.DB, error) {
 		driverConfig.DBName = config.Database
 		driverConfig.ParseTime = true
 		driverConfig.Timeout = 10 * time.Second
+		if config.Engine == uq.EngineDoris {
+			addresses, err := dorisendpoints.Parse(config.Host, config.Port)
+			if err != nil {
+				return nil, invalidConfig(err.Error(), nil)
+			}
+			driverConfig.Addr = addresses[0]
+			if len(addresses) > 1 {
+				connectors := make([]driver.Connector, 0, len(addresses))
+				for _, endpoint := range addresses {
+					driverConfig.Addr = endpoint
+					connector, err := mysql.NewConnector(driverConfig)
+					if err != nil {
+						return nil, invalidConfig("cannot initialize Doris metadata connection", err)
+					}
+					connectors = append(connectors, connector)
+				}
+				return sql.OpenDB(&dorisFailoverConnector{connectors: connectors}), nil
+			}
+		}
 		if config.Engine == uq.EngineMySQL {
 			// Match JVM/Python MySQL metadata defaults: negotiate TLS when the
 			// server supports it, while retaining the driver's preferred fallback.

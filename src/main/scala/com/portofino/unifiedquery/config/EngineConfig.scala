@@ -299,6 +299,8 @@ case class DorisConfig(
 
   logger.info("Initializing Doris configuration")
 
+  private[config] val endpoints: Seq[(String, Int)] = DorisEndpoints.parse(host, port)
+
   private val dorisUrlParams = Map(
     "useServerPrepStmts" -> "false",
     "cachePrepStmts" -> "true",
@@ -307,10 +309,18 @@ case class DorisConfig(
     // MySQL Connector/J sends executeBatch entries individually by default;
     // multi-value INSERT improves Doris throughput (recommended by Doris).
     "rewriteBatchedStatements" -> "true"
-  )
+  ) ++ (if (endpoints.size > 1) Map(
+    "connectTimeout" -> "10000",
+    "failOverReadOnly" -> "false") else Map.empty[String, String])
+
+  private val urlQuery = dorisUrlParams.map { case (key, value) => s"$key=$value" }.mkString("&")
+
+  private[config] def endpointJdbcUrls: Seq[String] = endpoints.map { endpoint =>
+    s"jdbc:mysql://${DorisEndpoints.render(endpoint)}/$database?$urlQuery"
+  }
 
   override val jdbcUrl: String =
-    s"jdbc:mysql://$host:$port/$database?${dorisUrlParams.map { case (k, v) => s"$k=$v" }.mkString("&")}"
+    s"jdbc:mysql://${endpoints.map(DorisEndpoints.render).mkString(",")}/$database?$urlQuery"
   override val driverClass: String = "com.mysql.cj.jdbc.Driver"
 
   logger.info(s"Doris config loaded - Host: $host:$port, Database: $database, Username: $username, Driver: $driverClass")
@@ -778,8 +788,13 @@ object DBConfigImplicits {
     val hc = new HikariConfig()
 
     // Set basic connection parameters
-    hc.setJdbcUrl(config.jdbcUrl)
-    hc.setDriverClassName(config.driverClass)
+    config match {
+      case doris: DorisConfig if doris.endpoints.size > 1 =>
+        hc.setDataSource(new DorisFailoverDataSource(doris))
+      case _ =>
+        hc.setJdbcUrl(config.jdbcUrl)
+        hc.setDriverClassName(config.driverClass)
+    }
     Option(config.username).filter(_.nonEmpty).foreach(hc.setUsername)
     Option(config.password).filter(_.nonEmpty).foreach(hc.setPassword)
     hc.setReadOnly(config.readOnly)

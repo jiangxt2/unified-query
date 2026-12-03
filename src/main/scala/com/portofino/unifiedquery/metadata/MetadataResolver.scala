@@ -1,6 +1,6 @@
 package com.portofino.unifiedquery.metadata
 
-import com.portofino.unifiedquery.config.{ConfigStreamResolver, HiveConnectionOptions}
+import com.portofino.unifiedquery.config.{ConfigStreamResolver, DorisEndpoints, HiveConnectionOptions}
 import org.yaml.snakeyaml.Yaml
 
 import java.net.URI
@@ -214,6 +214,10 @@ object MetadataResolverConfig {
       if (direct.catalog.exists(_.trim.isEmpty))
         invalid("Direct metadata catalog must not be blank")
       direct.catalog.foreach(value => MetadataEngines.validateCatalog(value.trim))
+      if (engine == "doris") {
+        try DorisEndpoints.parse(direct.host, (if (direct.port == 0) 9030 else direct.port).toString)
+        catch { case error: IllegalArgumentException => invalid(error.getMessage) }
+      }
       if (engine == "hive") validateHive(direct)
     }
     config.gravitino.foreach { gravitino =>

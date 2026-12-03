@@ -14,6 +14,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/jiangxt2/unified-query/go/v2/internal/dorisendpoints"
 )
 
 type FallbackStrategy string
@@ -136,6 +138,11 @@ func ValidateMetadataResolverConfig(config MetadataResolverConfig) error {
 		}
 		if config.Direct.Port < 0 || config.Direct.Port > 65535 {
 			return invalidResolverConfig("direct metadata port must be between 1 and 65535 when provided")
+		}
+		if engine == EngineDoris {
+			if _, err := dorisendpoints.Parse(config.Direct.Host, config.Direct.Port); err != nil {
+				return invalidResolverConfig(err.Error())
+			}
 		}
 		if config.Direct.Catalog != "" && strings.TrimSpace(config.Direct.Catalog) == "" {
 			return invalidResolverConfig("direct metadata catalog must not be blank")

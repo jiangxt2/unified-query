@@ -16,6 +16,8 @@ clickhouse:
   database: default
 
 doris:
+  # Multiple FEs: "fe-a.example.internal,fe-b.example.internal:9031"
+  # Addresses without an explicit port use the port below.
   host: placeholder
   port: 9030
   username: placeholder

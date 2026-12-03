@@ -34,6 +34,8 @@ EngineUtilsJava.register(ClickHouseEngine$.MODULE$, config);
 | PostgreSQL | `PostgreSQLEngine$.MODULE$` | `PostgreSQLConfig` |
 | Hive | `HiveEngine$.MODULE$` | `HiveConfig` |
 
+For Doris, the existing `host` argument may contain ordered FE addresses, for example `"fe-a,fe-b,fe-c:9031"`. Addresses without an explicit port use the existing `port` argument. Constructor signatures are unchanged. See [Doris FE connection failover](../guides/connection-pool.md#doris-fe-connection-failover).
+
 Complex constructors expose Scala `Option` and immutable `Map`. Applications can load YAML with companion `apply(path)` methods or provide their own Java configuration adapter:
 
 ```java

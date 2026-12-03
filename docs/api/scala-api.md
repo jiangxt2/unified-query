@@ -18,6 +18,8 @@ Hive JDBC is optional; supply a standalone driver compatible with the target Hiv
 | `PostgreSQLEngine` | `PostgreSQLConfig` | Schema, SSL, and query timeout |
 | `HiveEngine` | `HiveConfig` | HiveServer2; generic table creation and batch insertion are unsupported |
 
+Doris `host` also accepts ordered FE addresses such as `"fe-a,fe-b,fe-c:9031"`; addresses without a port use `port`. The same format works in Doris direct metadata configuration. See [Doris FE connection failover](../guides/connection-pool.md#doris-fe-connection-failover) for error and session behavior.
+
 ```scala
 import com.portofino.unifiedquery.config.MySQLConfig
 import com.portofino.unifiedquery.connector.MySQLEngine

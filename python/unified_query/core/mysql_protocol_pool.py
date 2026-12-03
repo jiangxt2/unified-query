@@ -24,6 +24,12 @@ logger = logging.getLogger(__name__)
 IDLE_PING_THRESHOLD = 60.0
 
 
+def _is_communication_error(error: mysql.connector.Error) -> bool:
+    return error.errno in {2002, 2003, 2005, 2006, 2013, 2055} or (
+        error.sqlstate is not None and error.sqlstate.startswith("08")
+    )
+
+
 class MySQLProtocolPool(BasePool):
     """MySQL-protocol connection pool.
 
@@ -47,6 +53,7 @@ class MySQLProtocolPool(BasePool):
         connection_kwargs: Optional[dict[str, Any]] = None,
         reset_on_return: bool = False,
         restore_database_on_return: bool = False,
+        _doris_endpoints: Optional[tuple[tuple[str, int], ...]] = None,
     ):
         """
         Args:
@@ -61,6 +68,7 @@ class MySQLProtocolPool(BasePool):
             connection_kwargs: Non-credential options passed to mysql.connector.connect
             reset_on_return: Roll back before return; disabled by default for Doris/ClickHouse compatibility
             restore_database_on_return: Restore the default database before return; enabled for MySQL
+            _doris_endpoints: Internal ordered Doris FE addresses; other engines leave this unset
         """
         self._host = host
         self._port = port
@@ -68,6 +76,8 @@ class MySQLProtocolPool(BasePool):
         self._password = password
         self._database = database
         self._max_size = max_size
+        self._doris_endpoints = _doris_endpoints
+        self._doris_failover = _doris_endpoints is not None and len(_doris_endpoints) > 1
         driver_kwargs = dict(connection_kwargs or {})
         self._require_tls = bool(driver_kwargs.pop("require_tls", False))
         self._connection_kwargs = {
@@ -96,6 +106,11 @@ class MySQLProtocolPool(BasePool):
                 self._pool.put_nowait(conn)
                 self._size += 1
             except Exception as e:
+                if self._doris_failover and (
+                    not isinstance(e, mysql.connector.Error) or not _is_communication_error(e)
+                ):
+                    self.close()
+                    raise
                 logger.warning(f"Failed to create initial connection for {host}:{port}/{database}: {e}")
 
         logger.info(
@@ -132,7 +147,7 @@ class MySQLProtocolPool(BasePool):
                     idle_start = self._idle_since.pop(id(conn), None)
                 if idle_start is not None and (time.time() - idle_start) > IDLE_PING_THRESHOLD:
                     try:
-                        conn.ping(reconnect=True)
+                        conn.ping(reconnect=not self._doris_failover)
                     except Exception as e:
                         logger.warning(f"Idle connection ping failed, discarding: {e}")
                         self._close_conn(conn)
@@ -174,7 +189,7 @@ class MySQLProtocolPool(BasePool):
                 idle_start = self._idle_since.pop(id(conn), None)
             if idle_start is not None and (time.time() - idle_start) > IDLE_PING_THRESHOLD:
                 try:
-                    conn.ping(reconnect=True)
+                    conn.ping(reconnect=not self._doris_failover)
                 except Exception as e:
                     logger.warning(f"Idle connection ping failed, discarding: {e}")
                     self._close_conn(conn)
@@ -314,15 +329,27 @@ class MySQLProtocolPool(BasePool):
 
     def _create_connection(self):
         """Create a MySQL connection."""
-        conn = mysql.connector.connect(
-            host=self._host,
-            port=self._port,
-            user=self._user,
-            password=self._password,
-            database=self._database,
-            autocommit=self._autocommit,
-            **self._connection_kwargs,
-        )
+        endpoints = self._doris_endpoints or ((self._host, self._port),)
+        kwargs = dict(self._connection_kwargs)
+        if self._doris_failover:
+            kwargs["connection_timeout"] = 10
+        for index, (host, port) in enumerate(endpoints):
+            try:
+                conn = mysql.connector.connect(
+                    host=host,
+                    port=port,
+                    user=self._user,
+                    password=self._password,
+                    database=self._database,
+                    autocommit=self._autocommit,
+                    **kwargs,
+                )
+                break
+            except mysql.connector.Error as exc:
+                # Retry connection establishment only. Authentication, permissions,
+                # and database errors must remain visible to the caller.
+                if not self._doris_failover or not _is_communication_error(exc) or index == len(endpoints) - 1:
+                    raise
         if self._require_tls and not conn.is_secure:
             self._close_conn(conn)
             raise RuntimeError(f"MySQL TLS is required for {self._pool_label()}, but the connection is insecure")

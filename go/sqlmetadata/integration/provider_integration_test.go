@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -190,11 +191,58 @@ func TestRealSQLMetadataProviders(t *testing.T) {
 			}
 			if testCase.engine == sqlmetadata.EngineDoris {
 				assertDorisMetadataContract(ctx, t, resource)
+				assertDorisFEFailover(ctx, t, resource)
 			}
 			if testCase.engine == sqlmetadata.EngineMySQL {
 				assertMySQLLowPrivilegeMetadata(ctx, t, resource)
 			}
 			assertFactoryFallback(ctx, t, testCase, resource)
+		})
+	}
+}
+
+func assertDorisFEFailover(ctx context.Context, t *testing.T, resource *databaseResource) {
+	t.Helper()
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	unavailable := listener.Addr().String()
+	if err := listener.Close(); err != nil {
+		t.Fatal(err)
+	}
+	available := net.JoinHostPort(resource.host, strconv.Itoa(resource.port))
+	for _, test := range []struct {
+		name, host, user, database string
+		class                      uq.MetadataErrorClass
+	}{
+		{"fallback", unavailable + "," + available, resource.username, resource.database, ""},
+		{"all_unavailable", unavailable + "," + unavailable, resource.username, resource.database, uq.MetadataNetwork},
+		{"authentication", available + "," + unavailable, "uq_missing_failover_user", resource.database, uq.MetadataAuthentication},
+		{"missing_database", available + "," + unavailable, resource.username, "uq_missing_failover_database", uq.MetadataNotFound},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			resolver, err := metadatafactory.NewResolver(uq.MetadataResolverConfig{
+				Mode: uq.DirectOnly, Direct: &uq.DirectMetadataConfig{
+					Engine: uq.EngineDoris, Host: test.host, Port: resource.port,
+					Username: test.user, Password: resource.password, Database: test.database, Catalog: "failover",
+				},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { _ = resolver.Close() })
+			result, err := resolver.LoadTable(ctx, "failover", "test", "uq_go_metadata")
+			if test.class == "" {
+				if err != nil || result.Data.Name != "uq_go_metadata" {
+					t.Fatalf("fallback metadata: %#v, error=%v", result.Data, err)
+				}
+			} else {
+				var failure *uq.MetadataError
+				if !errors.As(err, &failure) || failure.Class != test.class {
+					t.Fatalf("expected %s, got %v", test.class, err)
+				}
+			}
 		})
 	}
 }

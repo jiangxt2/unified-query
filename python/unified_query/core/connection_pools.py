@@ -22,6 +22,7 @@ from .base_pool import BasePool, PoolStats
 from .clickhouse_http_pool import ClickHouseHttpPool
 from .clickhouse_native_pool import ClickHouseNativePool
 from .config import ClickHouseConfig, DorisConfig, HiveConfig, MySQLConfig, PostgreSQLConfig
+from .doris_endpoints import parse_doris_endpoints
 from .exceptions import PoolClosedError
 from .hive_pool import HivePool
 from .mysql_protocol_pool import MySQLProtocolPool
@@ -561,6 +562,7 @@ class ConnectionPools:
             min_size=self._min_size,
             max_size=self._max_size,
             restore_database_on_return=True,
+            _doris_endpoints=parse_doris_endpoints(config.host, config.port),
         )
 
     def _create_mysql_pool(self, config: MySQLConfig) -> BasePool:

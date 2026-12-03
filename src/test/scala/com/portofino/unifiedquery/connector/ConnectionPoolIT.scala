@@ -1,9 +1,15 @@
 package com.portofino.unifiedquery.connector
 
-import com.portofino.unifiedquery.BaseIT
-import com.portofino.unifiedquery.UQContainers
+import com.portofino.unifiedquery.{BaseIT, DorisCompatibility, UQContainers}
+import com.portofino.unifiedquery.config.{DorisConfig, DorisEndpoints}
+import com.portofino.unifiedquery.metadata.{DirectMetadataConfig, DirectOnly, MetadataResolverConfig, MetadataResolverFactory}
 import com.portofino.unifiedquery.utils.EngineUtils
 import org.scalatest.Tag
+
+import java.net.{InetAddress, ServerSocket}
+import java.sql.{Connection, SQLException}
+import java.util.UUID
+import scala.util.Using
 
 import scala.concurrent.{Await, Future}
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -140,4 +146,46 @@ class ConnectionPoolIT extends BaseIT {
       pools.closeAllPools()
     }
   }
+  test("Doris FE failover supports reads, writes and metadata without replaying failed SQL",
+    Tag("integration"), DorisCompatibility) {
+    val services = UQContainers.getInstance()
+    val live = DorisEndpoints.render(services.getDorisHost -> services.getDorisPort)
+    val unused = Using.resource(new ServerSocket(0, 1, InetAddress.getLoopbackAddress))(_.getLocalPort)
+    val hosts = s"127.0.0.1:$unused,$live"
+    val pools = new ConnectionPools()
+    pools.register(DorisEngine, DorisConfig(hosts, "9030", "root", "", "test"))
+    val table = "uq_jvm_failover_" + UUID.randomUUID().toString.replace("-", "")
+    try {
+      Using.resource(connectionPools.getOrCreateDataSource(DorisEngine).getConnection) { admin =>
+        execute(admin, s"CREATE TABLE test.$table (id BIGINT NOT NULL) DUPLICATE KEY(id) " +
+          "DISTRIBUTED BY HASH(id) BUCKETS 1 PROPERTIES ('replication_num'='1')")
+        try {
+          Using.resource(pools.getOrCreateDataSource(DorisEngine).getConnection) { connection =>
+            assert(!connection.isReadOnly)
+            execute(connection, s"INSERT INTO test.$table VALUES (7)")
+            assert(scalar(connection, s"SELECT id FROM test.$table") == 7L)
+            val id = scalar(connection, "SELECT CONNECTION_ID()")
+            execute(admin, s"KILL $id")
+            intercept[SQLException](execute(connection, s"INSERT INTO test.$table VALUES (11)"))
+            assert(scalar(admin, s"SELECT COUNT(*) FROM test.$table") == 1L)
+          }
+          Using.resource(MetadataResolverFactory.newResolver(MetadataResolverConfig(DirectOnly, Some(
+            DirectMetadataConfig("doris", hosts, 9030, "root", "", Some("test"), Some("failover")))))) { resolver =>
+            assert(resolver.listTables("failover", "test").data.exists(_.name == table))
+          }
+        } finally execute(admin, s"DROP TABLE IF EXISTS test.$table")
+      }
+    } finally pools.closeAllPools()
+  }
+
+  private def execute(connection: Connection, sql: String): Int =
+    Using.resource(connection.createStatement())(_.executeUpdate(sql))
+
+  private def scalar(connection: Connection, sql: String): Long =
+    Using.resource(connection.createStatement()) { statement =>
+      Using.resource(statement.executeQuery(sql)) { rows =>
+        assert(rows.next())
+        rows.getLong(1)
+      }
+    }
 }

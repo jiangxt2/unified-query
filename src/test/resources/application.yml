@@ -12,7 +12,7 @@ clickhouse:
 
 doris:
   host: placeholder   # Supplied by UQContainers at runtime
-  port: 0             # Supplied by UQContainers at runtime
+  port: 9030          # Valid configuration default; IT supplies its mapped port explicitly
   username: root
   password: ""
   database: test

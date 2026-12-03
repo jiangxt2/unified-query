@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import TYPE_CHECKING, Any, TypeVar
 
+from ..core.doris_endpoints import parse_doris_endpoints
 from .models import (
     DatabasePrivilegeMetadata,
     DorisCatalogMetadata,
@@ -235,6 +236,11 @@ def _validate_config(config: ResolverConfig) -> None:
             _invalid_config("direct metadata host must not be empty")
         if config.direct.port < 0 or config.direct.port > 65535:
             _invalid_config("direct metadata port must be between 1 and 65535 when provided")
+        if engine == "doris":
+            try:
+                parse_doris_endpoints(config.direct.host, config.direct.port or 9030)
+            except ValueError as error:
+                raise MetadataProviderError(ErrorClass.INVALID_CONFIG, str(error)) from error
         if config.direct.catalog is not None and not config.direct.catalog.strip():
             _invalid_config("direct metadata catalog must not be blank")
         if config.direct.catalog is not None:

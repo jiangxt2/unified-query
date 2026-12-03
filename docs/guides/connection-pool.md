@@ -2,6 +2,23 @@
 
 Use the SDK pool manager, return borrowed connections on every path, and exhaust or close streaming iterators. Register configuration at startup and close pools at shutdown. Statistics, preloading, and leak detection are diagnostic tools, not availability guarantees.
 
+## Doris FE connection failover
+
+Doris `host` accepts an ordered, comma-separated list of Frontend (FE) addresses in Scala/Java, Python, and Go direct metadata configuration:
+
+```yaml
+doris:
+  host: "fe-a.example.internal,fe-b.example.internal,fe-c.example.internal:9031"
+  port: 9030
+  database: analytics
+```
+
+Each address uses the configured `port` unless it includes its own port. Bracket IPv6 addresses when supplying a port, for example `[2001:db8::1]:9030`; a bare IPv6 address uses the configured port. Whitespace around addresses is ignored. Empty addresses, invalid ports, URLs, and embedded credentials are rejected. All addresses share the configured credentials and initial database.
+
+When opening a physical connection, the SDK tries addresses in order and proceeds to the next address only after a communication failure. Authentication, authorization, and missing-database errors are returned immediately. Each new connection starts from the first address. Multiple addresses use a 10-second driver connection timeout per address; this is not an overall request or handshake deadline. Go also honors the connection context's cancellation and deadline. Existing plain single-host configurations retain their connection behavior.
+
+Failures after SQL execution starts are returned to the caller. The SDK does not replay failed SQL or migrate transactions or session state between FEs. Pool replacement creates a new session. Go retains `database/sql`'s existing safe handling of connections reported unusable before execution.
+
 ## JVM
 
 Scala/Java use HikariCP and the shared `ConnectionPools` owned by `EngineUtils`:

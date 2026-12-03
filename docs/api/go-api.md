@@ -145,6 +145,8 @@ defer resolver.Close()
 
 The factory registers SQL drivers and builds DSNs; Hive uses the existing HiveServer2 Thrift transport. `Close` is idempotent and closes factory-owned resources. Zero port and empty database select engine defaults; an empty MySQL/Doris database defaults to `information_schema`. MySQL direct metadata defaults to preferred TLS negotiation. Unknown JSON fields and malformed logical catalog names fail with `INVALID_CONFIG`; catalog names accept ASCII letters, digits, `_`, `-`, `.`, and `$`, not whitespace or control characters.
 
+For `EngineDoris`, `Host` may contain ordered FE addresses such as `"fe-a,fe-b,fe-c:9031"`; addresses without a port use `Port`. JSON uses the existing `host` and `port` fields. Connections remain lazy, and each new physical connection honors its context. See [Doris FE connection failover](../guides/connection-pool.md#doris-fe-connection-failover).
+
 Hive direct accepts `AuthMechanism`, `TransportMode`, `HTTPPath`, `ConnectTimeout`, and `OperationTimeout`; defaults include PLAIN/NOSASL, binary, `cliservice`, and a 10-second connection timeout. CA files, certificate verification, and truststores are not in the metadata resolver's public configuration.
 
 ### Migration

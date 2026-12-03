@@ -353,6 +353,30 @@ func TestMetadataResolverConfigRejectsUnknownFields(t *testing.T) {
 	}
 }
 
+func TestMetadataResolverConfigParsesDorisFEListWithoutChangingItsShape(t *testing.T) {
+	config, err := ParseMetadataResolverConfigJSON([]byte(
+		`{"mode":"DIRECT_ONLY","direct":{"engine":"doris","host":" fe-a ,fe-b:9031,[::1]","port":9030}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := DirectMetadataConfig{Engine: EngineDoris, Host: " fe-a ,fe-b:9031,[::1]", Port: 9030}
+	if config.Direct == nil || *config.Direct != want {
+		t.Fatalf("Doris FE list changed the public configuration: %v", config)
+	}
+}
+
+func TestMetadataResolverConfigRejectsMalformedDorisFELists(t *testing.T) {
+	for _, host := range []string{"fe-a,,fe-b", "fe-a:65536", "fe-a,https://secret-value@fe-b"} {
+		document := fmt.Sprintf(`{"mode":"DIRECT_ONLY","direct":{"engine":"doris","host":%q}}`, host)
+		_, err := ParseMetadataResolverConfigJSON([]byte(document))
+		var metadataErr *MetadataError
+		if !errors.As(err, &metadataErr) || metadataErr.Class != MetadataInvalidConfig ||
+			strings.Contains(err.Error(), "secret-value") {
+			t.Fatalf("expected a safe INVALID_CONFIG result, got %v", err)
+		}
+	}
+}
+
 func TestMetadataResolverRejectsMissingConfigurationSections(t *testing.T) {
 	for _, test := range []struct {
 		name string

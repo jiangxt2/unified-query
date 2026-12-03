@@ -26,6 +26,8 @@ from unified_query.core.connection_pools import ConnectionPools
 | `HiveConfig` | `HIVE_` | database, authentication, transport, TLS, fetch size |
 | `GravitinoConfig` | `GRAVITINO_` | host, port, metalake, optional Basic Auth, HTTP timeout |
 
+Doris `host` may contain ordered FE addresses such as `"fe-a,fe-b,fe-c:9031"`, including through `DORIS_HOST` and direct metadata configuration. Addresses without a port use `port`. See [Doris FE connection failover](../guides/connection-pool.md#doris-fe-connection-failover) for connection, error, and session behavior.
+
 Construct configurations directly or use `from_env_file(path)`. Keep credentials out of examples, logs, and version control. ClickHouse protocols are `http`/`clickhouse` (usually 8123), `native`/`tcp` (9000), and `mysql` (9004). Hive authentication accepts PLAIN or NOSASL and binary or HTTP transport; the server decides how PLAIN authenticates. `ca_cert` requires `use_ssl=true`.
 
 ## Kyuubi
