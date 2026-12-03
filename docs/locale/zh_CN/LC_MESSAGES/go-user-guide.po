@@ -1,0 +1,64 @@
+# Simplified Chinese translations for Unified Query.
+msgid ""
+msgstr ""
+"Project-Id-Version: Unified Query\n"
+"Language: zh_CN\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Go metadata guide"
+msgstr "Go 元数据指南"
+
+msgid ""
+"The Go SDK reads catalogs, schemas, tables, and columns through direct connections or "
+"Gravitino. It provides read-only metadata operations."
+msgstr "Go SDK 通过数据库直连或 Gravitino 读取 catalog、schema、表和字段，提供只读元数据操作。"
+
+msgid "Setup"
+msgstr "准备环境"
+
+msgid ""
+"Use Go 1.21 or later. Follow [Install an SDK](quickstart.md#install-an-sdk) to "
+"initialize a module and install the SDK. The [MySQL setup](quickstart.md#configure-the-"
+"connection) creates the orders table and lists the connection variables used below."
+msgstr ""
+"使用 Go 1.21 或更高版本，按[安装 SDK](quickstart.md#install-an-sdk)初始化模块并安装 SDK。[MySQL "
+"配置](quickstart.md#configure-the-connection)包含订单表和下文使用的连接变量。"
+
+msgid "Read table columns"
+msgstr "读取表字段"
+
+msgid ""
+"Save this as `main.go` in your module. The factory creates the provider and owns its "
+"connection pool."
+msgstr "在模块中保存为 `main.go`。工厂创建 provider，并管理其连接池。"
+
+msgid "The program returns the column names and normalized types."
+msgstr "程序输出字段名称和规范化后的类型。"
+
+msgid "Choose a metadata source"
+msgstr "选择元数据来源"
+
+msgid ""
+"The example uses `DIRECT_ONLY` with MySQL. Use `GRAVITINO_ONLY` to read a registered "
+"catalog from a metalake. `GRAVITINO_THEN_DIRECT` requires both configurations and "
+"permits fallback for eligible transient errors. See the [Gravitino "
+"guide](guides/gravitino.md) and [Go resolver reference](api/go-api.md#configuration-"
+"and-factory)."
+msgstr ""
+"示例使用 `DIRECT_ONLY` 连接 MySQL。`GRAVITINO_ONLY` 从 metalake 读取已注册 "
+"catalog。`GRAVITINO_THEN_DIRECT` 需要两种配置，并在符合条件的临时错误发生时回退。详见 [Gravitino "
+"指南](guides/gravitino.md)和 [Go 解析器参考](api/go-api.md#configuration-and-factory)。"
+
+msgid "Timeouts and cleanup"
+msgstr "超时与清理"
+
+msgid ""
+"Use `context.WithTimeout` to bound each operation and `defer resolver.Close()` to "
+"release factory-owned resources. Handle errors by their metadata classification. The "
+"[Go API](api/go-api.md#errors-and-validation) describes error classes, source "
+"information, and provider limits."
+msgstr ""
+"使用 `context.WithTimeout` 限制操作时长，通过 `defer resolver.Close()` 释放工厂持有的资源。按元数据错误分类处理失败。[Go "
+"API](api/go-api.md#errors-and-validation)说明错误分类、来源信息和 provider 限制。"

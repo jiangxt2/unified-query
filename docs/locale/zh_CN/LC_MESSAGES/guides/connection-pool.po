@@ -1,0 +1,174 @@
+# Simplified Chinese translations for Unified Query.
+msgid ""
+msgstr ""
+"Project-Id-Version: Unified Query\n"
+"Language: zh_CN\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Connection pools"
+msgstr "连接池"
+
+msgid ""
+"Use the SDK pool manager, return borrowed connections on every path, and exhaust or "
+"close streaming iterators. Register configuration at startup and close pools at "
+"shutdown. Statistics, preloading, and leak detection are diagnostic tools, not "
+"availability guarantees."
+msgstr "使用 SDK 连接池管理器，在所有执行路径归还借出的连接，并耗尽或关闭流式迭代器。应用启动时注册配置，退出时关闭连接池。统计、预加载和泄漏检测用于诊断，可用性仍取决于实际服务。"
+
+msgid "JVM"
+msgstr "JVM"
+
+msgid "Scala/Java use HikariCP and the shared `ConnectionPools` owned by `EngineUtils`:"
+msgstr "Scala/Java 使用 HikariCP 和由 `EngineUtils` 持有的共享 `ConnectionPools`。"
+
+msgid "Method"
+msgstr "方法"
+
+msgid "Purpose"
+msgstr "用途"
+
+msgid "`register` / `registerEngine`"
+msgstr "`register` / `registerEngine`"
+
+msgid "Register or replace engine configuration"
+msgstr "注册或替换引擎配置"
+
+msgid "`getSharedPools`"
+msgstr "`getSharedPools`"
+
+msgid "Access the shared manager"
+msgstr "访问共享管理器"
+
+msgid "`preloadPools`"
+msgstr "`preloadPools`"
+
+msgid "Initialize specified pools"
+msgstr "初始化指定连接池"
+
+msgid "`getPoolStats` / `getAllPoolStats`"
+msgstr "`getPoolStats` / `getAllPoolStats`"
+
+msgid "Read statistics"
+msgstr "读取统计"
+
+msgid "`getActiveEngines` / `hasPool`"
+msgstr "`getActiveEngines` / `hasPool`"
+
+msgid "Inspect registration"
+msgstr "查看注册状态"
+
+msgid "`evictIdleConnections`"
+msgstr "`evictIdleConnections`"
+
+msgid "Evict idle connections for an engine"
+msgstr "清退指定引擎的空闲连接"
+
+msgid "`closePool` / `closeAllPools`"
+msgstr "`closePool` / `closeAllPools`"
+
+msgid "Close one or all pools"
+msgstr "关闭一个或全部连接池"
+
+msgid "`registerShutdownHook`"
+msgstr "`registerShutdownHook`"
+
+msgid "Register an idempotent shutdown hook"
+msgstr "注册幂等的关闭钩子"
+
+msgid ""
+"Resolvers may reuse the shared physical configuration. Do not re-register the same "
+"engine key to another target while a resolver is active."
+msgstr "解析器可能复用共享的物理连接配置。解析器仍在使用时，请勿将相同引擎键重新注册到其他目标。"
+
+msgid ""
+"An iterator returns its connection only after exhaustion or close. PostgreSQL server-"
+"side cursors hold a transaction snapshot during iteration. `queryConsumeAsync` closes "
+"resources after the callback succeeds or fails."
+msgstr "迭代器耗尽或关闭后才归还连接。PostgreSQL 服务端游标在迭代期间持有事务快照。`queryConsumeAsync` 在回调成功或失败后均关闭资源。"
+
+msgid ""
+"Hikari defaults are in `src/main/resources/hikari.properties`. `EngineConfig` supports "
+"read-only mode, initialization SQL, timeouts, and datasource properties. Sensitive "
+"datasource properties, including Hive truststore passwords, must not enter JDBC URLs or"
+" logs. Hive standalone JDBC is excluded from the core fat JAR."
+msgstr ""
+"Hikari 默认值位于 `src/main/resources/hikari.properties`。`EngineConfig` 支持只读模式、初始化 SQL、超时和 "
+"datasource 属性。Hive truststore 密码等敏感 datasource 属性应通过受保护的配置传递，避免进入 JDBC URL 或日志。核心 fat "
+"JAR 不包含 Hive standalone JDBC。"
+
+msgid "Python"
+msgstr "Python"
+
+msgid ""
+"Python uses engine/protocol-specific pools. Connectors default to global "
+"`ConnectionPools`, or accept an owned manager:"
+msgstr "Python 按引擎和协议选择连接池。连接器默认使用全局 `ConnectionPools`，也可传入应用自行管理的实例。"
+
+msgid ""
+"The outer `ConnectionPools` context closes the manager. `BaseConnector.__exit__` does "
+"not close pools or streaming iterators, so `with connector` is not a resource shutdown "
+"boundary. Ordinary operations borrow and return connections internally. For direct "
+"borrowing:"
+msgstr ""
+"外层 `ConnectionPools` 上下文负责关闭管理器。`BaseConnector.__exit__` 不会关闭连接池或流式迭代器，因此 `with "
+"connector` 不能作为资源关闭边界。普通操作在内部借出并归还连接，直接借用的方法如下。"
+
+msgid ""
+"Do not treat a raw connection's `close()` as a generic pool return; ownership varies by"
+" protocol."
+msgstr "原始连接的 `close()` 行为取决于协议，应通过对应的连接池接口归还连接。"
+
+msgid ""
+"Pool keys include engine, host, port, and database, with protocol, schema, "
+"authentication, or username where applicable. Different identities at the same address "
+"do not intentionally share a pool."
+msgstr "连接池键包含引擎、主机、端口和数据库，并按需要包含协议、schema、认证方式或用户名。同一地址上的不同身份按设计使用各自的连接池。"
+
+msgid ""
+"Without endpoint fields, `get_pool_stats` returns the first matching engine pool for "
+"compatibility. Pass host, port, and database for precise diagnostics."
+msgstr "省略端点字段时，`get_pool_stats` 为保持兼容会返回首个匹配的引擎连接池。精确诊断时应传入主机、端口和数据库。"
+
+msgid ""
+"Leak detection checks every `interval` seconds and logs borrows older than `threshold`;"
+" it does not reclaim application connections. Starting twice has no effect. Listener "
+"failures are logged without propagating."
+msgstr "泄漏检测每隔 `interval` 秒检查一次，并记录借用时长超过 `threshold` 的连接。应用负责回收这些连接，重复启动检测无效果。监听器失败只记录日志。"
+
+msgid "Shutdown"
+msgstr "关闭"
+
+msgid "JVM:"
+msgstr "JVM 的关闭方法如下。"
+
+msgid "Python:"
+msgstr "Python 的关闭方法如下。"
+
+msgid ""
+"Explicitly created Python managers use `close_all_pools()` or a context manager. Do not"
+" reuse a closed manager; create a new one for a new lifecycle."
+msgstr "显式创建的 Python 管理器可通过 `close_all_pools()` 或上下文管理器关闭。新的生命周期应创建新管理器。"
+
+msgid "Troubleshooting and validation"
+msgstr "排查与验证"
+
+msgid ""
+"For pool exhaustion, check unclosed iterators, slow callbacks holding connections, and "
+"excess pool keys before tuning pool size. For initialization failures, check engine, "
+"protocol, endpoint, driver, TLS, and authentication without logging credentials or "
+"complete URLs. Hive authentication never downgrades from PLAIN to NOSASL. For long-held"
+" connections, inspect Python leak events or Hikari statistics and iterator cleanup; do "
+"not mask lifecycle problems by forcibly closing connections."
+msgstr ""
+"连接池耗尽时，先检查未关闭的迭代器、持有连接的慢回调和过多的连接池键，再调整池大小。初始化失败时检查引擎、协议、端点、驱动、TLS 和认证，避免记录凭据或完整 "
+"URL。Hive 认证不会从 PLAIN 自动降级到 NOSASL。连接持有时间过长时，检查 Python 泄漏事件、Hikari 统计和迭代器清理，修复实际生命周期问题。"
+
+msgid ""
+"Real pool behavior requires integration infrastructure. Documentation-only edits do not"
+" require rerunning container suites. See the [Scala API](../api/scala-api.md), [Python "
+"API](../api/python-api.md), and [compatibility matrix](../compatibility-matrix.md)."
+msgstr ""
+"真实连接池行为需要集成环境验证。仅修改文档时无需重跑容器套件。详见 [Scala API](../api/scala-api.md)、[Python API](../api"
+"/python-api.md)和[兼容性表](../compatibility-matrix.md)。"

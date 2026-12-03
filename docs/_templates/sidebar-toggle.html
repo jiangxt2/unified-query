@@ -1,0 +1,9 @@
+{% set collapse_label = "收起目录" if language == "zh-CN" else "Collapse navigation" %}
+{% set expand_label = "展开目录" if language == "zh-CN" else "Expand navigation" %}
+<button id="pst-collapse-sidebar-button" class="uq-sidebar-toggle"
+        aria-expanded="true" aria-controls="pst-primary-sidebar"
+        aria-label="{{ collapse_label }}" title="{{ collapse_label }}">
+  <span class="pst-icon uq-sidebar-icon" aria-hidden="true">‹</span>
+  <span class="pst-collapse-sidebar-label">{{ collapse_label }}</span>
+  <span class="pst-expand-sidebar-label">{{ expand_label }}</span>
+</button>

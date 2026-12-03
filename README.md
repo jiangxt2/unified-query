@@ -1,3 +1,5 @@
+<img src="docs/_static/unified-query-icon.png" alt="" width="64" height="64">
+
 # Unified Query
 
 Unified Query provides database operations for Doris, ClickHouse, MySQL, PostgreSQL, and HiveServer2. It includes Scala/Java and Python clients, plus a Go SDK for read-only metadata.

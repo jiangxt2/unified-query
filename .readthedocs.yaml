@@ -21,6 +21,11 @@ build:
           releases/*) ;;
           *) exit 183 ;;
         esac
+    post_build:
+      - >-
+        "$READTHEDOCS_VIRTUALENV_PATH/bin/python" -m sphinx -W -b html
+        -D language=zh_CN -d "$READTHEDOCS_OUTPUT/doctrees-zh"
+        docs "$READTHEDOCS_OUTPUT/html/zh"
 
 sphinx:
   configuration: docs/conf.py

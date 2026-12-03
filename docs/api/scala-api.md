@@ -169,7 +169,7 @@ EngineUtils.insertRoaringBitmapAsync(
 }
 ```
 
-Hive rejects these batch writes. ClickHouse does not guarantee rollback; other supported JDBC engines use transactions according to their capability. See the [RoaringBitmap guide](../guides/roaringbitmap.md).
+Hive rejects these batch writes. ClickHouse does not guarantee rollback; other supported JDBC engines use transactions according to their capability.
 
 ## Pool lifecycle and legacy clients
 

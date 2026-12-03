@@ -1,0 +1,116 @@
+# Simplified Chinese translations for Unified Query.
+msgid ""
+msgstr ""
+"Project-Id-Version: Unified Query\n"
+"Language: zh_CN\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Java user guide"
+msgstr "Java 指南"
+
+msgid ""
+"Use `EngineUtilsJava` for synchronous SQL queries, updates, and batch insertion. The "
+"JVM SDK also provides Gravitino metadata and Kyuubi clients."
+msgstr "使用 `EngineUtilsJava` 执行同步 SQL 查询、更新和批量插入。JVM SDK 还提供 Gravitino 元数据和 Kyuubi 客户端。"
+
+msgid "Setup"
+msgstr "准备环境"
+
+msgid ""
+"Use JDK 11 and Maven. Follow the [Quickstart setup](quickstart.md#configure-the-"
+"connection) to create the MySQL orders table and export its connection variables. Use "
+"the [sample Maven project](quickstart.md#jvm-project) to install this documentation "
+"version's JVM dependency."
+msgstr ""
+"使用 JDK 11 和 Maven。按[快速开始的连接配置](quickstart.md#configure-the-connection)创建 MySQL "
+"订单表并导出连接变量，使用[示例 Maven 项目](quickstart.md#jvm-project)安装本文档版本的 JVM 依赖。"
+
+msgid "Query orders"
+msgstr "查询订单"
+
+msgid ""
+"Save the following as `src/main/java/QuickstartJava.java`. Values are bound through "
+"`Object[]` parameters, and the `finally` block closes the shared pools."
+msgstr "保存为 `src/main/java/QuickstartJava.java`。通过 `Object[]` 绑定参数，由 `finally` 块关闭共享连接池。"
+
+msgid "The result contains orders `101` and `103` as JSON."
+msgstr "结果以 JSON 返回订单 `101` 和 `103`。"
+
+msgid "Updates and batch writes"
+msgstr "更新与批量写入"
+
+msgid "Method"
+msgstr "方法"
+
+msgid "Use"
+msgstr "用途"
+
+msgid "Result"
+msgstr "返回值"
+
+msgid "`query(engine, sql, params)`"
+msgstr "`query(engine, sql, params)`"
+
+msgid "Parameterized query"
+msgstr "参数化查询"
+
+msgid "JSON string"
+msgstr "JSON 字符串"
+
+msgid "`execute(engine, sql, params)`"
+msgstr "`execute(engine, sql, params)`"
+
+msgid "DDL or DML supported by the engine"
+msgstr "引擎支持的 DDL 或 DML"
+
+msgid "Affected row count"
+msgstr "受影响行数"
+
+msgid "`insert(engine, database, table, columns, data)`"
+msgstr "`insert(engine, database, table, columns, data)`"
+
+msgid "Batch insertion into an existing table"
+msgstr "向已有表批量插入"
+
+msgid "Inserted row count"
+msgstr "插入行数"
+
+msgid ""
+"Queries and updates wait up to 30 seconds. Batch insertion waits up to 300 seconds. "
+"Batch writes support Doris, ClickHouse, MySQL, and PostgreSQL. See the [Java API](api"
+"/java-api.md) for signatures and engine limits."
+msgstr ""
+"查询和更新最多等待 30 秒，批量插入最多等待 300 秒。Doris、ClickHouse、MySQL 和 PostgreSQL 支持批量写入。方法签名和引擎限制见 "
+"[Java API](api/java-api.md)。"
+
+msgid "Metadata and Kyuubi"
+msgstr "元数据与 Kyuubi"
+
+msgid ""
+"Java uses the JVM `MetadataResolver` through Scala interoperability. The [Gravitino "
+"guide](guides/gravitino.md) explains metalakes, metadata routing, and fallback. The "
+"[Java metadata reference](api/java-api.md#scala-interoperability-and-metadata) lists "
+"the resolver entry points."
+msgstr ""
+"Java 通过 Scala 互操作使用 JVM `MetadataResolver`。[Gravitino 指南](guides/gravitino.md)介绍 "
+"metalake、元数据路由和回退，[Java 元数据参考](api/java-api.md#scala-interoperability-and-"
+"metadata)列出解析器入口。"
+
+msgid ""
+"Use the synchronous Java clients to submit Spark applications or SQL through "
+"[Kyuubi](guides/kyuubi-submission.md#java-sql-session)."
+msgstr "通过 Java 同步客户端向 [Kyuubi](guides/kyuubi-submission.md#java-sql-session) 提交 Spark 应用或 SQL。"
+
+msgid "Resource lifecycle"
+msgstr "资源生命周期"
+
+msgid ""
+"Register engine configuration at startup and call `EngineUtils.closeAllPools()` at "
+"shutdown. Streaming and pagination use the Scala APIs described in the [Java "
+"interoperability reference](api/java-api.md#scala-interoperability-and-metadata). Close"
+" streaming iterators and metadata resolvers when finished."
+msgstr ""
+"应用启动时注册引擎配置，退出时调用 `EngineUtils.closeAllPools()`。流式读取和分页使用 [Java 互操作参考](api/java-api.md"
+"#scala-interoperability-and-metadata)中的 Scala API。使用结束后关闭流式迭代器和元数据解析器。"

@@ -1,0 +1,222 @@
+# Simplified Chinese translations for Unified Query.
+msgid ""
+msgstr ""
+"Project-Id-Version: Unified Query\n"
+"Language: zh_CN\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Unified Query Python user guide"
+msgstr "Unified Query Python 使用指南"
+
+msgid ""
+"Use a connector for business queries, the quick API for small one-off calls, and "
+"`MetadataResolver` for Gravitino/JDBC/HiveServer2 metadata."
+msgstr "业务查询使用连接器，少量临时调用使用 quick API，Gravitino/JDBC/HiveServer2 元数据使用 `MetadataResolver`。"
+
+msgid "Install and choose a connector"
+msgstr "安装与选择连接器"
+
+msgid ""
+"See [Install an SDK](quickstart.md#install-an-sdk) to install the package. To set up a "
+"local source checkout with uv:"
+msgstr "包安装方法见[安装 SDK](quickstart.md#install-an-sdk)。使用 uv 配置本地源码环境的方法如下。"
+
+msgid "Python 3.12 or later is required; PostgreSQL and Hive drivers are optional extras."
+msgstr "要求 Python 3.12 或更高版本。PostgreSQL 和 Hive 驱动通过可选 extra 安装。"
+
+msgid "Engine"
+msgstr "引擎"
+
+msgid "Connector"
+msgstr "连接器"
+
+msgid "Queries"
+msgstr "查询"
+
+msgid "Generic table creation and batch writes"
+msgstr "通用建表与批量写入"
+
+msgid "Doris"
+msgstr "Doris"
+
+msgid "`DorisConnector`"
+msgstr "`DorisConnector`"
+
+msgid "Yes"
+msgstr "支持"
+
+msgid "ClickHouse"
+msgstr "ClickHouse"
+
+msgid "`ClickHouseConnector`"
+msgstr "`ClickHouseConnector`"
+
+msgid "Yes; rollback is not guaranteed"
+msgstr "支持，回滚无保证"
+
+msgid "MySQL"
+msgstr "MySQL"
+
+msgid "`MysqlConnector`"
+msgstr "`MysqlConnector`"
+
+msgid "PostgreSQL"
+msgstr "PostgreSQL"
+
+msgid "`PostgresConnector`"
+msgstr "`PostgresConnector`"
+
+msgid "Hive"
+msgstr "Hive"
+
+msgid "`HiveConnector`"
+msgstr "`HiveConnector`"
+
+msgid "Unsupported"
+msgstr "不支持"
+
+msgid "Connect and query"
+msgstr "连接与查询"
+
+msgid ""
+"Configurations can also be loaded from `.env`. Ordinary methods borrow and return "
+"connections internally, but `with connector` does not close pools or streaming "
+"iterators. Close pools at application shutdown and keep real endpoints, credentials, "
+"and certificate material out of the repository."
+msgstr ""
+"配置也可从 `.env` 加载。普通方法在内部借出并归还连接，但 `with connector` "
+"不会关闭连接池或流式迭代器。应用退出时关闭连接池，并将真实端点、凭据和证书材料保留在仓库之外。"
+
+msgid "Fetch all rows:"
+msgstr "获取全部结果行。"
+
+msgid "Fetch one row or a page:"
+msgstr "获取首行或分页结果。"
+
+msgid "For large results, close the iterator:"
+msgstr "处理大结果集时，关闭迭代器。"
+
+msgid ""
+"`query_consume(..., consume_row=process)` is an alternative. Python PostgreSQL uses a "
+"regular DB-API cursor, not a server-side cursor; its iterator still holds a connection."
+msgstr ""
+"也可使用 `query_consume(..., consume_row=process)`。Python PostgreSQL 使用普通 DB-API "
+"游标，其迭代器在使用期间仍持有连接。"
+
+msgid "Create tables and write batches"
+msgstr "建表与批量写入"
+
+msgid ""
+"The table must exist before insertion. ID and RoaringBitmap helpers return `(inserted, "
+"duration_ms)`:"
+msgstr "插入前必须已有目标表。ID 和 RoaringBitmap 辅助方法返回 `(inserted, duration_ms)`。"
+
+msgid ""
+"Python's bitmap batch size defaults to 10000, while Scala's defaults to 1000. Hive "
+"rejects batch writes."
+msgstr "Python 的 bitmap 批量大小默认为 10000，Scala 默认为 1000。Hive 拒绝批量写入。"
+
+msgid "Quick API"
+msgstr "Quick API"
+
+msgid ""
+"Quick queries return tuples rather than named rows. Do not log connection strings, "
+"which may contain credentials. Long-running applications should prefer configuration "
+"objects and connectors."
+msgstr "quick 查询返回元组。连接字符串可能包含凭据，请避免将其写入日志。长时间运行的应用应使用配置对象和连接器。"
+
+msgid ""
+"The server can validate PLAIN with LDAP/CUSTOM/PAM/NONE; NOSASL requires a server "
+"without SASL. Authentication failures do not downgrade. Use TLS for production password"
+" authentication."
+msgstr "服务端可使用 LDAP/CUSTOM/PAM/NONE 校验 PLAIN，NOSASL 要求服务端关闭 SASL。认证失败不会自动降级。生产环境的密码认证应启用 TLS。"
+
+msgid "Metadata resolver"
+msgstr "元数据解析器"
+
+msgid ""
+"Business SQL goes directly to the target engine. The factory constructs metadata "
+"connectors and owns their pools:"
+msgstr "业务 SQL 直接发往目标引擎。工厂创建元数据连接器并管理其连接池。"
+
+msgid ""
+"Modes are `GRAVITINO_ONLY`, `DIRECT_ONLY`, and `GRAVITINO_THEN_DIRECT`. The last "
+"requires both configurations; missing fields fail rather than downgrade. One direct "
+"resolver binds one logical catalog, defaulting to the canonical engine name. "
+"MySQL/Doris list identity-visible databases; system schemas are included by default and"
+" filtered with `False`. Hive direct uses HiveServer2 only. See the [compatibility "
+"matrix](compatibility-matrix.md) for fallback boundaries."
+msgstr ""
+"可选模式为 `GRAVITINO_ONLY`、`DIRECT_ONLY` 和 "
+"`GRAVITINO_THEN_DIRECT`。最后一种模式需要同时配置两个来源，缺失字段会直接报错。一个直连解析器绑定一个逻辑 "
+"catalog，默认使用引擎规范名称。MySQL/Doris 列出当前身份可见的数据库，默认包含系统 schema，传入 `False` 可过滤。Hive 直连仅使用 "
+"HiveServer2。回退边界见[兼容性表](compatibility-matrix.md)。"
+
+msgid ""
+"Database privileges use a shared model: ClickHouse direct returns determinable rights; "
+"Gravitino and unsupported sources use `None`. Distributed-table creation also requires "
+"cluster, TABLE ENGINE, and global REMOTE rights; uncertain values remain unknown. "
+"`CatalogPrivilegeClient`/`PrivilegeCatalogService` cache permissions for the current "
+"identity. Hive direct reports `JDBC`, does not connect to the metastore database, and "
+"returns `UNAVAILABLE` for partitions and unknown database privileges."
+msgstr ""
+"数据库权限使用共享模型。ClickHouse 直连返回可确定的权限，Gravitino 和不支持的来源使用 `None`。创建分布式表还需要集群、TABLE ENGINE "
+"和全局 REMOTE 权限，不确定的值保留为未知。`CatalogPrivilegeClient`/`PrivilegeCatalogService` "
+"缓存当前身份的权限。Hive 直连报告 `JDBC`，通过 HiveServer2 访问，分区操作返回 `UNAVAILABLE`，数据库权限保留为未知。"
+
+msgid "Events and shutdown"
+msgstr "事件与关闭"
+
+msgid ""
+"Listener errors do not affect query results. Leak detection warns but does not forcibly"
+" close connections. Establish an explicit shutdown path."
+msgstr "监听器错误不影响查询结果。泄漏检测会告警，应用仍需显式关闭连接。"
+
+msgid "Category"
+msgstr "类别"
+
+msgid "Methods"
+msgstr "方法"
+
+msgid "Query"
+msgstr "查询"
+
+msgid "`execute_query`, `query_first`, `query_page`, `query_iterator`, `query_consume`"
+msgstr "`execute_query`, `query_first`, `query_page`, `query_iterator`, `query_consume`"
+
+msgid "Analysis/update"
+msgstr "分析与更新"
+
+msgid "`explain_query`, `execute_update`"
+msgstr "`explain_query`, `execute_update`"
+
+msgid "Tables"
+msgstr "表操作"
+
+msgid "`table_exists`, `describe_table`, `create_table`"
+msgstr "`table_exists`, `describe_table`, `create_table`"
+
+msgid "Writes"
+msgstr "写入"
+
+msgid "`insert_batch`, `insert_ids_batch`, `insert_roaring_bitmap`"
+msgstr "`insert_batch`, `insert_ids_batch`, `insert_roaring_bitmap`"
+
+msgid "Quick"
+msgstr "Quick"
+
+msgid "`quick_query`, `quick_command`, `close_global_pools`"
+msgstr "`quick_query`, `quick_command`, `close_global_pools`"
+
+msgid "Metadata"
+msgstr "元数据"
+
+msgid "`list_schemas`, `list_tables`, `load_table`, `list_columns`, `list_partitions`"
+msgstr "`list_schemas`, `list_tables`, `load_table`, `list_columns`, `list_partitions`"
+
+msgid ""
+"See the [Python API](api/python-api.md) and [connection-pool guide](guides/connection-"
+"pool.md)."
+msgstr "详见 [Python API](api/python-api.md)和[连接池指南](guides/connection-pool.md)。"
