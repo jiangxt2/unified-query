@@ -59,6 +59,7 @@ import os
 
 from unified_query.connectors.doris import DorisConnector
 from unified_query.core.config import DorisConfig
+from unified_query.core.connection_pools import ConnectionPools
 
 config = DorisConfig(
     host="doris.example.internal",
@@ -223,6 +224,8 @@ from unified_query.metadata_factory import new_resolver
 resolver_config = ResolverConfig.from_env()
 resolver = new_resolver(resolver_config)
 ```
+
+`ResolverConfig.from_env()` reads the JSON object stored in the `UQ_METADATA_CONFIG` environment variable. The variable contains the JSON itself.
 
 ```json
 {

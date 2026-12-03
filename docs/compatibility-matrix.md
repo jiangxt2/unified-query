@@ -10,14 +10,16 @@
 
 ## Validated services
 
-| Service | Tested versions |
-| --- | --- |
-| Doris | 3.0.6.2, 4.0.6 |
-| ClickHouse | 23.3.22.3, 24.8.14.39, 26.8.1.2041 |
-| MySQL | 8.4.10 |
-| PostgreSQL | 16.14 |
-| HiveServer2 | 4.2.0 |
-| Gravitino | 1.3.1 |
+| Service | Tested version | Validated scope |
+| --- | --- | --- |
+| Doris | 3.0.6.2, 4.0.6 | JVM/Python queries, writes, estimates, and three-language metadata |
+| ClickHouse | 23.3.22.3 | Default integration baseline and direct metadata |
+| ClickHouse | 24.8.14.39, 26.8.1.2041 | Direct metadata across the three SDKs |
+| ClickHouse | 25.3.2.39 | JVM/Python plan-level resource estimates |
+| MySQL | 8.4.10 | JVM/Python queries and three-language metadata |
+| PostgreSQL | 16.14 | JVM/Python queries and three-language metadata |
+| HiveServer2 | 4.2.0 | JVM/Python queries and three-language metadata |
+| Gravitino | 1.3.1 | Metadata, fallback, and Lakehouse integration |
 
 ## Operation limits
 
@@ -25,7 +27,7 @@
 | --- | --- | --- |
 | Business SQL and writes | Supported with engine-specific limits | Metadata only |
 | Batch writes | Doris, ClickHouse, MySQL, PostgreSQL | Not provided |
-| Plan-level estimates | Doris and ClickHouse 25.3.2.39 | Not provided |
+| Plan-level estimates | Doris and ClickHouse | Not provided |
 | Metadata | Gravitino or direct database connections | Gravitino or direct database connections |
 | Kyuubi | Spark application and SQL submission | Not provided |
 

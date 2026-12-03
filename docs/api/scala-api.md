@@ -66,7 +66,7 @@ Async methods require an implicit `ExecutionContext`:
 | `queryAsync(engine, sql, params)` | `Future[List[Map[String, Any]]]` | All rows |
 | `queryFirst(engine, sql, params)` | `Future[Option[Map[String, Any]]]` | First row |
 | `queryPage(engine, sql, offset, limit, params)` | `Future[List[Map[String, Any]]]` | Zero-based pagination |
-| `queryIterator(engine, sql, params, fetchSize)` | `Iterator[...] with AutoCloseable` | Streaming, default fetch size 1000 |
+| `queryIterator(engine, sql, params, fetchSize)` | `Iterator[...] with AutoCloseable` | Row iteration, default fetch size 1000 |
 | `queryConsumeAsync(engine, sql, params)(consumeRow)` | `Future[Unit]` | Row callback |
 | `explainQueryAsync(engine, sql, params)` | `Future[String]` | Query plan |
 | `estimateQueryAsync(engine, sql, params)` | `Future[QueryResourceEstimate]` | ClickHouse/Doris plan-level estimate |
@@ -81,13 +81,12 @@ val rows = EngineUtils.queryAsync(
 )
 ```
 
-`queryIterator` holds a JDBC connection and must be exhausted or closed:
+`queryIterator` holds a JDBC connection and must be exhausted or closed. Iterating rows does not guarantee that the JDBC driver fetches them incrementally. With the default Doris connection configuration, a positive fetch size alone does not prevent Connector/J from buffering the result.
 
 ```scala
 val rows = EngineUtils.queryIterator(
   DorisEngine,
-  "SELECT id FROM events",
-  fetchSize = 500
+  "SELECT id FROM events"
 )
 
 try rows.foreach(println)

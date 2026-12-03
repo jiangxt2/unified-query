@@ -52,7 +52,7 @@ The query prints `[101, 103]`.
 
 ## Gravitino metadata
 
-Set `GRAVITINO_URI`, `GRAVITINO_METALAKE`, `GRAVITINO_CATALOG`, `GRAVITINO_SCHEMA`, and `GRAVITINO_TABLE` for a registered table. Set `GRAVITINO_USERNAME` and `GRAVITINO_PASSWORD` if Basic Auth is enabled.
+Set `GRAVITINO_URI`, `GRAVITINO_METALAKE`, `GRAVITINO_CATALOG`, `GRAVITINO_SCHEMA`, and `GRAVITINO_TABLE` for a registered table. Set `GRAVITINO_USERNAME` and `GRAVITINO_PASSWORD` if Basic Auth is enabled. To create the shared demo table and set these variables, follow the [Go guide's demo setup](go-user-guide.md#gravitino-metadata).
 
 Save this program as `gravitino_columns.py`:
 

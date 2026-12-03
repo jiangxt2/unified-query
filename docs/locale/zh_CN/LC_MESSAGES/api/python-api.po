@@ -277,6 +277,11 @@ msgstr ""
 msgid "Metadata resolver"
 msgstr "元数据解析器"
 
+msgid ""
+"`ResolverConfig.from_env()` reads the JSON object stored in the `UQ_METADATA_CONFIG` "
+"environment variable. The variable contains the JSON itself."
+msgstr "`ResolverConfig.from_env()` 读取环境变量 `UQ_METADATA_CONFIG` 中保存的 JSON 对象。该变量包含 JSON 内容。"
+
 #, python-brace-format
 msgid ""
 "`${...}` is illustrative and is not expanded automatically. Inject credentials through "

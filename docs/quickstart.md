@@ -31,6 +31,13 @@ In a Python 3.12+ virtual environment, install the package from PyPI.
 python -m pip install unified-query==2.1.0
 ```
 
+For PostgreSQL or HiveServer2, install the corresponding extra.
+
+```bash
+python -m pip install "unified-query[postgres]==2.1.0"
+python -m pip install "unified-query[hive]==2.1.0"
+```
+
 [Run a Python query](python-user-guide.md#query-doris)
 
 ### Go

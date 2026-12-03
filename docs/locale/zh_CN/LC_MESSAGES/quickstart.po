@@ -35,6 +35,9 @@ msgstr "Python"
 msgid "In a Python 3.12+ virtual environment, install the package from PyPI."
 msgstr "在 Python 3.12 或更高版本的虚拟环境中，从 PyPI 安装包。"
 
+msgid "For PostgreSQL or HiveServer2, install the corresponding extra."
+msgstr "使用 PostgreSQL 或 HiveServer2 时，安装对应的可选依赖。"
+
 msgid "[Run a Python query](python-user-guide.md#query-doris)"
 msgstr "[运行 Python 查询](python-user-guide.md#query-doris)"
 
