@@ -1,0 +1,128 @@
+# Simplified Chinese translations for Unified Query.
+msgid ""
+msgstr ""
+"Project-Id-Version: Unified Query\n"
+"Language: zh_CN\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Scala API"
+msgstr "Scala API"
+
+msgid "Unified Query Scala user guide"
+msgstr "Unified Query Scala 使用指南"
+
+msgid "Use `EngineUtils` for Scala queries and writes. `queryAsync` returns a `Future`."
+msgstr "使用 `EngineUtils` 执行 Scala 查询和写入。`queryAsync` 返回 `Future`。"
+
+msgid "Common calls"
+msgstr "常用调用"
+
+msgid "Task"
+msgstr "任务"
+
+msgid "Call"
+msgstr "调用"
+
+msgid "Result"
+msgstr "返回结果"
+
+msgid "Query rows"
+msgstr "查询多行"
+
+msgid "`queryAsync(engine, sql, params)`"
+msgstr "`queryAsync(engine, sql, params)`"
+
+msgid "Future with all rows"
+msgstr "包含全部数据行的 Future"
+
+msgid "Read the first row"
+msgstr "读取首行"
+
+msgid "`queryFirst(engine, sql, params)`"
+msgstr "`queryFirst(engine, sql, params)`"
+
+msgid "Future with an optional row"
+msgstr "包含可选首行的 Future"
+
+msgid "Read a page"
+msgstr "分页读取"
+
+msgid "`queryPage(engine, sql, offset, limit, params)`"
+msgstr "`queryPage(engine, sql, offset, limit, params)`"
+
+msgid "Future with a page of rows"
+msgstr "包含一页数据的 Future"
+
+msgid "Stream a large result"
+msgstr "流式读取大量结果"
+
+msgid "`queryIterator(engine, sql, params, fetchSize)`"
+msgstr "`queryIterator(engine, sql, params, fetchSize)`"
+
+msgid "Closeable iterator"
+msgstr "可关闭的迭代器"
+
+msgid "Write a batch"
+msgstr "批量写入"
+
+msgid "`insertBatchAsync`"
+msgstr "`insertBatchAsync`"
+
+msgid "Future with the row count"
+msgstr "包含行数的 Future"
+
+msgid ""
+"Close iterators and connection pools after use. See the [Scala API](api/scala-api.md) "
+"for full signatures and engine limits."
+msgstr "用完后关闭迭代器和连接池。完整签名和引擎限制见 [Scala API](api/scala-api.md)。"
+
+msgid "Query orders"
+msgstr "查询订单"
+
+#, python-brace-format
+msgid ""
+"Use JDK 11 and Maven. Save the {download}`example pom.xml <examples/orders/pom.xml>` as"
+" `pom.xml` in a new project directory."
+msgstr ""
+"使用 JDK 11 和 Maven。将 {download}`示例 pom.xml <examples/orders/pom.xml>` 保存为新建项目目录中的 "
+"`pom.xml`。"
+
+msgid ""
+"Create an empty MySQL database. Export `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, "
+"`MYSQL_USERNAME`, and `MYSQL_PASSWORD`."
+msgstr ""
+"创建一个空的 MySQL 数据库。导出 `MYSQL_HOST`、`MYSQL_PORT`、`MYSQL_DATABASE`、`MYSQL_USERNAME` 和 "
+"`MYSQL_PASSWORD`。"
+
+#, python-brace-format
+msgid ""
+"Download {download}`schema.sql </examples/orders/schema.sql>` to your example directory"
+" and load it once. The MySQL client prompts for the password."
+msgstr "把 {download}`schema.sql </examples/orders/schema.sql>` 下载到示例目录，执行一次导入。MySQL 客户端会提示输入密码。"
+
+msgid ""
+"The setup account needs permission to create and populate the table. Use the same table"
+" for all four examples."
+msgstr "初始化账号需要建表和插入数据的权限。四个示例可以共用这张表。"
+
+msgid ""
+"From the project directory, save the program as `src/main/scala/QuickstartScala.scala`."
+" It binds the order status as a parameter and closes the connection pools when it "
+"finishes."
+msgstr "在项目目录中，将程序保存为 `src/main/scala/QuickstartScala.scala`。程序将订单状态作为绑定参数传入，并在结束时关闭连接池。"
+
+msgid "The query prints `101, 103`."
+msgstr "查询输出 `101, 103`。"
+
+msgid "Metadata and Spark"
+msgstr "元数据与 Spark"
+
+msgid "[Inspect metadata through Gravitino](guides/gravitino.md) with `MetadataResolver`."
+msgstr "使用 `MetadataResolver` [读取 Gravitino 元数据](guides/gravitino.md)。"
+
+msgid ""
+"[Submit Spark applications and SQL through Kyuubi](guides/kyuubi-submission.md#scala-"
+"sql-session)."
+msgstr "[通过 Kyuubi 提交 Spark 应用和 SQL](guides/kyuubi-submission.md#scala-sql-session)。"

@@ -19,22 +19,22 @@ Hive JDBC is optional; supply a standalone driver compatible with the target Hiv
 | `HiveEngine` | `HiveConfig` | HiveServer2; generic table creation and batch insertion are unsupported |
 
 ```scala
-import com.portofino.unifiedquery.config.MySQLConfig
-import com.portofino.unifiedquery.connector.MySQLEngine
+import com.portofino.unifiedquery.config.DorisConfig
+import com.portofino.unifiedquery.connector.DorisEngine
 import com.portofino.unifiedquery.utils.EngineUtils
 
-val config = MySQLConfig(
-  host = "mysql.example.internal",
-  port = "3306",
+val config = DorisConfig(
+  host = "doris.example.internal",
+  port = "9030",
   username = "app_reader",
-  password = sys.env("MYSQL_PASSWORD"),
+  password = sys.env("DORIS_PASSWORD"),
   database = "application"
 )
 
-EngineUtils.register(MySQLEngine, config)
+EngineUtils.register(DorisEngine, config)
 ```
 
-Configuration companions also accept a YAML path, for example `MySQLConfig("./application.yml")`. Filesystem paths take precedence over classpath resources. Keep credentials in protected configuration or environment variables.
+Configuration companions also accept a YAML path, for example `DorisConfig("./application.yml")`. Filesystem paths take precedence over classpath resources. Keep credentials in protected configuration or environment variables.
 
 ```scala
 val hive = HiveConfig.withConnectionOptions(
@@ -66,7 +66,7 @@ Async methods require an implicit `ExecutionContext`:
 | `queryAsync(engine, sql, params)` | `Future[List[Map[String, Any]]]` | All rows |
 | `queryFirst(engine, sql, params)` | `Future[Option[Map[String, Any]]]` | First row |
 | `queryPage(engine, sql, offset, limit, params)` | `Future[List[Map[String, Any]]]` | Zero-based pagination |
-| `queryIterator(engine, sql, params, fetchSize)` | `Iterator[...] with AutoCloseable` | Streaming, default fetch size 1000 |
+| `queryIterator(engine, sql, params, fetchSize)` | `Iterator[...] with AutoCloseable` | Row iteration, default fetch size 1000 |
 | `queryConsumeAsync(engine, sql, params)(consumeRow)` | `Future[Unit]` | Row callback |
 | `explainQueryAsync(engine, sql, params)` | `Future[String]` | Query plan |
 | `estimateQueryAsync(engine, sql, params)` | `Future[QueryResourceEstimate]` | ClickHouse/Doris plan-level estimate |
@@ -75,19 +75,18 @@ Async methods require an implicit `ExecutionContext`:
 import scala.concurrent.ExecutionContext.Implicits.global
 
 val rows = EngineUtils.queryAsync(
-  MySQLEngine,
-  "SELECT id, name FROM users WHERE status = ?",
-  Seq("active")
+  DorisEngine,
+  "SELECT id FROM events WHERE event_type = ?",
+  Seq("click")
 )
 ```
 
-`queryIterator` holds a JDBC connection and must be exhausted or closed:
+`queryIterator` holds a JDBC connection and must be exhausted or closed. Iterating rows does not guarantee that the JDBC driver fetches them incrementally. With the default Doris connection configuration, a positive fetch size alone does not prevent Connector/J from buffering the result.
 
 ```scala
 val rows = EngineUtils.queryIterator(
-  MySQLEngine,
-  "SELECT id FROM users",
-  fetchSize = 500
+  DorisEngine,
+  "SELECT id FROM events"
 )
 
 try rows.foreach(println)
@@ -98,8 +97,8 @@ PostgreSQL streaming holds a query-specific transaction while the iterator is op
 
 ```scala
 val estimate = EngineUtils.estimateQueryAsync(
-  ClickHouseEngine,
-  "SELECT count() FROM analytics.events WHERE uid = ?",
+  DorisEngine,
+  "SELECT count(*) FROM analytics.events WHERE id = ?",
   Seq(42)
 )
 ```
@@ -127,7 +126,7 @@ val columns = Seq(
 )
 
 EngineUtils.createTableAsync(
-  MySQLEngine,
+  DorisEngine,
   "application",
   "users",
   columns,
@@ -148,7 +147,7 @@ val data = Iterator(
 )
 
 EngineUtils.insertBatchAsync(
-  MySQLEngine,
+  DorisEngine,
   "application",
   "users",
   Seq("id", "name"),
@@ -169,11 +168,11 @@ EngineUtils.insertRoaringBitmapAsync(
 }
 ```
 
-Hive rejects these batch writes. ClickHouse does not guarantee rollback; other supported JDBC engines use transactions according to their capability. See the [RoaringBitmap guide](../guides/roaringbitmap.md).
+Hive rejects these batch writes. ClickHouse does not guarantee rollback; other supported JDBC engines use transactions according to their capability.
 
 ## Pool lifecycle and legacy clients
 
-`register`/`registerEngine` register configuration; `getSharedPools`, `getPoolStats`, and `getAllPoolStats` expose pool information. `preloadPools` warms pools, `evictIdleConnections` evicts idle connections, `closePool`/`closeAllPools` close them, and `registerShutdownHook` registers an idempotent JVM hook. Register at startup and close at shutdown. See [connection pools](../guides/connection-pool.md).
+`register`/`registerEngine` register configuration; `getSharedPools`, `getPoolStats`, and `getAllPoolStats` expose pool information. `preloadPools` warms pools, `evictIdleConnections` evicts idle connections, `closePool`/`closeAllPools` close them, and `registerShutdownHook` registers an idempotent JVM hook. Register at startup and close at shutdown.
 
 `GravitinoClient` and `ClickHouseMetadataClient` remain independent of `MetadataResolver`. Their targeted `fetch*` methods avoid unbounded full enumeration. Legacy `fetchAllMetadata` is lenient; `fetchAllMetadataStrict` fails on the first request or mapping error and `fetchAllMetadataLenient` returns partial results and errors. Full metadata traversal has no count or pagination limit and can make many serial requests and materialize large JSON results.
 
@@ -184,11 +183,11 @@ metadata:
   mode: GRAVITINO_THEN_DIRECT
   direct:
     catalog: sales
-    engine: mysql
-    host: mysql.example.internal
-    port: 3306
+    engine: doris
+    host: doris.example.internal
+    port: 9030
     username: reader
-    password: ${MYSQL_PASSWORD}
+    password: ${DORIS_PASSWORD}
     database: sales
   gravitino:
     connection:
@@ -245,4 +244,4 @@ Direct catalogs use `catalogType=RELATIONAL` with `engine`, `database`, and `met
 
 ## Safety
 
-Bind SQL values and validate identifiers. Handle failed Futures at application boundaries. Keep passwords, tokens, certificate passwords, and complete connection strings out of logs. Close streaming iterators and resolvers. See the [Scala user guide](../scala-user-guide.md), [Java API](java-api.md), and [compatibility matrix](../compatibility-matrix.md).
+Bind SQL values and validate identifiers. Handle failed Futures at application boundaries. Keep passwords, tokens, certificate passwords, and complete connection strings out of logs. Close streaming iterators and resolvers. See the [Java API](java-api.md) and [compatibility matrix](../compatibility-matrix.md).

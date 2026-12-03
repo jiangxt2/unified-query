@@ -12,8 +12,8 @@ uv sync --extra dev --extra postgres --extra hive
 Configuration classes are in `unified_query.core.config`; connectors are in `unified_query.connectors`. `QueryResourceEstimate`, `ScanEstimate`, and `PruningEstimate` are also exported from the package root.
 
 ```python
-from unified_query.connectors.postgresql import PostgresConnector
-from unified_query.core.config import PostgreSQLConfig
+from unified_query.connectors.doris import DorisConnector
+from unified_query.core.config import DorisConfig
 from unified_query.core.connection_pools import ConnectionPools
 ```
 
@@ -57,22 +57,23 @@ It provides `submit`, `get_batch`, `get_local_log`, and `cancel`, without automa
 ```python
 import os
 
-from unified_query.connectors.postgresql import PostgresConnector
-from unified_query.core.config import PostgreSQLConfig
+from unified_query.connectors.doris import DorisConnector
+from unified_query.core.config import DorisConfig
+from unified_query.core.connection_pools import ConnectionPools
 
-config = PostgreSQLConfig(
-    host="postgresql.example.internal",
+config = DorisConfig(
+    host="doris.example.internal",
+    port=9030,
     username="app_reader",
-    password=os.environ["POSTGRESQL_PASSWORD"],
-    database="application",
-    schema_name="public",
+    password=os.environ["DORIS_PASSWORD"],
+    database="analytics",
 )
 
 with ConnectionPools() as pools:
-    connector = PostgresConnector(config, pool_manager=pools)
+    connector = DorisConnector(config, pool_manager=pools)
     rows, columns, duration_ms = connector.execute_query(
-        "SELECT id, name FROM users WHERE status = %s",
-        params=("active",),
+        "SELECT id FROM events WHERE event_type = %s",
+        params=("click",),
     )
 ```
 
@@ -101,7 +102,7 @@ execute_update(sql, database=None, *, params=None)
 
 ```python
 estimate = connector.estimate_query(
-    "SELECT count() FROM analytics.events WHERE uid = %s",
+    "SELECT count(*) FROM analytics.events WHERE id = %s",
     params=(42,),
 )
 ```
@@ -163,11 +164,11 @@ from unified_query import close_global_pools, quick_command, quick_query
 
 rows = quick_query(
     connection_string,
-    "SELECT id FROM users WHERE status = %(status)s",
-    params={"status": "active"},
+    "SELECT id FROM events WHERE event_type = %(event_type)s",
+    params={"event_type": "click"},
 )
 
-quick_command(connection_string, "TRUNCATE TABLE staging_users")
+quick_command(connection_string, "TRUNCATE TABLE staging_events")
 close_global_pools()
 ```
 
@@ -224,17 +225,19 @@ resolver_config = ResolverConfig.from_env()
 resolver = new_resolver(resolver_config)
 ```
 
+`ResolverConfig.from_env()` reads the JSON object stored in the `UQ_METADATA_CONFIG` environment variable. The variable contains the JSON itself.
+
 ```json
 {
   "metadata": {
     "mode": "GRAVITINO_THEN_DIRECT",
     "direct": {
       "catalog": "sales",
-      "engine": "mysql",
-      "host": "mysql.example.internal",
-      "port": 3306,
+      "engine": "doris",
+      "host": "doris.example.internal",
+      "port": 9030,
       "username": "reader",
-      "password": "${MYSQL_PASSWORD}",
+      "password": "${DORIS_PASSWORD}",
       "database": "sales"
     },
     "gravitino": {
@@ -282,4 +285,4 @@ Gravitino `load_table` projects partition source columns into `partition_keys`/`
 
 The package exports `UnifiedQueryError`, `QueryExecutionError`, `ConnectionPoolExhaustedError`, and `PoolClosedError`. Metadata uses `MetadataProviderError` and `ErrorClass`; handle classifications rather than depending on full strings, and do not expose exceptions containing business SQL to external users.
 
-See the [Python user guide](../python-user-guide.md), [test guide](../python-tests-guide.md), and [compatibility matrix](../compatibility-matrix.md). The source checkout also includes `python/README.md`.
+See the [Python user guide](../python-user-guide.md) and [compatibility matrix](../compatibility-matrix.md). The source checkout also includes `python/README.md`.

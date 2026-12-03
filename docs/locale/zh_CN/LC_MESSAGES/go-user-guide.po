@@ -1,0 +1,199 @@
+# Simplified Chinese translations for Unified Query.
+msgid ""
+msgstr ""
+"Project-Id-Version: Unified Query\n"
+"Language: zh_CN\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Go API"
+msgstr "Go API"
+
+msgid "Go metadata guide"
+msgstr "Go 元数据指南"
+
+msgid ""
+"The Go SDK provides read-only catalog, schema, table, and column metadata through a "
+"database connection or Gravitino."
+msgstr "Go SDK 通过数据库直连或 Gravitino 提供只读的目录、模式、表和列元数据。"
+
+msgid "Common calls"
+msgstr "常用调用"
+
+msgid "Task"
+msgstr "任务"
+
+msgid "Call"
+msgstr "调用"
+
+msgid "List visible catalogs"
+msgstr "列出可见目录"
+
+msgid "`ListCatalogs(ctx)`"
+msgstr "`ListCatalogs(ctx)`"
+
+msgid "List schemas"
+msgstr "列出模式"
+
+msgid "`ListSchemas(ctx, catalog)`"
+msgstr "`ListSchemas(ctx, catalog)`"
+
+msgid "List tables"
+msgstr "列出表"
+
+msgid "`ListTables(ctx, catalog, schema)`"
+msgstr "`ListTables(ctx, catalog, schema)`"
+
+msgid "Load a table"
+msgstr "加载表"
+
+msgid "`LoadTable(ctx, catalog, schema, table)`"
+msgstr "`LoadTable(ctx, catalog, schema, table)`"
+
+msgid "List columns"
+msgstr "列出列"
+
+msgid "`ListColumns(ctx, catalog, schema, table)`"
+msgstr "`ListColumns(ctx, catalog, schema, table)`"
+
+msgid "Read database privileges"
+msgstr "读取数据库权限"
+
+msgid "`ListDatabasePrivileges(ctx, catalog)`"
+msgstr "`ListDatabasePrivileges(ctx, catalog)`"
+
+msgid "Read catalog properties"
+msgstr "读取 catalog 属性"
+
+msgid "`GetCatalogProperties(ctx, catalog)`"
+msgstr "`GetCatalogProperties(ctx, catalog)`"
+
+msgid "List partitions"
+msgstr "列出分区"
+
+msgid "`ListPartitions(ctx, catalog, schema, table, maximum)`"
+msgstr "`ListPartitions(ctx, catalog, schema, table, maximum)`"
+
+msgid ""
+"Use `context.WithTimeout` to bound each operation and `defer resolver.Close()` to "
+"release factory-owned resources."
+msgstr "使用 `context.WithTimeout` 限制每次操作的时间，并用 `defer resolver.Close()` 释放工厂管理的资源。"
+
+msgid "Read table columns"
+msgstr "读取表字段"
+
+msgid "Install the [Go SDK](quickstart.md#go) and prepare the Doris sample data."
+msgstr "安装 [Go SDK](quickstart.md#go)，然后准备 Doris 示例数据。"
+
+msgid ""
+"Create an empty Doris database. Export `DORIS_HOST`, `DORIS_PORT` (usually `9030`), "
+"`DORIS_DATABASE`, `DORIS_USERNAME`, and `DORIS_PASSWORD`."
+msgstr ""
+"创建一个空的 Doris 数据库。导出 `DORIS_HOST`、`DORIS_PORT`（通常为 "
+"`9030`）、`DORIS_DATABASE`、`DORIS_USERNAME` 和 `DORIS_PASSWORD`。"
+
+#, python-brace-format
+msgid ""
+"Download {download}`schema.sql </examples/doris/schema.sql>` to your example directory "
+"and load it once. The MySQL-compatible client prompts for the password."
+msgstr "把 {download}`schema.sql </examples/doris/schema.sql>` 下载到示例目录，执行一次导入。MySQL 协议客户端会提示输入密码。"
+
+msgid ""
+"The setup account needs permission to create and populate the table. The example uses "
+"one replica and one bucket."
+msgstr "初始化账号需要建表和插入数据的权限。示例使用一个副本和一个分桶。"
+
+msgid ""
+"Save the program as `main.go` in your module. The factory creates the metadata provider"
+" and manages its pool."
+msgstr "将程序保存为模块中的 `main.go`。工厂负责创建元数据提供器并管理其连接池。"
+
+msgid "The program prints the column names and normalized types."
+msgstr "程序输出列名和规范化后的类型。"
+
+msgid "Choose a metadata source"
+msgstr "选择元数据来源"
+
+msgid ""
+"This example uses `DIRECT_ONLY` with Doris. Use `GRAVITINO_ONLY` for a Gravitino "
+"metalake or `GRAVITINO_THEN_DIRECT` to enable eligible fallback."
+msgstr ""
+"此示例使用 `DIRECT_ONLY` 连接 Doris。读取 Gravitino metalake 使用 `GRAVITINO_ONLY`，需要符合条件的回退时使用 "
+"`GRAVITINO_THEN_DIRECT`。"
+
+msgid "Gravitino metadata"
+msgstr "Gravitino 元数据"
+
+msgid ""
+"Gravitino organizes catalogs, schemas, tables, and columns in a metalake. Configure the"
+" resolver with your Gravitino URI and metalake, then list columns for a registered "
+"table. Set `GRAVITINO_URI`, `GRAVITINO_METALAKE`, `GRAVITINO_CATALOG`, "
+"`GRAVITINO_SCHEMA`, and `GRAVITINO_TABLE`. When Basic Auth is enabled, also set "
+"`GRAVITINO_USERNAME` and `GRAVITINO_PASSWORD`."
+msgstr ""
+"Gravitino 在 metalake 中组织 catalog、schema、表和列。使用 Gravitino URI 和 metalake "
+"配置解析器，然后列出已注册表的列。设置 "
+"`GRAVITINO_URI`、`GRAVITINO_METALAKE`、`GRAVITINO_CATALOG`、`GRAVITINO_SCHEMA` 和 "
+"`GRAVITINO_TABLE`。启用 Basic Auth 时还需设置 `GRAVITINO_USERNAME` 和 `GRAVITINO_PASSWORD`。"
+
+#, python-brace-format
+msgid ""
+"For a local demo with an unauthenticated Gravitino 1.3.1 service, download "
+"{download}`setup.sh <examples/gravitino/setup.sh>` and run it. It creates the `uq_demo`"
+" metalake and a Generic Lakehouse table."
+msgstr ""
+"如需在本地无认证的 Gravitino 1.3.1 服务上运行示例，下载并执行 {download}`setup.sh "
+"<examples/gravitino/setup.sh>`。脚本会创建 `uq_demo` metalake 和 Generic Lakehouse 表。"
+
+msgid "Set the variables for the example:"
+msgstr "设置示例所需的变量。"
+
+msgid ""
+"Save this program as `main.go` in a Go module with the [SDK "
+"installed](quickstart.md#go)."
+msgstr "在已[安装 SDK](quickstart.md#go) 的 Go 模块中，将程序保存为 `main.go`。"
+
+msgid ""
+"The program prints the source and the visible column names. On the demo table used for "
+"validation, it prints `GRAVITINO`, `id`, and `event_type`."
+msgstr "程序输出元数据来源和可见列名。验证使用的示例表输出 `GRAVITINO`、`id` 和 `event_type`。"
+
+msgid "Routing and fallback"
+msgstr "路由与回退"
+
+msgid "Mode"
+msgstr "模式"
+
+msgid "Metadata source"
+msgstr "元数据来源"
+
+msgid "`GRAVITINO_ONLY`"
+msgstr "`GRAVITINO_ONLY`"
+
+msgid "Gravitino, including Lakehouse catalogs"
+msgstr "Gravitino，包括 Lakehouse catalog"
+
+msgid "`DIRECT_ONLY`"
+msgstr "`DIRECT_ONLY`"
+
+msgid "Database using explicit direct configuration"
+msgstr "使用明确配置直连数据库"
+
+msgid "`GRAVITINO_THEN_DIRECT`"
+msgstr "`GRAVITINO_THEN_DIRECT`"
+
+msgid "Gravitino first, with direct fallback for eligible errors"
+msgstr "优先读取 Gravitino，在符合条件的错误发生时直连回退"
+
+msgid ""
+"The fallback mode requires both configurations and binds one logical catalog. Network, "
+"timeout, unavailable, and overloaded errors may trigger fallback. Authentication, "
+"permission, missing-object, mapping, cancellation, and certificate errors are returned "
+"to the caller."
+msgstr "回退模式需要同时配置两个来源，并绑定一个逻辑 catalog。网络、超时、不可用和过载错误可触发回退。认证、权限、对象不存在、映射、取消和证书错误会返回给调用方。"
+
+msgid ""
+"The [Go API](api/go-api.md) covers partitions, catalog properties, result sources, and "
+"error classification."
+msgstr "[Go API](api/go-api.md) 介绍分区、catalog 属性、结果来源和错误分类。"

@@ -1,3 +1,5 @@
+<img src="docs/_static/unified-query-icon.png" alt="" width="64" height="64">
+
 # Unified Query
 
 Unified Query provides database operations for Doris, ClickHouse, MySQL, PostgreSQL, and HiveServer2. It includes Scala/Java and Python clients, plus a Go SDK for read-only metadata.
@@ -70,7 +72,7 @@ val rows = Await.result(
 EngineUtils.closeAllPools()
 ```
 
-A `queryIterator` holds its connection until exhausted or explicitly closed. See the [Scala quickstart](docs/quickstart.md#scala) and [Scala API](docs/api/scala-api.md).
+A `queryIterator` holds its connection until exhausted or explicitly closed. See the [Scala API](docs/api/scala-api.md).
 
 ## Java
 
@@ -192,12 +194,12 @@ Language CI runs the JVM and Python Kyuubi unit tests. Run the real Kyuubi/Spark
 
 ## Documentation
 
-- [Documentation home](docs/index.md), [quickstart](docs/quickstart.md), and [key concepts](docs/concepts.md)
-- [Scala API](docs/api/scala-api.md) and [user guide](docs/scala-user-guide.md)
+- [Documentation home](docs/index.md) and [SDK installation](docs/quickstart.md)
+- [Scala API](docs/api/scala-api.md)
 - [Java API](docs/api/java-api.md)
 - [Python API](docs/api/python-api.md) and [user guide](docs/python-user-guide.md)
 - [Go API](docs/api/go-api.md)
-- [Connection pools](docs/guides/connection-pool.md), [RoaringBitmap](docs/guides/roaringbitmap.md), and [compatibility](docs/compatibility-matrix.md)
+- [Compatibility](docs/compatibility-matrix.md)
 - [Python tests](docs/python-tests-guide.md)
 
 ## License and security
