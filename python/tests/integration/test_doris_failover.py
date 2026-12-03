@@ -49,7 +49,7 @@ def test_failover_reads_writes_metadata_and_does_not_replay(
             assert resolver.load_table("doris", "test", table).data.name == table
         connection_id = client.query_first("SELECT CONNECTION_ID() AS id")["id"]
         doris_conn.execute_update(f"KILL CONNECTION {int(connection_id)}")
-        with pytest.raises(RuntimeError):
+        with pytest.raises((mysql.connector.Error, RuntimeError)):
             client.execute_update(f"INSERT INTO test.{table} VALUES (11)")
         assert doris_conn.query_first(f"SELECT COUNT(*) AS n FROM test.{table}")["n"] == 1
     finally:
