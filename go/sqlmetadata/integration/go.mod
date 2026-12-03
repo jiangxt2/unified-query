@@ -1,14 +1,14 @@
 module github.com/jiangxt2/unified-query/go/v2/sqlmetadata/integration
 
-go 1.21
+go 1.25
 
 require (
 	github.com/ClickHouse/clickhouse-go/v2 v2.23.2
 	github.com/docker/go-connections v0.5.0
 	github.com/go-sql-driver/mysql v1.7.1
+	github.com/jiangxt2/unified-query/go/v2 v2.0.0
 	github.com/lib/pq v1.10.9
 	github.com/testcontainers/testcontainers-go v0.31.0
-	github.com/jiangxt2/unified-query/go/v2 v2.0.0
 )
 
 require (
@@ -18,7 +18,7 @@ require (
 	github.com/Microsoft/go-winio v0.6.1 // indirect
 	github.com/Microsoft/hcsshim v0.11.4 // indirect
 	github.com/andybalholm/brotli v1.1.0 // indirect
-	github.com/apache/thrift v0.18.1 // indirect
+	github.com/apache/thrift v0.24.0 // indirect
 	github.com/beltran/gohive v1.8.0 // indirect
 	github.com/beltran/gosasl v0.0.0-20240109120436-e08f7517fc34 // indirect
 	github.com/beltran/gssapi v0.0.0-20200324152954-d86554db4bab // indirect
