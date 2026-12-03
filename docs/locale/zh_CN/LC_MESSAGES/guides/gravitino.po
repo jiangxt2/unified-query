@@ -52,22 +52,42 @@ msgstr "示例依次输出元数据来源和两个字段名。"
 msgid "Routing and fallback"
 msgstr "路由与回退"
 
-msgid ""
-"Use `GRAVITINO_ONLY` for this example and for Lakehouse catalogs. `DIRECT_ONLY` reads "
-"database metadata using explicit direct credentials. `GRAVITINO_THEN_DIRECT` requires "
-"both configurations and binds one logical catalog."
-msgstr ""
-"本示例及 Lakehouse catalog 使用 `GRAVITINO_ONLY`。`DIRECT_ONLY` "
-"通过显式直连凭据读取数据库元数据。`GRAVITINO_THEN_DIRECT` 需要两种配置，并绑定一个逻辑 catalog。"
+msgid "Mode"
+msgstr "模式"
+
+msgid "When to use it"
+msgstr "适用场景"
+
+msgid "`GRAVITINO_ONLY`"
+msgstr "`GRAVITINO_ONLY`"
+
+msgid "Read metadata from Gravitino, including Lakehouse catalogs."
+msgstr "从 Gravitino 读取元数据，包括湖仓目录。"
+
+msgid "`DIRECT_ONLY`"
+msgstr "`DIRECT_ONLY`"
+
+msgid "Read metadata from a database using explicit direct credentials."
+msgstr "使用明确提供的直连凭据，从数据库读取元数据。"
+
+msgid "`GRAVITINO_THEN_DIRECT`"
+msgstr "`GRAVITINO_THEN_DIRECT`"
 
 msgid ""
-"Fallback applies to eligible network, timeout, unavailable, and overloaded errors. "
+"Prefer Gravitino and enable direct fallback for one logical catalog. Configure both "
+"sources."
+msgstr "优先使用 Gravitino，并为一个逻辑目录启用直连回退。两种来源都需要配置。"
+
+msgid "Network, timeout, unavailable, and overloaded errors can trigger fallback."
+msgstr "网络异常、超时、服务不可用和过载可以触发回退。"
+
+msgid ""
 "Authentication, permission, missing-object, mapping, cancellation, and certificate "
-"errors remain visible to the caller. See [routing modes](../concepts.md#metadata-"
-"resolution) and [fallback rules](../compatibility-matrix.md#errors-and-fallback)."
-msgstr ""
-"符合条件的网络、超时、不可用和过载错误允许回退，认证、权限、对象缺失、映射、取消和证书错误返回给调用方。详见[路由模式](../concepts.md#metadata-"
-"resolution)和[回退规则](../compatibility-matrix.md#errors-and-fallback)。"
+"errors return to the caller."
+msgstr "认证、权限、对象不存在、映射、取消和证书错误会返回给调用方。"
+
+msgid "See the [fallback rules](../compatibility-matrix.md#errors-and-fallback)."
+msgstr "详情见[回退规则](../compatibility-matrix.md#errors-and-fallback)。"
 
 msgid "SDK references"
 msgstr "SDK 参考"

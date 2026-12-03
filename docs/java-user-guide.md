@@ -1,43 +1,64 @@
 # Java user guide
 
-Use `EngineUtilsJava` for synchronous SQL queries, updates, and batch insertion. The JVM SDK also provides Gravitino metadata and Kyuubi clients.
+Use `EngineUtilsJava` for synchronous queries, updates, and batch insertion.
 
-## Setup
+```{toctree}
+:hidden:
 
-Use JDK 11 and Maven. Follow the [Quickstart setup](quickstart.md#configure-the-connection) to create the MySQL orders table and export its connection variables. Use the [sample Maven project](quickstart.md#jvm-project) to install this documentation version's JVM dependency.
+Java API <api/java-api>
+Scala API <api/scala-api>
+```
 
-## Query orders
+(updates-and-batch-writes)=
+## Common calls
 
-Save the following as `src/main/java/QuickstartJava.java`. Values are bound through `Object[]` parameters, and the `finally` block closes the shared pools.
+| Task | Call | Result |
+| --- | --- | --- |
+| Query rows | `query(engine, sql, params)` | JSON string |
+| Estimate a query | `estimateQuery(engine, sql, params)` | JSON plan estimate |
+| Run DDL or DML | `execute(engine, sql, params)` | Affected row count |
+| Insert a batch | `insert(engine, database, table, columns, data)` | Inserted row count |
 
-```{literalinclude} quickstart.md
+Queries and updates wait up to 30 seconds. Batch insertion waits up to 300 seconds and supports Doris, ClickHouse, MySQL, and PostgreSQL.
+
+## Query Doris
+
+Use JDK 11 and Maven. Save the {download}`example pom.xml <examples/doris/pom.xml>` as `pom.xml` in a new project directory.
+
+```{include} examples/doris/setup.inc
+```
+
+From the project directory, save the program as `src/main/java/QueryDoris.java`. It passes the event type as a bound parameter and closes the shared pool.
+
+```{literalinclude} examples/doris/QueryDoris.java
 :language: java
-:start-after: ```java
-:end-before: ```
 ```
 
 ```bash
-mvn -Duq.version="$UQ_VERSION" compile exec:java -Dexec.mainClass=QuickstartJava
+mvn -Duq.version=2.1.0 compile exec:java -Dexec.mainClass=QueryDoris
 ```
 
-The result contains orders `101` and `103` as JSON.
+The query prints the matching event IDs as JSON.
 
-## Updates and batch writes
+```json
+[
+  {"id": 101},
+  {"id": 103}
+]
+```
 
-| Method | Use | Result |
-| --- | --- | --- |
-| `query(engine, sql, params)` | Parameterized query | JSON string |
-| `execute(engine, sql, params)` | DDL or DML supported by the engine | Affected row count |
-| `insert(engine, database, table, columns, data)` | Batch insertion into an existing table | Inserted row count |
+(metadata-and-kyuubi)=
+(resource-lifecycle)=
+## Metadata, streaming, and Spark
 
-Queries and updates wait up to 30 seconds. Batch insertion waits up to 300 seconds. Batch writes support Doris, ClickHouse, MySQL, and PostgreSQL. See the [Java API](api/java-api.md) for signatures and engine limits.
+- Streaming, pagination, and metadata use [Scala interoperability](api/java-api.md#scala-interoperability-and-metadata). Close streaming iterators and resolvers after use.
+- [Inspect Gravitino metadata](api/java-api.md#scala-interoperability-and-metadata) with the JVM resolver.
+- [Submit Spark applications and SQL through Kyuubi](guides/kyuubi-submission.md#java-sql-session) with the synchronous Java clients.
 
-## Metadata and Kyuubi
+## Connection pools
 
-Java uses the JVM `MetadataResolver` through Scala interoperability. The [Gravitino guide](guides/gravitino.md) explains metalakes, metadata routing, and fallback. The [Java metadata reference](api/java-api.md#scala-interoperability-and-metadata) lists the resolver entry points.
+- Register engine configuration at startup with `EngineUtilsJava.register`.
+- Close all shared pools at shutdown with `EngineUtils.closeAllPools()`.
+- Close streaming iterators and metadata resolvers after use.
 
-Use the synchronous Java clients to submit Spark applications or SQL through [Kyuubi](guides/kyuubi-submission.md#java-sql-session).
-
-## Resource lifecycle
-
-Register engine configuration at startup and call `EngineUtils.closeAllPools()` at shutdown. Streaming and pagination use the Scala APIs described in the [Java interoperability reference](api/java-api.md#scala-interoperability-and-metadata). Close streaming iterators and metadata resolvers when finished.
+The [Java API](api/java-api.md) covers estimates, batch insertion, updates, and error handling.

@@ -7,102 +7,44 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-msgid "Quickstart"
-msgstr "快速开始"
+msgid "Get started"
+msgstr "开始使用"
 
 msgid ""
-"Query paid order IDs with Scala, Java, or Python. Use Go to inspect the same MySQL "
-"table."
-msgstr "用 Scala、Java 或 Python 查询已付款订单 ID，用 Go 读取同一张 MySQL 表的结构。"
+"Install Unified Query **{{ sdk_version }}**. Choose the package for your runtime, then "
+"open its guide to run a Doris example."
+msgstr "安装 Unified Query **{{ sdk_version }}**。选择运行环境对应的包，再进入指南运行 Doris 示例。"
 
 msgid "Install an SDK"
 msgstr "安装 SDK"
 
-msgid ""
-"Set `UQ_VERSION` to **{{ sdk_version }}**, without a leading `v`. Activate a Python "
-"3.12+ virtual environment before installing the package."
-msgstr "将 `UQ_VERSION` 设为 **{{ sdk_version }}**，省略前导 `v`。安装 Python 包前，激活 Python 3.12+ 虚拟环境。"
+msgid "Scala and Java (JVM)"
+msgstr "Scala 和 Java（JVM）"
 
 msgid ""
-"For Go, run the following from a new application directory. In an existing module, use "
-"its `go.mod` and run the `go get` command."
-msgstr "使用 Go 时，在新的应用目录执行以下命令。已有模块可沿用其 `go.mod`，只执行 `go get` 命令。"
+"Use JDK 11 and Maven. Scala applications use Scala 2.13. Add this dependency to "
+"`pom.xml`."
+msgstr "使用 JDK 11 和 Maven。Scala 应用使用 Scala 2.13。将下面的依赖加入 `pom.xml`。"
 
-msgid ""
-"Use JDK 11 and Maven for JVM examples, Python 3.12 or later for Python, and Go 1.21 or "
-"later for Go."
-msgstr "JVM 示例使用 JDK 11 和 Maven，Python 示例要求 Python 3.12 或更高版本，Go 示例要求 Go 1.21 或更高版本。"
-
-msgid "Configure the connection"
-msgstr "配置连接"
-
-msgid ""
-"Use a MySQL server and an empty database. Export `MYSQL_HOST`, `MYSQL_PORT` (usually "
-"`3306`), `MYSQL_DATABASE`, `MYSQL_USERNAME`, and `MYSQL_PASSWORD`. Setup needs table "
-"creation and insertion privileges. The examples need read or metadata access."
-msgstr ""
-"准备 MySQL 服务和空数据库，导出 `MYSQL_HOST`、`MYSQL_PORT`（通常为 "
-"`3306`）、`MYSQL_DATABASE`、`MYSQL_USERNAME` 和 "
-"`MYSQL_PASSWORD`。初始化需要建表和插入权限，示例需要读取数据或元数据的权限。"
-
-msgid ""
-"Use the MySQL command-line client to connect to the example database. It prompts for "
-"the password."
-msgstr "使用 MySQL 命令行客户端连接示例数据库，按提示输入密码。"
-
-msgid "Run this SQL once in that database."
-msgstr "在该数据库中执行一次以下 SQL。"
-
-msgid ""
-"See the [compatibility matrix](compatibility-matrix.md) for verified service versions "
-"and connection options."
-msgstr "已验证的服务版本和连接选项见[兼容性表](compatibility-matrix.md)。"
-
-msgid "JVM project"
-msgstr "JVM 项目配置"
-
-msgid ""
-"Save this `pom.xml` in a new Maven project for either JVM example. Run the subsequent "
-"Maven commands from that project directory."
-msgstr "在新的 Maven 项目中保存以下 `pom.xml`，供任一 JVM 示例使用。后续 Maven 命令均在该项目目录执行。"
-
-msgid "Scala"
-msgstr "Scala"
-
-msgid ""
-"Save as `src/main/scala/QuickstartScala.scala`. It queries asynchronously and closes "
-"the pools on exit."
-msgstr "保存为 `src/main/scala/QuickstartScala.scala`，异步查询并在退出时关闭连接池。"
-
-msgid "The query prints `101, 103`."
-msgstr "查询输出 `101, 103`。"
-
-msgid "Java"
-msgstr "Java"
-
-msgid "Save as `src/main/java/QuickstartJava.java`."
-msgstr "保存为 `src/main/java/QuickstartJava.java`。"
-
-msgid "The query prints the following JSON."
-msgstr "查询输出以下 JSON。"
+msgid "[Run a Java query](java-user-guide.md#query-doris) · [Scala API](api/scala-api.md)"
+msgstr "[运行 Java 查询](java-user-guide.md#query-doris) · [Scala API](api/scala-api.md)"
 
 msgid "Python"
 msgstr "Python"
 
-#, python-format
-msgid "Save as `orders.py`. `%s` binds parameters, and the context manager closes the pools."
-msgstr "保存为 `orders.py`，使用 `%s` 绑定参数，由上下文管理器关闭连接池。"
+msgid "In a Python 3.12+ virtual environment, install the package from PyPI."
+msgstr "在 Python 3.12 或更高版本的虚拟环境中，从 PyPI 安装包。"
 
-msgid "The query prints `[101, 103]`."
-msgstr "查询输出 `[101, 103]`。"
+msgid "[Run a Python query](python-user-guide.md#query-doris)"
+msgstr "[运行 Python 查询](python-user-guide.md#query-doris)"
 
 msgid "Go"
 msgstr "Go"
 
 msgid ""
-"Save as `main.go` in your Go module. The resolver reads the orders table's columns and "
-"closes its pool on return."
-msgstr "在 Go 模块中保存为 `main.go`。解析器读取订单表字段，在函数返回时关闭连接池。"
+"Use Go 1.21 or later. In a new directory, initialize a module and install the SDK. In "
+"an existing module, run only `go get`."
+msgstr "使用 Go 1.21 或更高版本。在新目录中初始化模块并安装 SDK。在已有模块中仅运行 `go get`。"
 
-msgid "The program prints the column names and the SDK's normalized types."
-msgstr "程序输出字段名称和 SDK 规范化后的类型。"
+msgid "[Read table columns with Go](go-user-guide.md#read-table-columns)"
+msgstr "[使用 Go 读取表的列](go-user-guide.md#read-table-columns)"

@@ -87,9 +87,16 @@ status
 
 ## Routing and fallback
 
-Use `GRAVITINO_ONLY` for this example and for Lakehouse catalogs. `DIRECT_ONLY` reads database metadata using explicit direct credentials. `GRAVITINO_THEN_DIRECT` requires both configurations and binds one logical catalog.
+| Mode | When to use it |
+| --- | --- |
+| `GRAVITINO_ONLY` | Read metadata from Gravitino, including Lakehouse catalogs. |
+| `DIRECT_ONLY` | Read metadata from a database using explicit direct credentials. |
+| `GRAVITINO_THEN_DIRECT` | Prefer Gravitino and enable direct fallback for one logical catalog. Configure both sources. |
 
-Fallback applies to eligible network, timeout, unavailable, and overloaded errors. Authentication, permission, missing-object, mapping, cancellation, and certificate errors remain visible to the caller. See [routing modes](../concepts.md#metadata-resolution) and [fallback rules](../compatibility-matrix.md#errors-and-fallback).
+- Network, timeout, unavailable, and overloaded errors can trigger fallback.
+- Authentication, permission, missing-object, mapping, cancellation, and certificate errors return to the caller.
+
+See the [fallback rules](../compatibility-matrix.md#errors-and-fallback).
 
 ## SDK references
 

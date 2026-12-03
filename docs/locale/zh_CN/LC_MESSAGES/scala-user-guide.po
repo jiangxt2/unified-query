@@ -7,179 +7,122 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
+msgid "Scala API"
+msgstr "Scala API"
+
 msgid "Unified Query Scala user guide"
 msgstr "Unified Query Scala 使用指南"
 
-msgid ""
-"Use asynchronous `EngineUtils` from JVM services; `EngineUtilsJava` offers synchronous "
-"query, write, and execute methods. The Go SDK provides metadata, not business SQL."
-msgstr "JVM 服务使用异步 `EngineUtils`，`EngineUtilsJava` 提供同步查询、写入和执行方法。Go SDK 提供只读元数据。"
+msgid "Use `EngineUtils` for Scala queries and writes. `queryAsync` returns a `Future`."
+msgstr "使用 `EngineUtils` 执行 Scala 查询和写入。`queryAsync` 返回 `Future`。"
 
-msgid "Install and select an engine"
-msgstr "安装与选择引擎"
+msgid "Common calls"
+msgstr "常用调用"
 
-msgid ""
-"See [Install an SDK](quickstart.md#install-an-sdk) for the Maven dependency. Use Java "
-"11 and Scala 2.13.12 for the examples."
-msgstr "Maven 依赖见[安装 SDK](quickstart.md#install-an-sdk)。示例使用 Java 11 和 Scala 2.13.12。"
+msgid "Task"
+msgstr "任务"
 
-msgid "Engine"
-msgstr "引擎"
+msgid "Call"
+msgstr "调用"
 
-msgid "Query"
-msgstr "查询"
+msgid "Result"
+msgstr "返回结果"
 
-msgid "Generic table creation"
-msgstr "通用建表"
+msgid "Query rows"
+msgstr "查询多行"
 
-msgid "Batch writes"
+msgid "`queryAsync(engine, sql, params)`"
+msgstr "`queryAsync(engine, sql, params)`"
+
+msgid "Future with all rows"
+msgstr "包含全部数据行的 Future"
+
+msgid "Read the first row"
+msgstr "读取首行"
+
+msgid "`queryFirst(engine, sql, params)`"
+msgstr "`queryFirst(engine, sql, params)`"
+
+msgid "Future with an optional row"
+msgstr "包含可选首行的 Future"
+
+msgid "Read a page"
+msgstr "分页读取"
+
+msgid "`queryPage(engine, sql, offset, limit, params)`"
+msgstr "`queryPage(engine, sql, offset, limit, params)`"
+
+msgid "Future with a page of rows"
+msgstr "包含一页数据的 Future"
+
+msgid "Stream a large result"
+msgstr "流式读取大量结果"
+
+msgid "`queryIterator(engine, sql, params, fetchSize)`"
+msgstr "`queryIterator(engine, sql, params, fetchSize)`"
+
+msgid "Closeable iterator"
+msgstr "可关闭的迭代器"
+
+msgid "Write a batch"
 msgstr "批量写入"
 
-msgid "Transaction capability"
-msgstr "事务能力"
+msgid "`insertBatchAsync`"
+msgstr "`insertBatchAsync`"
 
-msgid "Doris"
-msgstr "Doris"
-
-msgid "Yes"
-msgstr "支持"
-
-msgid "ClickHouse"
-msgstr "ClickHouse"
-
-msgid "No"
-msgstr "不支持"
-
-msgid "MySQL"
-msgstr "MySQL"
-
-msgid "PostgreSQL"
-msgstr "PostgreSQL"
-
-msgid "Hive"
-msgstr "Hive"
+msgid "Future with the row count"
+msgstr "包含行数的 Future"
 
 msgid ""
-"Hive can execute compatible HiveQL through `executeUpdateAsync`; the SDK does not "
-"generate generic Hive storage, partition, or SerDe DDL. See the [compatibility matrix"
-"](compatibility-matrix.md)."
-msgstr ""
-"Hive 可通过 `executeUpdateAsync` 执行兼容的 HiveQL。SDK 的通用建表功能不生成 Hive 存储、分区或 SerDe DDL，详见[兼容性表"
-"](compatibility-matrix.md)。"
+"Close iterators and connection pools after use. See the [Scala API](api/scala-api.md) "
+"for full signatures and engine limits."
+msgstr "用完后关闭迭代器和连接池。完整签名和引擎限制见 [Scala API](api/scala-api.md)。"
 
-msgid "Configure and query"
-msgstr "配置与查询"
-
-msgid "Configurations can also load from YAML:"
-msgstr "配置也可从 YAML 加载。"
-
-msgid ""
-"Filesystem paths take precedence over classpath resources. Do not commit passwords, "
-"tokens, access keys, or truststore passwords; use environment variables or protected "
-"configuration."
-msgstr "文件系统路径优先于 classpath 资源。密码、Token、Access Key 和 truststore 密码应通过环境变量或受保护的配置提供。"
-
-msgid ""
-"Bind values and validate dynamic database/table/column identifiers. `queryFirst`, "
-"`queryPage`, `explainQueryAsync`, `executeUpdateAsync`, `tableExistsAsync`, and "
-"`describeTableAsync` provide common operations."
-msgstr ""
-"使用参数绑定传递值，并校验动态数据库、表和字段标识符。`queryFirst`、`queryPage`、`explainQueryAsync`、`executeUpdateAsync`、`tableExistsAsync`"
-" 和 `describeTableAsync` 提供常用操作。"
-
-msgid "Large results"
-msgstr "大结果集"
-
-msgid "The callback API closes resources after success or failure:"
-msgstr "回调 API 在成功或失败后均关闭资源。"
-
-msgid "Close iterators explicitly:"
-msgstr "显式关闭迭代器。"
-
-msgid "A PostgreSQL streaming iterator holds a transaction snapshot for its lifetime."
-msgstr "PostgreSQL 流式迭代器在整个生命周期内持有事务快照。"
-
-msgid "Tables and writes"
-msgstr "表与写入"
-
-msgid "`createTableAsync` creates or reuses a table; there is no `getOrCreateTableAsync`."
-msgstr "`createTableAsync` 创建或复用已有表，SDK 未提供 `getOrCreateTableAsync`。"
-
-msgid ""
-"ID and bitmap helpers create or reuse a target table and return `(database, table, "
-"count)`:"
-msgstr "ID 和 bitmap 辅助方法创建或复用目标表，并返回 `(database, table, count)`。"
-
-msgid ""
-"Scala's bitmap defaults are `batchSize=1000` and `parallelism=4`. Do not treat the "
-"result tuple as a count. ClickHouse does not guarantee rollback; applications must plan"
-" for idempotency."
-msgstr ""
-"Scala 的 bitmap 默认参数为 `batchSize=1000` 和 `parallelism=4`，返回值为三元组。ClickHouse "
-"的回滚无保证，应用需要设计幂等写入。"
-
-msgid ""
-"PLAIN is a client protocol; HiveServer2 may authenticate through LDAP. NOSASL requires "
-"an explicitly configured endpoint. Use TLS for password authentication; failures do not"
-" automatically downgrade."
-msgstr "PLAIN 是客户端协议，HiveServer2 可通过 LDAP 认证。NOSASL 要求显式配置对应端点。密码认证应启用 TLS，失败后不会自动降级。"
-
-msgid "Metadata and fallback"
-msgstr "元数据与回退"
-
-msgid "Business SQL accesses the target engine directly; `MetadataResolver` is for metadata:"
-msgstr "业务 SQL 直接访问目标引擎，`MetadataResolver` 用于读取元数据。"
+msgid "Query orders"
+msgstr "查询订单"
 
 #, python-brace-format
 msgid ""
-"`${...}` is illustrative and is not expanded by `MetadataResolverConfig.fromYaml`. "
-"Inject real credentials before parsing."
-msgstr "`${...}` 仅为示意，`MetadataResolverConfig.fromYaml` 不会展开该表达式。解析前应注入实际凭据。"
-
-msgid ""
-"`GRAVITINO_THEN_DIRECT` requires both sources, binds one logical catalog, and never "
-"silently downgrades missing configuration. MySQL/Doris enumerate databases visible to "
-"the identity. `listSchemas` includes visible system schemas by default; `false` filters"
-" them. Hive direct uses HiveServer2, and the resolver does not cache metadata."
+"Use JDK 11 and Maven. Save the {download}`example pom.xml <examples/orders/pom.xml>` as"
+" `pom.xml` in a new project directory."
 msgstr ""
-"`GRAVITINO_THEN_DIRECT` 需要同时配置两个来源，并绑定一个逻辑 catalog，配置缺失会报错。MySQL/Doris "
-"枚举当前身份可见的数据库。`listSchemas` 默认包含可见系统 schema，传入 `false` 可过滤。Hive 直连使用 "
-"HiveServer2，解析器不缓存元数据。"
+"使用 JDK 11 和 Maven。将 {download}`示例 pom.xml <examples/orders/pom.xml>` 保存为新建项目目录中的 "
+"`pom.xml`。"
 
 msgid ""
-"Database privileges use a common model: ClickHouse direct returns determinable rights; "
-"Gravitino returns `None` where rights are unknown. Distributed-table creation "
-"additionally depends on cluster visibility, TABLE ENGINE, and global REMOTE rights. "
-"`ClickHouseMetadataClient`, `GravitinoClient`, and `PrivilegeCatalogService` remain "
-"compatibility APIs; new cross-source metadata calls should use the resolver. The "
-"privilege service filters application visibility and does not replace underlying "
-"authorization. See the [compatibility matrix](compatibility-matrix.md) for fallback "
-"rules."
+"Create an empty MySQL database. Export `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, "
+"`MYSQL_USERNAME`, and `MYSQL_PASSWORD`."
 msgstr ""
-"数据库权限使用通用模型。ClickHouse 直连返回可确定的权限，Gravitino 对未知权限返回 `None`。创建分布式表还依赖集群可见性、TABLE ENGINE "
-"和全局 REMOTE 权限。`ClickHouseMetadataClient`、`GravitinoClient` 和 `PrivilegeCatalogService` "
-"保留为兼容 API，新的跨来源元数据调用应使用解析器。权限服务过滤应用可见范围，底层授权仍由目标系统执行。回退规则见[兼容性表](compatibility-"
-"matrix.md)。"
+"创建一个空的 MySQL 数据库。导出 `MYSQL_HOST`、`MYSQL_PORT`、`MYSQL_DATABASE`、`MYSQL_USERNAME` 和 "
+"`MYSQL_PASSWORD`。"
 
-msgid "Java and shutdown"
-msgstr "Java 与关闭"
+#, python-brace-format
+msgid ""
+"Download {download}`schema.sql </examples/orders/schema.sql>` to your example directory"
+" and load it once. The MySQL client prompts for the password."
+msgstr "把 {download}`schema.sql </examples/orders/schema.sql>` 下载到示例目录，执行一次导入。MySQL 客户端会提示输入密码。"
 
 msgid ""
-"Pagination, streaming, and resolvers require Scala interoperability; see the [Java "
-"API](api/java-api.md)."
-msgstr "分页、流式读取和解析器需要 Scala 互操作，详见 [Java API](api/java-api.md)。"
+"The setup account needs permission to create and populate the table. Use the same table"
+" for all four examples."
+msgstr "初始化账号需要建表和插入数据的权限。四个示例可以共用这张表。"
 
 msgid ""
-"`registerShutdownHook()` is an alternative; explicit shutdown is easier to manage and "
-"test."
-msgstr "也可使用 `registerShutdownHook()`，显式关闭更便于管理和测试。"
+"From the project directory, save the program as `src/main/scala/QuickstartScala.scala`."
+" It binds the order status as a parameter and closes the connection pools when it "
+"finishes."
+msgstr "在项目目录中，将程序保存为 `src/main/scala/QuickstartScala.scala`。程序将订单状态作为绑定参数传入，并在结束时关闭连接池。"
+
+msgid "The query prints `101, 103`."
+msgstr "查询输出 `101, 103`。"
+
+msgid "Metadata and Spark"
+msgstr "元数据与 Spark"
+
+msgid "[Inspect metadata through Gravitino](guides/gravitino.md) with `MetadataResolver`."
+msgstr "使用 `MetadataResolver` [读取 Gravitino 元数据](guides/gravitino.md)。"
 
 msgid ""
-"For failures, check engine/config registration, protocol and endpoint, parameter "
-"binding and identifiers, iterator closure, metadata error classification, and Hive "
-"authentication/transport/TLS. Hive authentication does not automatically switch modes. "
-"See the [Scala API](api/scala-api.md) and [connection-pool guide](guides/connection-"
-"pool.md)."
-msgstr ""
-"发生错误时，检查引擎与配置注册、协议与端点、参数绑定与标识符、迭代器关闭、元数据错误分类，以及 Hive 认证、传输和 TLS。Hive 认证失败不会自动切换模式。详见 "
-"[Scala API](api/scala-api.md)和[连接池指南](guides/connection-pool.md)。"
+"[Submit Spark applications and SQL through Kyuubi](guides/kyuubi-submission.md#scala-"
+"sql-session)."
+msgstr "[通过 Kyuubi 提交 Spark 应用和 SQL](guides/kyuubi-submission.md#scala-sql-session)。"

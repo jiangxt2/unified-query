@@ -14,7 +14,9 @@ extensions = ["myst_parser"]
 myst_enable_extensions = ["colon_fence", "substitution"]
 myst_heading_anchors = 3
 nitpicky = True
-exclude_patterns = ["python-tests-guide.md", "guides/release.md", "guides/roaringbitmap.md"]
+exclude_patterns = ["concepts.md", "scala-user-guide.md", "guides/gravitino.md",
+                    "guides/connection-pool.md", "python-tests-guide.md",
+                    "guides/release.md", "guides/roaringbitmap.md"]
 
 repo_root = Path(__file__).resolve().parents[1]
 with (repo_root / "python/pyproject.toml").open("rb") as metadata:
@@ -65,16 +67,14 @@ def add_page_context(app, pagename, templatename, context, doctree):
     )
     context["language_switch_lang"] = "en" if is_chinese else "zh-CN"
     context["language_switch_label"] = "English" if is_chinese else "简体中文"
-    navigation = BeautifulSoup(str(context["generate_toctree_html"](
-        "sidebar", startdepth=0, show_nav_level=1,
-        maxdepth=app.config.html_theme_options.get("navigation_depth", 4),
-        collapse=True, includehidden=True, titles_only=True,
-    )), "html.parser")
-    current = navigation.select_one("li.toctree-l1.current")
-    sections = BeautifulSoup(context.get("toc", ""), "html.parser").select_one("ul > li > ul")
-    if current is not None and sections is not None:
-        sections["class"] = ["nav", "uq-page-sections"]
-        current.append(sections)
+    navigation = BeautifulSoup(
+        context["toctree"](collapse=False, includehidden=True, titles_only=False),
+        "html.parser",
+    )
+    for root_list in navigation.find_all("ul", recursive=False):
+        root_list["class"] = [*root_list.get("class", []), "nav", "bd-sidenav"]
+    for item in navigation.select("li.current"):
+        item["class"].append("active")
     context["site_navigation"] = navigation
 
 

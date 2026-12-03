@@ -15,16 +15,16 @@ Connect your application to Doris, ClickHouse, MySQL, PostgreSQL, or HiveServer2
 SDK version **{{ sdk_version }}**
 
 ```{container} uq-actions
-[Quickstart](quickstart.md)
+[Get started](quickstart.md)
 [Compatibility](compatibility-matrix.md)
 ```
 :::
 
 :::{container} uq-hero-example
-```{rubric} Query paid orders with Python
+```{rubric} Query Doris events with Python
 ```
 
-```{literalinclude} quickstart.md
+```{literalinclude} examples/doris/query.py
 :language: python
 :start-at: sql = (
 :end-at: print([row["id"] for row in rows])
@@ -43,7 +43,7 @@ Result: `[101, 103]`
 
 Query, write, inspect metadata, and use Kyuubi with Scala's asynchronous API or Java's synchronous facade.
 
-[Scala example](quickstart.md#scala) · [Java example](quickstart.md#java)
+[Java guide](java-user-guide.md)
 :::
 
 :::{container} uq-sdk-card
@@ -52,7 +52,7 @@ Query, write, inspect metadata, and use Kyuubi with Scala's asynchronous API or 
 
 Query, write, inspect metadata, and use Kyuubi with engine-specific connectors and pooled connections.
 
-[Python example](quickstart.md#python)
+[Python guide](python-user-guide.md)
 :::
 
 :::{container} uq-sdk-card
@@ -61,7 +61,7 @@ Query, write, inspect metadata, and use Kyuubi with engine-specific connectors a
 
 Read-only metadata for schemas, tables, and columns through direct connections or Gravitino.
 
-[Go example](quickstart.md#go)
+[Go guide](go-user-guide.md)
 :::
 ::::
 
@@ -78,59 +78,27 @@ Read-only metadata for schemas, tables, and columns through direct connections o
 
 Java's synchronous facade covers queries, updates, and batch insertion. Streaming, pagination, table helpers, and metadata resolvers use [Scala interoperability](api/java-api.md#scala-interoperability-and-metadata).
 
-See the [compatibility matrix](compatibility-matrix.md) for engine versions and operation limits, and [key concepts](concepts.md) for direct and Gravitino metadata routing.
+See the [compatibility matrix](compatibility-matrix.md) for engine versions and operation limits.
 
 ## Metadata with Gravitino
 
 Read catalogs, schemas, tables, columns, and supported partitions from a Gravitino metalake. The SDK records the metadata source and fallback status. Business SQL uses a direct database connection.
 
-[Connect to Gravitino](guides/gravitino.md) includes a runnable metadata example and routing rules.
-
-## User guides
-
-- Run queries in [Scala](scala-user-guide.md), [Java](java-user-guide.md), or [Python](python-user-guide.md).
-- [Read metadata with Go](go-user-guide.md).
-- [Configure and close connection pools](guides/connection-pool.md).
-- [Submit Spark applications and SQL through Kyuubi](guides/kyuubi-submission.md).
-
-## API reference
-
-[Scala](api/scala-api.md) · [Java](api/java-api.md) · [Python](api/python-api.md) · [Go](api/go-api.md)
+[Connect to Gravitino](go-user-guide.md#gravitino-metadata) with the Go SDK.
 
 ```{toctree}
-:caption: Get started
 :hidden:
 
 quickstart
-Concepts <concepts>
 ```
 
 ```{toctree}
 :caption: SDK guides
 :hidden:
 
-Scala guide <scala-user-guide>
 Java guide <java-user-guide>
 Python guide <python-user-guide>
 Go metadata guide <go-user-guide>
-```
-
-```{toctree}
-:caption: Feature guides
-:hidden:
-
-Gravitino metadata <guides/gravitino>
-guides/connection-pool
 Kyuubi submission <guides/kyuubi-submission>
-```
-
-```{toctree}
-:caption: Reference
-:hidden:
-
 Compatibility <compatibility-matrix>
-Scala API <api/scala-api>
-Java API <api/java-api>
-Python API <api/python-api>
-Go API <api/go-api>
 ```

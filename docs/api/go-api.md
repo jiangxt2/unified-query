@@ -72,11 +72,11 @@ config, err := unifiedquery.LoadMetadataResolverConfigEnv("") // UQ_METADATA_CON
     "mode": "GRAVITINO_THEN_DIRECT",
     "direct": {
       "catalog": "analytics",
-      "engine": "postgresql",
-      "host": "postgres.example.internal",
-      "port": 5432,
+      "engine": "doris",
+      "host": "doris.example.internal",
+      "port": 9030,
       "username": "reader",
-      "password": "${POSTGRES_PASSWORD}",
+      "password": "${DORIS_PASSWORD}",
       "database": "analytics"
     },
     "gravitino": {

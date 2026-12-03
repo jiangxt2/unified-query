@@ -7,15 +7,6 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-msgid "Concepts"
-msgstr "核心概念"
-
-msgid "Get started"
-msgstr "开始使用"
-
-msgid "Scala guide"
-msgstr "Scala 指南"
-
 msgid "Java guide"
 msgstr "Java 指南"
 
@@ -25,35 +16,14 @@ msgstr "Python 指南"
 msgid "Go metadata guide"
 msgstr "Go 元数据指南"
 
-msgid "SDK guides"
-msgstr "SDK 指南"
-
-msgid "Gravitino metadata"
-msgstr "Gravitino 元数据"
-
 msgid "Kyuubi submission"
 msgstr "Kyuubi 提交"
-
-msgid "Feature guides"
-msgstr "功能指南"
 
 msgid "Compatibility"
 msgstr "兼容性"
 
-msgid "Scala API"
-msgstr "Scala API"
-
-msgid "Java API"
-msgstr "Java API"
-
-msgid "Python API"
-msgstr "Python API"
-
-msgid "Go API"
-msgstr "Go API"
-
-msgid "Reference"
-msgstr "参考资料"
+msgid "SDK guides"
+msgstr "SDK 指南"
 
 msgid "Unified Query"
 msgstr "Unified Query"
@@ -67,11 +37,11 @@ msgstr "将应用连接到 Doris、ClickHouse、MySQL、PostgreSQL 或 HiveServe
 msgid "SDK version **{{ sdk_version }}**"
 msgstr "SDK 版本 **{{ sdk_version }}**"
 
-msgid "[Quickstart](quickstart.md) [Compatibility](compatibility-matrix.md)"
-msgstr "[快速开始](quickstart.md) [兼容性](compatibility-matrix.md)"
+msgid "[Get started](quickstart.md) [Compatibility](compatibility-matrix.md)"
+msgstr "[开始使用](quickstart.md) [兼容性](compatibility-matrix.md)"
 
-msgid "Query paid orders with Python"
-msgstr "用 Python 查询已付款订单"
+msgid "Query Doris events with Python"
+msgstr "用 Python 查询 Doris 事件"
 
 msgid "Result: `[101, 103]`"
 msgstr "结果为 `[101, 103]`"
@@ -87,8 +57,8 @@ msgid ""
 "synchronous facade."
 msgstr "通过 Scala 异步 API 或 Java 同步接口，查询和写入数据、读取元数据，并使用 Kyuubi。"
 
-msgid "[Scala example](quickstart.md#scala) · [Java example](quickstart.md#java)"
-msgstr "[Scala 示例](quickstart.md#scala) · [Java 示例](quickstart.md#java)"
+msgid "[Java guide](java-user-guide.md)"
+msgstr "[Java 指南](java-user-guide.md)"
 
 msgid "Python"
 msgstr "Python"
@@ -98,8 +68,8 @@ msgid ""
 "pooled connections."
 msgstr "通过引擎连接器和连接池，查询和写入数据、读取元数据，并使用 Kyuubi。"
 
-msgid "[Python example](quickstart.md#python)"
-msgstr "[Python 示例](quickstart.md#python)"
+msgid "[Python guide](python-user-guide.md)"
+msgstr "[Python 指南](python-user-guide.md)"
 
 msgid "Go"
 msgstr "Go"
@@ -109,8 +79,8 @@ msgid ""
 "Gravitino."
 msgstr "通过直连或 Gravitino，只读访问 schema、表和字段元数据。"
 
-msgid "[Go example](quickstart.md#go)"
-msgstr "[Go 示例](quickstart.md#go)"
+msgid "[Go guide](go-user-guide.md)"
+msgstr "[Go 指南](go-user-guide.md)"
 
 msgid "Operation coverage"
 msgstr "能力覆盖范围"
@@ -170,9 +140,8 @@ msgstr ""
 
 msgid ""
 "See the [compatibility matrix](compatibility-matrix.md) for engine versions and "
-"operation limits, and [key concepts](concepts.md) for direct and Gravitino metadata "
-"routing."
-msgstr "引擎版本和操作限制见[兼容性表](compatibility-matrix.md)，直连与 Gravitino 元数据路由见[核心概念](concepts.md)。"
+"operation limits."
+msgstr "引擎版本和操作限制见[兼容性矩阵](compatibility-matrix.md)。"
 
 msgid "Metadata with Gravitino"
 msgstr "通过 Gravitino 读取元数据"
@@ -183,36 +152,5 @@ msgid ""
 "direct database connection."
 msgstr "从 Gravitino metalake 读取 catalog、schema、表、字段和受支持的分区。SDK 记录元数据来源和回退状态，业务 SQL 通过数据库直连执行。"
 
-msgid ""
-"[Connect to Gravitino](guides/gravitino.md) includes a runnable metadata example and "
-"routing rules."
-msgstr "[连接 Gravitino](guides/gravitino.md) 提供可运行的元数据示例与路由说明。"
-
-msgid "User guides"
-msgstr "使用指南"
-
-msgid ""
-"Run queries in [Scala](scala-user-guide.md), [Java](java-user-guide.md), or [Python"
-"](python-user-guide.md)."
-msgstr ""
-"使用 [Scala](scala-user-guide.md)、[Java](java-user-guide.md) 或 [Python](python-user-"
-"guide.md) 运行查询。"
-
-msgid "[Read metadata with Go](go-user-guide.md)."
-msgstr "[使用 Go 读取元数据](go-user-guide.md)。"
-
-msgid "[Configure and close connection pools](guides/connection-pool.md)."
-msgstr "[配置与关闭连接池](guides/connection-pool.md)。"
-
-msgid "[Submit Spark applications and SQL through Kyuubi](guides/kyuubi-submission.md)."
-msgstr "[通过 Kyuubi 提交 Spark 应用和 SQL](guides/kyuubi-submission.md)。"
-
-msgid "API reference"
-msgstr "API 参考"
-
-msgid ""
-"[Scala](api/scala-api.md) · [Java](api/java-api.md) · [Python](api/python-api.md) · "
-"[Go](api/go-api.md)"
-msgstr ""
-"[Scala](api/scala-api.md) · [Java](api/java-api.md) · [Python](api/python-api.md) · "
-"[Go](api/go-api.md)"
+msgid "[Connect to Gravitino](go-user-guide.md#gravitino-metadata) with the Go SDK."
+msgstr "使用 Go SDK [连接 Gravitino](go-user-guide.md#gravitino-metadata)。"
