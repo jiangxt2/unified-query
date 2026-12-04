@@ -59,7 +59,7 @@ html_theme_options = {
     "logo": {"text": html_title},
     "github_url": "https://github.com/jiangxt2/unified-query",
     "navbar_center": [],
-    "navbar_persistent": ["language-switch", "search-button"],
+    "navbar_persistent": ["version-switch", "language-switch", "search-button"],
     "secondary_sidebar_items": [],
 }
 

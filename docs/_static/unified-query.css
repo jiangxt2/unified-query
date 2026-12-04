@@ -44,7 +44,8 @@ html[data-theme="dark"] {
   white-space: nowrap;
 }
 
-.uq-language-switch {
+.uq-language-switch,
+.uq-version-switch {
   display: inline-flex;
   align-items: center;
   min-height: 2rem;
@@ -57,8 +58,22 @@ html[data-theme="dark"] {
   white-space: nowrap;
 }
 
-.uq-language-switch:hover {
+.uq-version-switch {
+  padding-right: 1.8rem;
+  background-color: var(--pst-color-on-background);
+  color: var(--pst-color-text-base);
+  cursor: pointer;
+}
+
+.uq-language-switch:hover,
+.uq-version-switch:hover {
   border-color: var(--pst-color-link-hover);
+}
+
+/* The header shows the version and provides version navigation. */
+readthedocs-flyout,
+readthedocs-notification {
+  display: none !important;
 }
 
 .bd-sidebar-primary #pst-collapse-sidebar-button.uq-sidebar-toggle {
@@ -190,6 +205,7 @@ html[data-theme="dark"] {
 }
 
 .uq-language-switch:focus-visible,
+.uq-version-switch:focus-visible,
 .uq-actions a:focus-visible {
   outline: 2px solid var(--pst-color-primary);
   outline-offset: 3px;
