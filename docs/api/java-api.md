@@ -9,21 +9,17 @@ The JVM artifact targets Java 11 and Scala binary 2.13. See [Install an SDK](../
 Use `MODULE$` to access Scala engine case objects:
 
 ```java
-import com.portofino.unifiedquery.config.ClickHouseConfig;
-import com.portofino.unifiedquery.config.ClickHouseConfig$;
-import com.portofino.unifiedquery.connector.ClickHouseEngine$;
+import com.portofino.unifiedquery.config.DorisConfig;
+import com.portofino.unifiedquery.config.DorisConfig$;
+import com.portofino.unifiedquery.connector.DorisEngine$;
 import com.portofino.unifiedquery.utils.EngineUtilsJava;
 
-ClickHouseConfig config = ClickHouseConfig$.MODULE$.apply(
-    "clickhouse.example.internal",
-    "8123",
-    "app_reader",
-    System.getenv("CLICKHOUSE_PASSWORD"),
-    "http",
-    "default"
+DorisConfig config = DorisConfig$.MODULE$.apply(
+    "doris.example.internal", "9030", "app_reader",
+    System.getenv("DORIS_PASSWORD"), "analytics"
 );
 
-EngineUtilsJava.register(ClickHouseEngine$.MODULE$, config);
+EngineUtilsJava.register(DorisEngine$.MODULE$, config);
 ```
 
 | Engine | Java reference | Configuration |
@@ -34,14 +30,14 @@ EngineUtilsJava.register(ClickHouseEngine$.MODULE$, config);
 | PostgreSQL | `PostgreSQLEngine$.MODULE$` | `PostgreSQLConfig` |
 | Hive | `HiveEngine$.MODULE$` | `HiveConfig` |
 
-For Doris, the existing `host` argument may contain ordered FE addresses, for example `"fe-a,fe-b,fe-c:9031"`. Addresses without an explicit port use the existing `port` argument. Constructor signatures are unchanged. See [Doris FE connection failover](../guides/connection-pool.md#doris-fe-connection-failover).
-
 Complex constructors expose Scala `Option` and immutable `Map`. Applications can load YAML with companion `apply(path)` methods or provide their own Java configuration adapter:
 
 ```java
-MySQLConfig mysql = MySQLConfig$.MODULE$.apply("./application.yml");
-EngineUtilsJava.register(MySQLEngine$.MODULE$, mysql);
+DorisConfig doris = DorisConfig$.MODULE$.apply("./application.yml");
+EngineUtilsJava.register(DorisEngine$.MODULE$, doris);
 ```
+
+The development SDK supports [Doris FE connection failover](../compatibility-matrix.md#doris-fe-connection-failover).
 
 ## Facade methods
 
@@ -61,9 +57,9 @@ Use Scala `EngineUtils` for asynchronous execution or custom waits.
 
 ```java
 String json = EngineUtilsJava.query(
-    ClickHouseEngine$.MODULE$,
-    "SELECT id, name FROM application.users WHERE status = ? LIMIT 20",
-    new Object[]{"active"}
+    DorisEngine$.MODULE$,
+    "SELECT id FROM analytics.events WHERE event_type = ? LIMIT 20",
+    new Object[]{"click"}
 );
 ```
 
@@ -71,8 +67,8 @@ Queries return JSON strings, not Java DTOs. Bind values as parameters and valida
 
 ```java
 String estimate = EngineUtilsJava.estimateQuery(
-    ClickHouseEngine$.MODULE$,
-    "SELECT count() FROM analytics.events WHERE uid = ?",
+    DorisEngine$.MODULE$,
+    "SELECT count(*) FROM analytics.events WHERE id = ?",
     new Object[]{42}
 );
 ```
@@ -83,13 +79,13 @@ String estimate = EngineUtilsJava.estimateQuery(
 
 ```java
 long inserted = EngineUtilsJava.insert(
-    ClickHouseEngine$.MODULE$,
-    "application",
-    "users",
-    new String[]{"id", "name"},
+    DorisEngine$.MODULE$,
+    "analytics",
+    "events",
+    new String[]{"id", "event_type"},
     new Object[][]{
-        {1, "Alice"},
-        {2, "Bob"}
+        {1, "click"},
+        {2, "view"}
     },
     1000,
     4
@@ -101,10 +97,10 @@ Use `Iterator<Object[]>` for large inputs:
 ```java
 Iterator<Object[]> rows = source.iterator();
 long inserted = EngineUtilsJava.insert(
-    MySQLEngine$.MODULE$,
-    "application",
+    DorisEngine$.MODULE$,
+    "analytics",
     "events",
-    new String[]{"id", "payload"},
+    new String[]{"id", "event_type"},
     rows,
     1000,
     4
@@ -115,9 +111,9 @@ Hive rejects batch insertion. ClickHouse provides no transaction rollback guaran
 
 ```java
 int affected = EngineUtilsJava.execute(
-    MySQLEngine$.MODULE$,
-    "UPDATE users SET status = ? WHERE id = ?",
-    new Object[]{"disabled", 42}
+    DorisEngine$.MODULE$,
+    "DELETE FROM events WHERE id = ?",
+    new Object[]{42}
 );
 ```
 
@@ -129,12 +125,14 @@ int affected = EngineUtilsJava.execute(
 
 Java can use Scala `GravitinoClient`, `MetadataResolverConfig.fromYaml`, `MetadataResolverFactory.newResolver`, and `MetadataResolver` directly. Modes are `GRAVITINO_ONLY`, `DIRECT_ONLY`, and `GRAVITINO_THEN_DIRECT`; the last requires both sources and fails with `INVALID_CONFIG` when one is missing. `listSchemas(catalog)` and `listSchemas(catalog, true)` are JVM overloads; `false` filters system schemas. Hive direct metadata uses HiveServer2.
 
-For a `DIRECT_ONLY` Doris resolver, call `listDorisCatalogs()`, `listDorisDatabases(catalog)`, `listDorisTables(catalog, database)`, or `findDorisTables(catalog, table)`. The four-argument lookup accepts a `scala.Option<String>` database and an integer result limit. Read the matches from `result.data().matches()` and use each match's `qualifiedName()` in SQL. See [native Doris catalogs in the Scala API](scala-api.md#native-doris-catalogs).
-
 Gravitino `loadTable` maps partition source columns into `partitionKeys`/`isPartitionKey` without inventing transformed columns. Only Gravitino supports `listPartitions`, with a positive maximum and no direct fallback. Lakehouse generic supports Lance (`format=lance`); Iceberg retains representable format properties. Sensitive properties and credential-bearing URIs are filtered. Both Lakehouse providers return visible namespaces without database system-schema filtering and require `GRAVITINO_ONLY` because no direct provider exists. See the [compatibility matrix](../compatibility-matrix.md) for fallback and source differences.
+
+### Native Doris catalogs
+
+The development SDK exposes native catalog discovery through the Scala resolver. Call `listDorisCatalogs()`, `listDorisDatabases(catalog)`, `listDorisTables(catalog, database)`, or `findDorisTables(catalog, table)` on a `DIRECT_ONLY` Doris resolver. The four-argument lookup also accepts a `scala.Option<String>` database and an integer result limit. See [native Doris catalogs in the Scala API](scala-api.md#native-doris-catalogs).
 
 ## Resources and errors
 
 Synchronous facade methods propagate underlying failures. Close pools on application shutdown and close streaming iterators through a `finally` block or Java-compatible close wrapper. Keep passwords and tokens in environment variables or protected configuration. Parameterized SQL does not replace identifier validation.
 
-See the [Scala API](scala-api.md), [Scala user guide](../scala-user-guide.md), [connection pools](../guides/connection-pool.md), and [compatibility matrix](../compatibility-matrix.md).
+See the [Scala API](scala-api.md), [Java user guide](../java-user-guide.md), and [compatibility matrix](../compatibility-matrix.md).

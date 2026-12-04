@@ -1,0 +1,81 @@
+# Simplified Chinese translations for Unified Query.
+msgid ""
+msgstr ""
+"Project-Id-Version: Unified Query\n"
+"Language: zh_CN\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Key concepts"
+msgstr "核心概念"
+
+msgid "Business SQL"
+msgstr "业务 SQL"
+
+msgid ""
+"Scala, Java, and Python connect directly to a database to run SQL. Use the connector "
+"that matches your engine. Scala exposes asynchronous operations through `EngineUtils`, "
+"Java provides the synchronous `EngineUtilsJava` facade, and Python provides engine-"
+"specific connectors. Use a streaming API for large results and close the iterator when "
+"you finish. Write, rollback, and driver support depend on the engine and SDK. See "
+"[Compatibility](compatibility-matrix.md) and [Connection pools](guides/connection-"
+"pool.md)."
+msgstr ""
+"Scala、Java 和 Python 直接连接数据库执行 SQL，请选择与目标引擎匹配的连接器。Scala 通过 `EngineUtils` 提供异步操作，Java "
+"使用同步接口 `EngineUtilsJava`，Python 提供各引擎的连接器。处理大结果集时使用流式 API，并在使用结束后关闭迭代器。写入、回滚和驱动支持取决于引擎及"
+" SDK，详见[兼容性](compatibility-matrix.md)与[连接池](guides/connection-pool.md)。"
+
+msgid "Metadata resolution"
+msgstr "元数据解析"
+
+msgid ""
+"Scala, Java, Python, and Go can inspect catalogs, schemas, tables, and columns. Go "
+"exposes read-only metadata operations. Choose a resolver mode according to where you "
+"want to read metadata."
+msgstr "Scala、Java、Python 和 Go 均可读取 catalog、schema、表和字段。Go 提供只读元数据操作。根据元数据来源选择解析器模式。"
+
+msgid "Mode"
+msgstr "模式"
+
+msgid "Behavior"
+msgstr "行为"
+
+msgid "`GRAVITINO_ONLY`"
+msgstr "`GRAVITINO_ONLY`"
+
+msgid "Read metadata from the configured Gravitino metalake."
+msgstr "从已配置的 Gravitino metalake 读取元数据。"
+
+msgid "`DIRECT_ONLY`"
+msgstr "`DIRECT_ONLY`"
+
+msgid "Read metadata from a database or HiveServer2 using an explicit direct configuration."
+msgstr "使用显式直连配置，从数据库或 HiveServer2 读取元数据。"
+
+msgid "`GRAVITINO_THEN_DIRECT`"
+msgstr "`GRAVITINO_THEN_DIRECT`"
+
+msgid "Try Gravitino first and use the configured direct provider for eligible fallback errors."
+msgstr "先访问 Gravitino，遇到允许回退的错误时使用已配置的直连 provider。"
+
+msgid ""
+"Authentication and permission failures remain visible to the caller. Resolver results "
+"record the source and whether fallback occurred. See [Errors and fallback"
+"](compatibility-matrix.md#errors-and-fallback) for the supported fallback cases."
+msgstr ""
+"认证和权限错误会返回给调用方。解析结果记录数据来源及是否发生回退。允许的回退条件见[错误与回退](compatibility-matrix.md#errors-and-"
+"fallback)。"
+
+msgid "Kyuubi submission"
+msgstr "Kyuubi 提交"
+
+msgid ""
+"Use the Scala, Java, or Python Kyuubi clients to submit a Spark application through "
+"Batch REST or run Spark SQL through a SQL Session. Kyuubi and Spark run the work. If "
+"the SQL Session wait expires, use the returned operation handle to check the existing "
+"operation. See [Kyuubi Batch REST and SQL Session](guides/kyuubi-submission.md)."
+msgstr ""
+"使用 Scala、Java 或 Python Kyuubi 客户端，通过 Batch REST 提交 Spark 应用，或通过 SQL Session 执行 Spark "
+"SQL。任务由 Kyuubi 和 Spark 执行。SQL Session 等待超时后，可使用返回的 operation handle 查询原操作状态。详见 [Kyuubi "
+"Batch REST 与 SQL Session](guides/kyuubi-submission.md)。"

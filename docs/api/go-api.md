@@ -72,11 +72,11 @@ config, err := unifiedquery.LoadMetadataResolverConfigEnv("") // UQ_METADATA_CON
     "mode": "GRAVITINO_THEN_DIRECT",
     "direct": {
       "catalog": "analytics",
-      "engine": "postgresql",
-      "host": "postgres.example.internal",
-      "port": 5432,
+      "engine": "doris",
+      "host": "doris.example.internal",
+      "port": 9030,
       "username": "reader",
-      "password": "${POSTGRES_PASSWORD}",
+      "password": "${DORIS_PASSWORD}",
       "database": "analytics"
     },
     "gravitino": {
@@ -145,9 +145,9 @@ defer resolver.Close()
 
 The factory registers SQL drivers and builds DSNs; Hive uses the existing HiveServer2 Thrift transport. `Close` is idempotent and closes factory-owned resources. Zero port and empty database select engine defaults; an empty MySQL/Doris database defaults to `information_schema`. MySQL direct metadata defaults to preferred TLS negotiation. Unknown JSON fields and malformed logical catalog names fail with `INVALID_CONFIG`; catalog names accept ASCII letters, digits, `_`, `-`, `.`, and `$`, not whitespace or control characters.
 
-For `EngineDoris`, `Host` may contain ordered FE addresses such as `"fe-a,fe-b,fe-c:9031"`; addresses without a port use `Port`. JSON uses the existing `host` and `port` fields. Connections remain lazy, and each new physical connection honors its context. See [Doris FE connection failover](../guides/connection-pool.md#doris-fe-connection-failover).
-
 Hive direct accepts `AuthMechanism`, `TransportMode`, `HTTPPath`, `ConnectTimeout`, and `OperationTimeout`; defaults include PLAIN/NOSASL, binary, `cliservice`, and a 10-second connection timeout. CA files, certificate verification, and truststores are not in the metadata resolver's public configuration.
+
+The development SDK supports [Doris FE connection failover](../compatibility-matrix.md#doris-fe-connection-failover).
 
 ### Migration
 
@@ -186,6 +186,8 @@ Gravitino projects partition source columns into `PartitionKeys` and `PartitionK
 Only Gravitino supports `ListPartitions`; its maximum must be positive. Identity exposes representable values; range/list expose names and properties. SQL and Hive direct return `UNAVAILABLE`, with no direct fallback for this operation. Safe table properties populate `Properties`, `StorageFormat`, and `Location`; credentials and credential-bearing URLs are filtered. Lakehouse schema listing does not apply database-system filtering and should use `GRAVITINO_ONLY`.
 
 ### Native Doris catalogs
+
+This capability requires the development SDK.
 
 Use a `DirectOnly` resolver configured with `EngineDoris` to list native catalogs, browse databases and tables, and find an exact table name.
 

@@ -1,0 +1,171 @@
+# Simplified Chinese translations for Unified Query.
+msgid ""
+msgstr ""
+"Project-Id-Version: Unified Query\n"
+"Language: zh_CN\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Java guide"
+msgstr "Java 指南"
+
+msgid "Python guide"
+msgstr "Python 指南"
+
+msgid "Go metadata guide"
+msgstr "Go 元数据指南"
+
+msgid "Kyuubi submission"
+msgstr "Kyuubi 提交"
+
+msgid "Compatibility"
+msgstr "兼容性"
+
+msgid "SDK guides"
+msgstr "SDK 指南"
+
+msgid "Unified Query"
+msgstr "Unified Query"
+
+msgid "Run SQL and inspect database metadata"
+msgstr "运行 SQL，读取数据库元数据"
+
+msgid "Connect your application to Doris, ClickHouse, MySQL, PostgreSQL, or HiveServer2."
+msgstr "将应用连接到 Doris、ClickHouse、MySQL、PostgreSQL 或 HiveServer2。"
+
+msgid "SDK version **{{ sdk_version }}**"
+msgstr "SDK 版本 **{{ sdk_version }}**"
+
+msgid "[Get started](quickstart.md) [Compatibility](compatibility-matrix.md)"
+msgstr "[开始使用](quickstart.md) [兼容性](compatibility-matrix.md)"
+
+msgid "Query Doris events with Python"
+msgstr "用 Python 查询 Doris 事件"
+
+msgid "Result: `[101, 103]`"
+msgstr "结果为 `[101, 103]`"
+
+msgid "Choose an SDK"
+msgstr "选择 SDK"
+
+msgid "JVM"
+msgstr "JVM"
+
+msgid ""
+"Query, write, inspect metadata, and use Kyuubi with Scala's asynchronous API or Java's "
+"synchronous facade."
+msgstr "通过 Scala 异步 API 或 Java 同步接口，查询和写入数据、读取元数据，并使用 Kyuubi。"
+
+msgid "[Java guide](java-user-guide.md)"
+msgstr "[Java 指南](java-user-guide.md)"
+
+msgid "Python"
+msgstr "Python"
+
+msgid ""
+"Query, write, inspect metadata, and use Kyuubi with engine-specific connectors and "
+"pooled connections."
+msgstr "通过引擎连接器和连接池，查询和写入数据、读取元数据，并使用 Kyuubi。"
+
+msgid "[Python guide](python-user-guide.md)"
+msgstr "[Python 指南](python-user-guide.md)"
+
+msgid "Go"
+msgstr "Go"
+
+msgid ""
+"Read-only metadata for schemas, tables, and columns through direct connections or "
+"Gravitino."
+msgstr "通过直连或 Gravitino，只读访问 schema、表和字段元数据。"
+
+msgid "[Go guide](go-user-guide.md)"
+msgstr "[Go 指南](go-user-guide.md)"
+
+msgid "Operation coverage"
+msgstr "能力覆盖范围"
+
+msgid "Operation"
+msgstr "操作"
+
+msgid "JVM (Scala and Java)"
+msgstr "JVM（Scala 和 Java）"
+
+msgid "Business SQL, streaming, and pagination"
+msgstr "业务 SQL、流式读取和分页"
+
+msgid "Supported"
+msgstr "支持"
+
+msgid "—"
+msgstr "—"
+
+msgid "DDL and DML"
+msgstr "DDL 和 DML"
+
+msgid "Varies by engine"
+msgstr "取决于引擎"
+
+msgid "Varies by connector"
+msgstr "取决于连接器"
+
+msgid "Batch writes"
+msgstr "批量写入"
+
+msgid "Doris, ClickHouse, MySQL, PostgreSQL"
+msgstr "Doris、ClickHouse、MySQL、PostgreSQL"
+
+msgid "SQL resource estimates"
+msgstr "SQL 资源估算"
+
+msgid "Doris and ClickHouse"
+msgstr "Doris 和 ClickHouse"
+
+msgid "Spark application and SQL submission through Kyuubi"
+msgstr "通过 Kyuubi 提交 Spark 应用和 SQL"
+
+msgid "Metadata through Gravitino or direct connections"
+msgstr "通过 Gravitino 或直连读取元数据"
+
+msgid "Read-only metadata"
+msgstr "只读元数据"
+
+msgid ""
+"Java's synchronous facade covers queries, updates, and batch insertion. Streaming, "
+"pagination, table helpers, and metadata resolvers use [Scala interoperability](api"
+"/java-api.md#scala-interoperability-and-metadata)."
+msgstr ""
+"Java 同步接口支持查询、更新和批量插入。流式读取、分页、表操作辅助方法和元数据解析器通过 [Scala 互操作](api/java-api.md#scala-"
+"interoperability-and-metadata)调用。"
+
+msgid ""
+"See the [compatibility matrix](compatibility-matrix.md) for engine versions and "
+"operation limits."
+msgstr "引擎版本和操作限制见[兼容性矩阵](compatibility-matrix.md)。"
+
+msgid "Metadata with Gravitino"
+msgstr "通过 Gravitino 读取元数据"
+
+msgid ""
+"Read catalogs, schemas, tables, columns, and supported partitions from a Gravitino "
+"metalake. The SDK records the metadata source and fallback status. Business SQL uses a "
+"direct database connection."
+msgstr "从 Gravitino metalake 读取 catalog、schema、表、字段和受支持的分区。SDK 记录元数据来源和回退状态，业务 SQL 通过数据库直连执行。"
+
+msgid "[Connect to Gravitino](go-user-guide.md#gravitino-metadata) with the Go SDK."
+msgstr "使用 Go SDK [连接 Gravitino](go-user-guide.md#gravitino-metadata)。"
+
+msgid "This is the development documentation for the `master` branch. Build the SDK from source to try unreleased features."
+msgstr "这是 `master` 分支的开发文档。从源码构建 SDK 即可试用尚未发布的功能。"
+
+msgid "[Get started](quickstart.md) [Compatibility](compatibility-matrix.md) [SDK 2.1.0 documentation](https://unified-query.readthedocs.io/en/releases-2.1.0/)"
+msgstr "[开始使用](quickstart.md) [兼容性](compatibility-matrix.md) [SDK 2.1.0 正式文档](https://unified-query.readthedocs.io/en/releases-2.1.0/zh/)"
+
+msgid "In development"
+msgstr "开发中的功能"
+
+msgid "[Browse native Doris catalogs and find exact table names](compatibility-matrix.md#native-doris-catalogs)"
+msgstr "[浏览 Doris 原生 Catalog 并按表名精确查找](compatibility-matrix.md#native-doris-catalogs)"
+
+msgid "[Configure Doris FE connection failover](compatibility-matrix.md#doris-fe-connection-failover)"
+msgstr "[配置 Doris FE 连接故障转移](compatibility-matrix.md#doris-fe-connection-failover)"

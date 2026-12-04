@@ -1,0 +1,260 @@
+# Simplified Chinese translations for Unified Query.
+msgid ""
+msgstr ""
+"Project-Id-Version: Unified Query\n"
+"Language: zh_CN\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Unified Query Java API"
+msgstr "Unified Query Java API"
+
+msgid ""
+"`EngineUtilsJava` is a synchronous Java facade for engine registration, queries, batch "
+"insertion, and updates. Streaming, pagination, table helpers, and metadata resolver "
+"APIs use Scala interoperability. `KyuubiBatchClientJava` and the SQL Session wrapper "
+"are separate synchronous facades; see the [Kyuubi guide](../guides/kyuubi-"
+"submission.md)."
+msgstr ""
+"`EngineUtilsJava` 是用于引擎注册、查询、批量插入和更新的 Java 同步接口。流式读取、分页、表操作辅助方法和元数据解析器通过 Scala "
+"互操作调用。`KyuubiBatchClientJava` 和 SQL Session wrapper 是独立的同步接口，详见 [Kyuubi 指南](../guides"
+"/kyuubi-submission.md)。"
+
+msgid "Dependency and registration"
+msgstr "依赖与注册"
+
+msgid ""
+"The JVM artifact targets Java 11 and Scala binary 2.13. See [Install an "
+"SDK](../quickstart.md#install-an-sdk) for the Maven dependency for this documentation "
+"version."
+msgstr ""
+"JVM 制品面向 Java 11 和 Scala 二进制版本 2.13。本文档版本的 Maven 依赖见[安装 SDK](../quickstart.md#install-"
+"an-sdk)。"
+
+msgid "Use `MODULE$` to access Scala engine case objects:"
+msgstr "使用 `MODULE$` 访问 Scala 引擎 case object。"
+
+msgid "Engine"
+msgstr "引擎"
+
+msgid "Java reference"
+msgstr "Java 引用"
+
+msgid "Configuration"
+msgstr "配置"
+
+msgid "ClickHouse"
+msgstr "ClickHouse"
+
+msgid "`ClickHouseEngine$.MODULE$`"
+msgstr "`ClickHouseEngine$.MODULE$`"
+
+msgid "`ClickHouseConfig`"
+msgstr "`ClickHouseConfig`"
+
+msgid "Doris"
+msgstr "Doris"
+
+msgid "`DorisEngine$.MODULE$`"
+msgstr "`DorisEngine$.MODULE$`"
+
+msgid "`DorisConfig`"
+msgstr "`DorisConfig`"
+
+msgid "MySQL"
+msgstr "MySQL"
+
+msgid "`MySQLEngine$.MODULE$`"
+msgstr "`MySQLEngine$.MODULE$`"
+
+msgid "`MySQLConfig`"
+msgstr "`MySQLConfig`"
+
+msgid "PostgreSQL"
+msgstr "PostgreSQL"
+
+msgid "`PostgreSQLEngine$.MODULE$`"
+msgstr "`PostgreSQLEngine$.MODULE$`"
+
+msgid "`PostgreSQLConfig`"
+msgstr "`PostgreSQLConfig`"
+
+msgid "Hive"
+msgstr "Hive"
+
+msgid "`HiveEngine$.MODULE$`"
+msgstr "`HiveEngine$.MODULE$`"
+
+msgid "`HiveConfig`"
+msgstr "`HiveConfig`"
+
+msgid ""
+"Complex constructors expose Scala `Option` and immutable `Map`. Applications can load "
+"YAML with companion `apply(path)` methods or provide their own Java configuration "
+"adapter:"
+msgstr "复杂构造函数暴露 Scala `Option` 和不可变 `Map`。应用可通过伴生对象 `apply(path)` 从 YAML 加载，也可提供自己的 Java 配置适配器。"
+
+msgid "Facade methods"
+msgstr "同步接口方法"
+
+msgid "Method"
+msgstr "方法"
+
+msgid "Result"
+msgstr "返回值"
+
+msgid "Fixed timeout"
+msgstr "固定超时"
+
+msgid "`register(engine, config)`"
+msgstr "`register(engine, config)`"
+
+msgid "`void`"
+msgstr "`void`"
+
+msgid "Not applicable"
+msgstr "不适用"
+
+msgid "`query(engine, sql[, Object[] params])`"
+msgstr "`query(engine, sql[, Object[] params])`"
+
+msgid "JSON `String`"
+msgstr "JSON `String`"
+
+msgid "30 seconds"
+msgstr "30 秒"
+
+msgid "`estimateQuery(engine, sql[, Object[] params])`"
+msgstr "`estimateQuery(engine, sql[, Object[] params])`"
+
+msgid "`insert(engine, database, table, columns, Object[][] data)`"
+msgstr "`insert(engine, database, table, columns, Object[][] data)`"
+
+msgid "`long`"
+msgstr "`long`"
+
+msgid "300 seconds"
+msgstr "300 秒"
+
+msgid "`insert(..., data, batchSize, parallelism)`"
+msgstr "`insert(..., data, batchSize, parallelism)`"
+
+msgid "`insert(..., Iterator<Object[]> data, ...)`"
+msgstr "`insert(..., Iterator<Object[]> data, ...)`"
+
+msgid "`execute(engine, sql[, Object[] params])`"
+msgstr "`execute(engine, sql[, Object[] params])`"
+
+msgid "`int`"
+msgstr "`int`"
+
+msgid "Use Scala `EngineUtils` for asynchronous execution or custom waits."
+msgstr "异步执行或自定义等待时长使用 Scala `EngineUtils`。"
+
+msgid "Query and estimate"
+msgstr "查询与估算"
+
+msgid ""
+"Queries return JSON strings, not Java DTOs. Bind values as parameters and validate "
+"dynamic identifiers at the application boundary."
+msgstr "查询返回 JSON 字符串。通过参数绑定传递值，并在应用边界校验动态标识符。"
+
+msgid ""
+"`estimateQuery` returns the direct JSON serialization of `QueryResourceEstimate` "
+"(`scans`, `planCardinality`, `limitations`) without a `code/message/data` envelope. It "
+"supports ClickHouse and Doris. Estimates are not actual runtime metrics. ClickHouse "
+"MySQL wire rejects JVM estimates before pool creation; HTTP/JDBC remains supported."
+msgstr ""
+"`estimateQuery` 直接返回 `QueryResourceEstimate` 的 JSON 序列化结果，包含 `scans`、`planCardinality` "
+"和 `limitations`，没有 `code/message/data` 外层对象。支持 ClickHouse 和 Doris，结果是估算值。JVM 通过 "
+"ClickHouse MySQL wire 请求估算时，在创建连接池前拒绝，HTTP/JDBC 保持支持。"
+
+msgid "Batch insertion and updates"
+msgstr "批量插入与更新"
+
+msgid "Use `Iterator<Object[]>` for large inputs:"
+msgstr "大规模输入使用 `Iterator<Object[]>`。"
+
+msgid ""
+"Hive rejects batch insertion. ClickHouse provides no transaction rollback guarantee; "
+"Doris, MySQL, and PostgreSQL use transactions according to engine capability."
+msgstr "Hive 拒绝批量插入。ClickHouse 的事务回滚无保证，Doris、MySQL 和 PostgreSQL 按各自引擎能力使用事务。"
+
+msgid ""
+"`execute` calls `executeUpdateAsync`. Hive can execute compatible HiveQL; generic typed"
+" table creation and batch writes are not part of the facade."
+msgstr "`execute` 调用 `executeUpdateAsync`。Hive 可执行兼容的 HiveQL，同步接口不提供通用类型化建表或 Hive 批量写入。"
+
+msgid "Scala interoperability and metadata"
+msgstr "Scala 互操作与元数据"
+
+msgid ""
+"`EngineUtilsJava` does not expose streaming/pagination, table helpers, ID/bitmap "
+"insertion, pool statistics, or metadata resolvers. Encapsulate Scala "
+"`ExecutionContext`, `Future`, collections, `Option`, and `MODULE$` interop in an "
+"application adapter. The project does not declare a Scala-to-Java Future bridge "
+"dependency; callers may use `Await` with explicit timeouts and execution contexts. See "
+"the [Scala API](scala-api.md)."
+msgstr ""
+"`EngineUtilsJava` 未直接暴露流式读取、分页、表操作辅助方法、ID/bitmap 插入、连接池统计或元数据解析器。可在应用适配器中封装 Scala "
+"`ExecutionContext`、`Future`、集合、`Option` 和 `MODULE$` 互操作。项目未声明 Scala-to-Java Future "
+"bridge 依赖，调用方可使用带显式超时和执行上下文的 `Await`。详见 [Scala API](scala-api.md)。"
+
+msgid ""
+"Java can use Scala `GravitinoClient`, `MetadataResolverConfig.fromYaml`, "
+"`MetadataResolverFactory.newResolver`, and `MetadataResolver` directly. Modes are "
+"`GRAVITINO_ONLY`, `DIRECT_ONLY`, and `GRAVITINO_THEN_DIRECT`; the last requires both "
+"sources and fails with `INVALID_CONFIG` when one is missing. `listSchemas(catalog)` and"
+" `listSchemas(catalog, true)` are JVM overloads; `false` filters system schemas. Hive "
+"direct metadata uses HiveServer2."
+msgstr ""
+"Java 可直接使用 Scala 的 "
+"`GravitinoClient`、`MetadataResolverConfig.fromYaml`、`MetadataResolverFactory.newResolver`"
+" 和 `MetadataResolver`。模式为 `GRAVITINO_ONLY`、`DIRECT_ONLY` 和 "
+"`GRAVITINO_THEN_DIRECT`，最后一种需要两个来源，缺少其一返回 `INVALID_CONFIG`。`listSchemas(catalog)` 和 "
+"`listSchemas(catalog, true)` 是 JVM 重载，传入 `false` 过滤系统 schema。Hive 直连元数据使用 HiveServer2。"
+
+msgid ""
+"Gravitino `loadTable` maps partition source columns into "
+"`partitionKeys`/`isPartitionKey` without inventing transformed columns. Only Gravitino "
+"supports `listPartitions`, with a positive maximum and no direct fallback. Lakehouse "
+"generic supports Lance (`format=lance`); Iceberg retains representable format "
+"properties. Sensitive properties and credential-bearing URIs are filtered. Both "
+"Lakehouse providers return visible namespaces without database system-schema filtering "
+"and require `GRAVITINO_ONLY` because no direct provider exists. See the [compatibility "
+"matrix](../compatibility-matrix.md) for fallback and source differences."
+msgstr ""
+"Gravitino `loadTable` 将分区源字段映射到 `partitionKeys`/`isPartitionKey`，不合成转换后的字段。仅 Gravitino "
+"支持 `listPartitions`，其最大数量必须为正，此操作没有直连回退。Lakehouse generic 支持 "
+"Lance（`format=lance`），Iceberg 保留可表示的格式属性。敏感属性及含凭据的 URI 会被过滤。两种 Lakehouse provider 都返回可见"
+" namespace，且不应用数据库系统 schema 过滤。它们没有直连 provider，要求 `GRAVITINO_ONLY`。来源差异和回退见[兼容性表"
+"](../compatibility-matrix.md)。"
+
+msgid "Resources and errors"
+msgstr "资源与错误"
+
+msgid ""
+"Synchronous facade methods propagate underlying failures. Close pools on application "
+"shutdown and close streaming iterators through a `finally` block or Java-compatible "
+"close wrapper. Keep passwords and tokens in environment variables or protected "
+"configuration. Parameterized SQL does not replace identifier validation."
+msgstr ""
+"同步接口会传播底层失败。应用退出时关闭连接池，通过 `finally` 或兼容 Java 的关闭封装管理流式迭代器。密码和 Token "
+"通过环境变量或受保护配置提供，动态标识符仍需单独校验。"
+
+msgid ""
+"See the [Scala API](scala-api.md), [Java user guide](../java-user-guide.md), and "
+"[compatibility matrix](../compatibility-matrix.md)."
+msgstr ""
+"详见 [Scala API](scala-api.md)、[Java 使用指南](../java-user-guide.md)和[兼容性表"
+"](../compatibility-matrix.md)。"
+
+msgid "The development SDK supports [Doris FE connection failover](../compatibility-matrix.md#doris-fe-connection-failover)."
+msgstr "开发版 SDK 支持 [Doris FE 连接故障转移](../compatibility-matrix.md#doris-fe-connection-failover)。"
+
+msgid "Native Doris catalogs"
+msgstr "Doris 原生 Catalog"
+
+msgid "The development SDK exposes native catalog discovery through the Scala resolver. Call `listDorisCatalogs()`, `listDorisDatabases(catalog)`, `listDorisTables(catalog, database)`, or `findDorisTables(catalog, table)` on a `DIRECT_ONLY` Doris resolver. The four-argument lookup also accepts a `scala.Option<String>` database and an integer result limit. See [native Doris catalogs in the Scala API](scala-api.md#native-doris-catalogs)."
+msgstr "开发版 SDK 通过 Scala 解析器提供原生 Catalog 枚举。在 `DIRECT_ONLY` Doris 解析器上调用 `listDorisCatalogs()`、`listDorisDatabases(catalog)`、`listDorisTables(catalog, database)` 或 `findDorisTables(catalog, table)`。四参数查找方法还接受 `scala.Option<String>` 类型的数据库和整数结果上限。参见 [Scala API 中的 Doris 原生 Catalog](scala-api.md#native-doris-catalogs)。"

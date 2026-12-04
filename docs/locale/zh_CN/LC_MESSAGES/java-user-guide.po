@@ -1,0 +1,147 @@
+# Simplified Chinese translations for Unified Query.
+msgid ""
+msgstr ""
+"Project-Id-Version: Unified Query\n"
+"Language: zh_CN\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Java API"
+msgstr "Java API"
+
+msgid "Scala API"
+msgstr "Scala API"
+
+msgid "Java user guide"
+msgstr "Java 指南"
+
+msgid "Use `EngineUtilsJava` for synchronous queries, updates, and batch insertion."
+msgstr "使用 `EngineUtilsJava` 同步执行查询、更新和批量插入。"
+
+msgid "Common calls"
+msgstr "常用调用"
+
+msgid "Task"
+msgstr "任务"
+
+msgid "Call"
+msgstr "调用"
+
+msgid "Result"
+msgstr "返回值"
+
+msgid "Query rows"
+msgstr "查询多行"
+
+msgid "`query(engine, sql, params)`"
+msgstr "`query(engine, sql, params)`"
+
+msgid "JSON string"
+msgstr "JSON 字符串"
+
+msgid "Estimate a query"
+msgstr "估算查询"
+
+msgid "`estimateQuery(engine, sql, params)`"
+msgstr "`estimateQuery(engine, sql, params)`"
+
+msgid "JSON plan estimate"
+msgstr "JSON 格式的计划估算"
+
+msgid "Run DDL or DML"
+msgstr "执行 DDL 或 DML"
+
+msgid "`execute(engine, sql, params)`"
+msgstr "`execute(engine, sql, params)`"
+
+msgid "Affected row count"
+msgstr "受影响行数"
+
+msgid "Insert a batch"
+msgstr "批量插入"
+
+msgid "`insert(engine, database, table, columns, data)`"
+msgstr "`insert(engine, database, table, columns, data)`"
+
+msgid "Inserted row count"
+msgstr "插入行数"
+
+msgid ""
+"Queries and updates wait up to 30 seconds. Batch insertion waits up to 300 seconds and "
+"supports Doris, ClickHouse, MySQL, and PostgreSQL."
+msgstr "查询和更新最多等待 30 秒。批量插入最多等待 300 秒，支持 Doris、ClickHouse、MySQL 和 PostgreSQL。"
+
+msgid "Query Doris"
+msgstr "查询 Doris"
+
+#, python-brace-format
+msgid ""
+"Use JDK 11 and Maven. Save the {download}`example pom.xml <examples/doris/pom.xml>` as "
+"`pom.xml` in a new project directory."
+msgstr ""
+"使用 JDK 11 和 Maven。将 {download}`示例 pom.xml <examples/doris/pom.xml>` 保存为新建项目目录中的 "
+"`pom.xml`。"
+
+msgid ""
+"Create an empty Doris database. Export `DORIS_HOST`, `DORIS_PORT` (usually `9030`), "
+"`DORIS_DATABASE`, `DORIS_USERNAME`, and `DORIS_PASSWORD`."
+msgstr ""
+"创建一个空的 Doris 数据库。导出 `DORIS_HOST`、`DORIS_PORT`（通常为 "
+"`9030`）、`DORIS_DATABASE`、`DORIS_USERNAME` 和 `DORIS_PASSWORD`。"
+
+#, python-brace-format
+msgid ""
+"Download {download}`schema.sql </examples/doris/schema.sql>` to your example directory "
+"and load it once. The MySQL-compatible client prompts for the password."
+msgstr "把 {download}`schema.sql </examples/doris/schema.sql>` 下载到示例目录，执行一次导入。MySQL 协议客户端会提示输入密码。"
+
+msgid ""
+"The setup account needs permission to create and populate the table. The example uses "
+"one replica and one bucket."
+msgstr "初始化账号需要建表和插入数据的权限。示例使用一个副本和一个分桶。"
+
+msgid ""
+"From the project directory, save the program as `src/main/java/QueryDoris.java`. It "
+"passes the event type as a bound parameter and closes the shared pool."
+msgstr "在项目目录中，将程序保存为 `src/main/java/QueryDoris.java`。程序将事件类型作为绑定参数传入，并在结束时关闭共享连接池。"
+
+msgid "The query prints the matching event IDs as JSON."
+msgstr "查询以 JSON 格式输出匹配的事件 ID。"
+
+msgid "Metadata, streaming, and Spark"
+msgstr "元数据、流式读取与 Spark"
+
+msgid ""
+"Streaming, pagination, and metadata use [Scala interoperability](api/java-api.md#scala-"
+"interoperability-and-metadata). Close streaming iterators and resolvers after use."
+msgstr ""
+"流式读取、分页和元数据操作使用 [Scala 互操作接口](api/java-api.md#scala-interoperability-and-"
+"metadata)。用完后关闭流式迭代器和解析器。"
+
+msgid ""
+"[Inspect Gravitino metadata](api/java-api.md#scala-interoperability-and-metadata) with "
+"the JVM resolver."
+msgstr "使用 JVM 解析器[读取 Gravitino 元数据](api/java-api.md#scala-interoperability-and-metadata)。"
+
+msgid ""
+"[Submit Spark applications and SQL through Kyuubi](guides/kyuubi-submission.md#java-"
+"sql-session) with the synchronous Java clients."
+msgstr "使用同步 Java 客户端[通过 Kyuubi 提交 Spark 应用和 SQL](guides/kyuubi-submission.md#java-sql-session)。"
+
+msgid "Connection pools"
+msgstr "连接池"
+
+msgid "Register engine configuration at startup with `EngineUtilsJava.register`."
+msgstr "应用启动时使用 `EngineUtilsJava.register` 注册引擎配置。"
+
+msgid "Close all shared pools at shutdown with `EngineUtils.closeAllPools()`."
+msgstr "应用退出时使用 `EngineUtils.closeAllPools()` 关闭全部共享连接池。"
+
+msgid "Close streaming iterators and metadata resolvers after use."
+msgstr "用完后关闭流式迭代器和元数据解析器。"
+
+msgid ""
+"The [Java API](api/java-api.md) covers estimates, batch insertion, updates, and error "
+"handling."
+msgstr "[Java API](api/java-api.md) 介绍资源估算、批量插入、更新和错误处理。"

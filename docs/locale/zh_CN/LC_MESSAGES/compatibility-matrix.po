@@ -1,0 +1,227 @@
+# Simplified Chinese translations for Unified Query.
+msgid ""
+msgstr ""
+"Project-Id-Version: Unified Query\n"
+"Language: zh_CN\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Unified Query compatibility"
+msgstr "Unified Query 兼容性"
+
+msgid "Runtime requirements"
+msgstr "运行环境要求"
+
+msgid "SDK"
+msgstr "SDK"
+
+msgid "Runtime"
+msgstr "运行环境"
+
+msgid "JVM"
+msgstr "JVM"
+
+msgid "JDK 11, Scala 2.13.12"
+msgstr "JDK 11，Scala 2.13.12"
+
+msgid "Python"
+msgstr "Python"
+
+msgid "Python 3.12 or later"
+msgstr "Python 3.12 或更高版本"
+
+msgid "Go"
+msgstr "Go"
+
+msgid "Go 1.21 or later"
+msgstr "Go 1.21 或更高版本"
+
+msgid "Validated services"
+msgstr "已验证的服务"
+
+msgid "Service"
+msgstr "服务"
+
+msgid "Tested version"
+msgstr "测试版本"
+
+msgid "Validated scope"
+msgstr "验证范围"
+
+msgid "Doris"
+msgstr "Doris"
+
+msgid "3.0.6.2, 4.0.6"
+msgstr "3.0.6.2、4.0.6"
+
+msgid "JVM/Python queries, writes, estimates, and three-language metadata"
+msgstr "JVM/Python 查询、写入、资源估算和三端元数据"
+
+msgid "ClickHouse"
+msgstr "ClickHouse"
+
+msgid "23.3.22.3"
+msgstr "23.3.22.3"
+
+msgid "Default integration baseline and direct metadata"
+msgstr "默认集成基线和直连元数据"
+
+msgid "24.8.14.39, 26.8.1.2041"
+msgstr "24.8.14.39、26.8.1.2041"
+
+msgid "Direct metadata across the three SDKs"
+msgstr "三端 SDK 直连元数据"
+
+msgid "25.3.2.39"
+msgstr "25.3.2.39"
+
+msgid "JVM/Python plan-level resource estimates"
+msgstr "JVM/Python 计划级资源估算"
+
+msgid "MySQL"
+msgstr "MySQL"
+
+msgid "8.4.10"
+msgstr "8.4.10"
+
+msgid "JVM/Python queries and three-language metadata"
+msgstr "JVM/Python 查询和三端元数据"
+
+msgid "PostgreSQL"
+msgstr "PostgreSQL"
+
+msgid "16.14"
+msgstr "16.14"
+
+msgid "HiveServer2"
+msgstr "HiveServer2"
+
+msgid "4.2.0"
+msgstr "4.2.0"
+
+msgid "Gravitino"
+msgstr "Gravitino"
+
+msgid "1.3.1"
+msgstr "1.3.1"
+
+msgid "Metadata, fallback, and Lakehouse integration"
+msgstr "元数据、回退和 Lakehouse 集成"
+
+msgid "Operation limits"
+msgstr "操作限制"
+
+msgid "Capability"
+msgstr "能力"
+
+msgid "JVM and Python"
+msgstr "JVM 和 Python"
+
+msgid "Business SQL and writes"
+msgstr "业务 SQL 与写入"
+
+msgid "Supported with engine-specific limits"
+msgstr "支持，限制取决于引擎"
+
+msgid "Metadata only"
+msgstr "仅元数据"
+
+msgid "Batch writes"
+msgstr "批量写入"
+
+msgid "Doris, ClickHouse, MySQL, PostgreSQL"
+msgstr "Doris、ClickHouse、MySQL、PostgreSQL"
+
+msgid "Not provided"
+msgstr "未提供"
+
+msgid "Plan-level estimates"
+msgstr "计划级资源估算"
+
+msgid "Doris and ClickHouse"
+msgstr "Doris 和 ClickHouse"
+
+msgid "Metadata"
+msgstr "元数据"
+
+msgid "Gravitino or direct database connections"
+msgstr "Gravitino 或数据库直连"
+
+msgid "Kyuubi"
+msgstr "Kyuubi"
+
+msgid "Spark application and SQL submission"
+msgstr "提交 Spark 应用和 SQL"
+
+msgid ""
+"HiveServer2 supports queries and HiveQL updates. Generic typed table creation and batch"
+" writes are unavailable."
+msgstr "HiveServer2 支持查询和 HiveQL 更新，不提供通用类型化建表及批量写入。"
+
+msgid "ClickHouse does not guarantee rollback for batch writes."
+msgstr "ClickHouse 的批量写入不保证回滚。"
+
+msgid ""
+"Hive JDBC must be supplied separately for JVM applications. Python PostgreSQL and Hive "
+"drivers use the `postgres` and `hive` extras."
+msgstr "JVM 应用需要单独提供 Hive JDBC。Python 的 PostgreSQL 和 Hive 驱动分别使用 `postgres` 和 `hive` 可选依赖。"
+
+msgid "SQL estimates describe a plan. They are not measured execution metrics."
+msgstr "SQL 估算描述查询计划，不是实际运行指标。"
+
+msgid "Metadata and authentication"
+msgstr "元数据与认证"
+
+msgid ""
+"`GRAVITINO_THEN_DIRECT` requires both configurations and falls back only for eligible "
+"network, timeout, unavailable, and overloaded errors. Authentication and permission "
+"failures remain visible."
+msgstr "`GRAVITINO_THEN_DIRECT` 要求同时配置两个来源，仅对符合条件的网络、超时、不可用和过载错误执行回退。认证和权限错误会返回给调用方。"
+
+msgid ""
+"Gravitino supports partition listing when the catalog provides it. Direct metadata "
+"returns `UNAVAILABLE` for partitions."
+msgstr "catalog 支持时，Gravitino 可列出分区。直连元数据的分区操作返回 `UNAVAILABLE`。"
+
+msgid ""
+"HiveServer2 supports PLAIN and NOSASL. The server determines how PLAIN authenticates. "
+"Authentication failures do not trigger automatic downgrade."
+msgstr "HiveServer2 支持 PLAIN 和 NOSASL。PLAIN 的认证方式由服务端决定，认证失败不会自动降级。"
+
+msgid ""
+"Some database privileges cannot be determined and remain unknown. ClickHouse 23.3 falls"
+" back to `system.columns` when `SHOW FULL COLUMNS` is unsupported."
+msgstr "部分数据库权限无法确定，将保留为未知。ClickHouse 23.3 不支持 `SHOW FULL COLUMNS` 时回退到 `system.columns`。"
+
+msgid ""
+"See the Java, Python, and Go API pages for engine-specific configuration, metadata, and"
+" error details."
+msgstr "各引擎的配置、元数据和错误细节见 Java、Python 和 Go API 页面。"
+
+msgid "The development branch also has integration suites for native catalogs and FE connection failover on both Doris versions. These features require a development SDK built from source."
+msgstr "开发分支还针对上述两个 Doris 版本提供原生 Catalog 和 FE 连接故障转移的集成测试。这两项功能需要从源码构建开发版 SDK。"
+
+msgid "Native Doris catalogs"
+msgstr "Doris 原生 Catalog"
+
+msgid "The Doris-specific methods require a `DIRECT_ONLY` Doris resolver. They list visible native catalogs, databases, tables, and views. The common catalog methods still use the configured logical catalog."
+msgstr "Doris 专用方法需要使用 `DIRECT_ONLY` 模式的 Doris 解析器，可列出连接身份可见的原生 Catalog、数据库、表和视图。通用 Catalog 方法仍使用已配置的逻辑 Catalog。"
+
+msgid "Exact table lookup preserves case and underscores, and sorts matches by database. An optional database scopes the lookup to one `SHOW TABLES` query. Without it, the resolver first lists databases and may query each visible database."
+msgstr "精确查找保留表名的大小写和下划线，并按数据库对匹配结果排序。指定数据库时只执行一条 `SHOW TABLES`；未指定时，解析器先列出数据库，可能查询每个可见数据库。"
+
+msgid "A zero limit returns all visible matches. A positive limit reports truncation when another match is found. An empty result is successful when Doris reports no visible match. Server errors and timeouts remain visible to callers."
+msgstr "结果上限为零时返回所有可见匹配。上限为正数且发现更多匹配时标记截断。Doris 未返回可见匹配时，空结果表示查询成功。服务端错误和超时仍会返回给调用方。"
+
+msgid "Doris FE connection failover"
+msgstr "Doris FE 连接故障转移"
+
+msgid "JVM and Python connectors, and direct Doris metadata in all three SDKs, accept an ordered, comma-separated list of FE addresses in the existing `host` field. An address without a port uses the configured `port`. Use brackets for an IPv6 address with an explicit port."
+msgstr "JVM 和 Python 连接器，以及三端 SDK 的 Doris 直连元数据功能，都可在已有的 `host` 字段中填写按顺序排列、以逗号分隔的 FE 地址。未指定端口的地址使用配置中的 `port`。给 IPv6 地址指定端口时，使用方括号包裹地址。"
+
+msgid "SDK-managed pools try the next FE only after a communication failure while opening a physical connection. Permission, authentication, and missing-database errors surface immediately. The 10-second driver connection timeout applies per address, and Go also honors the connection context."
+msgstr "SDK 管理的连接池在建立物理连接时，只有遇到通信故障才会尝试下一个 FE。权限、身份验证和数据库不存在的错误会立即返回。每个地址的驱动连接超时为 10 秒，Go 还遵循连接上下文的限制。"
+
+msgid "Failures after SQL execution starts surface to the caller. The SDK does not replay SQL or migrate session state or transactions. JVM callers using `DorisConfig.jdbcUrl` directly follow [Connector/J failover behavior](https://github.com/mysql/mysql-connector-j/blob/8.4.0/src/main/user-impl/java/com/mysql/cj/jdbc/ha/FailoverConnectionProxy.java)."
+msgstr "SQL 开始执行后发生的故障会返回给调用方。SDK 不会重放 SQL，也不会迁移会话状态或事务。JVM 应用直接使用 `DorisConfig.jdbcUrl` 时，遵循 [Connector/J 的故障转移行为](https://github.com/mysql/mysql-connector-j/blob/8.4.0/src/main/user-impl/java/com/mysql/cj/jdbc/ha/FailoverConnectionProxy.java)。"

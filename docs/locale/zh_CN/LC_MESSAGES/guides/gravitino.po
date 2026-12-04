@@ -1,0 +1,111 @@
+# Simplified Chinese translations for Unified Query.
+msgid ""
+msgstr ""
+"Project-Id-Version: Unified Query\n"
+"Language: zh_CN\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Gravitino metadata"
+msgstr "Gravitino 元数据"
+
+msgid ""
+"Gravitino organizes registered catalogs in metalakes. Unified Query reads their "
+"schemas, tables, columns, and supported partitions through the metadata resolver. "
+"Scala, Java, Python, and Go share this model. SQL queries and writes connect directly "
+"to the target database."
+msgstr ""
+"Gravitino 通过 metalake 组织注册的 catalog。Unified Query 使用元数据解析器读取 "
+"schema、表、字段和受支持的分区。Scala、Java、Python 和 Go 共享该模型，SQL 查询与写入直接连接目标数据库。"
+
+msgid "Prepare demo metadata"
+msgstr "准备示例元数据"
+
+msgid ""
+"Use a local Gravitino 1.3.1 service with authentication disabled for this demo. These "
+"requests create a `uq_demo` metalake and register an orders table in a Generic "
+"Lakehouse catalog. The example reads registered metadata."
+msgstr ""
+"本示例使用关闭认证的本地 Gravitino 1.3.1 服务。以下请求创建 `uq_demo` metalake，并在 Generic Lakehouse catalog "
+"中注册订单表，后续示例读取这些已注册的元数据。"
+
+msgid ""
+"For an existing catalog, set the five connection and object variables to its values and"
+" use the registered table. Set `GRAVITINO_USERNAME` and `GRAVITINO_PASSWORD` if the "
+"service requires Basic Auth."
+msgstr ""
+"使用已有 catalog 时，将五个连接与对象变量设为实际值，并读取已注册的表。服务需要 Basic Auth 时，设置 `GRAVITINO_USERNAME` 和 "
+"`GRAVITINO_PASSWORD`。"
+
+msgid "Read columns with Python"
+msgstr "用 Python 读取字段"
+
+msgid ""
+"Install the [Python SDK](../quickstart.md#install-an-sdk). Save this as "
+"`gravitino_columns.py`."
+msgstr "安装 [Python SDK](../quickstart.md#install-an-sdk)，保存为 `gravitino_columns.py`。"
+
+msgid "The demo returns the metadata source followed by the two columns."
+msgstr "示例依次输出元数据来源和两个字段名。"
+
+msgid "Routing and fallback"
+msgstr "路由与回退"
+
+msgid "Mode"
+msgstr "模式"
+
+msgid "When to use it"
+msgstr "适用场景"
+
+msgid "`GRAVITINO_ONLY`"
+msgstr "`GRAVITINO_ONLY`"
+
+msgid "Read metadata from Gravitino, including Lakehouse catalogs."
+msgstr "从 Gravitino 读取元数据，包括湖仓目录。"
+
+msgid "`DIRECT_ONLY`"
+msgstr "`DIRECT_ONLY`"
+
+msgid "Read metadata from a database using explicit direct credentials."
+msgstr "使用明确提供的直连凭据，从数据库读取元数据。"
+
+msgid "`GRAVITINO_THEN_DIRECT`"
+msgstr "`GRAVITINO_THEN_DIRECT`"
+
+msgid ""
+"Prefer Gravitino and enable direct fallback for one logical catalog. Configure both "
+"sources."
+msgstr "优先使用 Gravitino，并为一个逻辑目录启用直连回退。两种来源都需要配置。"
+
+msgid "Network, timeout, unavailable, and overloaded errors can trigger fallback."
+msgstr "网络异常、超时、服务不可用和过载可以触发回退。"
+
+msgid ""
+"Authentication, permission, missing-object, mapping, cancellation, and certificate "
+"errors return to the caller."
+msgstr "认证、权限、对象不存在、映射、取消和证书错误会返回给调用方。"
+
+msgid "See the [fallback rules](../compatibility-matrix.md#errors-and-fallback)."
+msgstr "详情见[回退规则](../compatibility-matrix.md#errors-and-fallback)。"
+
+msgid "SDK references"
+msgstr "SDK 参考"
+
+msgid ""
+"The resolver exposes catalog and schema listing, table loading, columns, and source "
+"information across all three SDKs. Gravitino partition listing depends on catalog "
+"support. The [compatibility matrix](../compatibility-matrix.md#metadata-objects-and-"
+"privileges) describes source-specific fields and unknown permissions."
+msgstr ""
+"三端解析器均提供 catalog 和 schema 列表、表加载、字段和来源信息。Gravitino 分区列表取决于 catalog 支持。[兼容性表"
+"](../compatibility-matrix.md#metadata-objects-and-privileges)说明各来源的字段差异和未知权限。"
+
+msgid ""
+"[Scala](../api/scala-api.md#metadata-resolver) · [Java](../api/java-api.md#scala-"
+"interoperability-and-metadata) · [Python](../api/python-api.md#metadata-resolver) · "
+"[Go](../api/go-api.md#resolver-operations)"
+msgstr ""
+"[Scala](../api/scala-api.md#metadata-resolver) · [Java](../api/java-api.md#scala-"
+"interoperability-and-metadata) · [Python](../api/python-api.md#metadata-resolver) · "
+"[Go](../api/go-api.md#resolver-operations)"

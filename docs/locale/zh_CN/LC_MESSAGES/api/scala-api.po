@@ -1,0 +1,452 @@
+# Simplified Chinese translations for Unified Query.
+msgid ""
+msgstr ""
+"Project-Id-Version: Unified Query\n"
+"Language: zh_CN\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Unified Query Scala API"
+msgstr "Unified Query Scala API"
+
+msgid ""
+"`EngineUtils` provides access to Doris, ClickHouse, MySQL, PostgreSQL, and Hive. "
+"Register engine configuration before database operations. For Java, see the [Java API"
+"](java-api.md)."
+msgstr ""
+"`EngineUtils` 提供 Doris、ClickHouse、MySQL、PostgreSQL 和 Hive 访问。执行数据库操作前应注册引擎配置。Java 使用方式见"
+" [Java API](java-api.md)。"
+
+msgid ""
+"Kyuubi Batch REST and Spark SQL Session use the separate "
+"`com.portofino.unifiedquery.submission` API, not a database `Engine`. The SQL Session "
+"wait window defaults to 300 seconds and can return a reusable operation handle. See the"
+" [Kyuubi guide](../guides/kyuubi-submission.md)."
+msgstr ""
+"Kyuubi Batch REST 和 Spark SQL Session 使用独立的 `com.portofino.unifiedquery.submission` "
+"API，不通过数据库 `Engine` 调用。SQL Session 默认等待 300 秒，可返回可复用的 operation handle，详见 [Kyuubi "
+"指南](../guides/kyuubi-submission.md)。"
+
+msgid "Dependency and configuration"
+msgstr "依赖与配置"
+
+msgid ""
+"The JVM artifact targets Java 11 and uses Scala 2.13.12. See [Install an "
+"SDK](../quickstart.md#install-an-sdk) for the Maven dependency for this documentation "
+"version."
+msgstr ""
+"JVM 制品面向 Java 11，使用 Scala 2.13.12。本文档版本的 Maven 依赖见[安装 SDK](../quickstart.md#install-an-"
+"sdk)。"
+
+msgid ""
+"Hive JDBC is optional; supply a standalone driver compatible with the target "
+"HiveServer2. See the [compatibility matrix](../compatibility-matrix.md)."
+msgstr ""
+"Hive JDBC 为可选依赖，应提供与目标 HiveServer2 兼容的 standalone 驱动，详见[兼容性表](../compatibility-"
+"matrix.md)。"
+
+msgid "Engine"
+msgstr "引擎"
+
+msgid "Configuration"
+msgstr "配置"
+
+msgid "Notes"
+msgstr "说明"
+
+msgid "`ClickHouseEngine`"
+msgstr "`ClickHouseEngine`"
+
+msgid "`ClickHouseConfig`"
+msgstr "`ClickHouseConfig`"
+
+msgid "HTTP/clickhouse, native/tcp, and MySQL wire; direct metadata defaults to native TCP 9000"
+msgstr "HTTP/clickhouse、native/tcp 和 MySQL wire，直连元数据默认使用 native TCP 9000"
+
+msgid "`DorisEngine`"
+msgstr "`DorisEngine`"
+
+msgid "`DorisConfig`"
+msgstr "`DorisConfig`"
+
+msgid "MySQL Connector/J"
+msgstr "MySQL Connector/J"
+
+msgid "`MySQLEngine`"
+msgstr "`MySQLEngine`"
+
+msgid "`MySQLConfig`"
+msgstr "`MySQLConfig`"
+
+msgid "SSL, timeouts, read-only, and datasource properties"
+msgstr "SSL、超时、只读模式和 datasource 属性"
+
+msgid "`PostgreSQLEngine`"
+msgstr "`PostgreSQLEngine`"
+
+msgid "`PostgreSQLConfig`"
+msgstr "`PostgreSQLConfig`"
+
+msgid "Schema, SSL, and query timeout"
+msgstr "Schema、SSL 和查询超时"
+
+msgid "`HiveEngine`"
+msgstr "`HiveEngine`"
+
+msgid "`HiveConfig`"
+msgstr "`HiveConfig`"
+
+msgid "HiveServer2; generic table creation and batch insertion are unsupported"
+msgstr "HiveServer2，不支持通用建表与批量插入"
+
+msgid ""
+"Configuration companions also accept a YAML path, for example "
+"`DorisConfig(\"./application.yml\")`. Filesystem paths take precedence over classpath "
+"resources. Keep credentials in protected configuration or environment variables."
+msgstr ""
+"配置伴生对象也接受 YAML 路径，例如 `DorisConfig(\"./application.yml\")`。文件系统路径优先于 classpath "
+"资源，凭据应保存在受保护配置或环境变量中。"
+
+msgid ""
+"Hive supports binary/http transport and requires a nonempty HTTP path for HTTP. PLAIN "
+"submits credentials to the server's LDAP/CUSTOM/PAM/NONE implementation; NOSASL "
+"requires a server configured without SASL. Authentication failures do not downgrade. "
+"YAML top-level authentication, transport, HTTP path, and TLS fields override "
+"corresponding legacy `sessionVariables` only when explicitly present. "
+"`withConnectionOptions` supplies a complete new options object."
+msgstr ""
+"Hive 支持 binary/http 传输，HTTP 模式要求非空 HTTP path。PLAIN 将凭据提交给服务端的 LDAP/CUSTOM/PAM/NONE "
+"实现，NOSASL 要求服务端关闭 SASL。认证失败不会自动降级。YAML 顶层认证、传输、HTTP path 和 TLS 字段仅在显式出现时覆盖对应旧版 "
+"`sessionVariables`。`withConnectionOptions` 提供完整的新选项对象。"
+
+msgid "Queries"
+msgstr "查询"
+
+msgid "Async methods require an implicit `ExecutionContext`:"
+msgstr "异步方法需要隐式 `ExecutionContext`。"
+
+msgid "Method"
+msgstr "方法"
+
+msgid "Result"
+msgstr "返回值"
+
+msgid "Behavior"
+msgstr "行为"
+
+msgid "`queryAsync(engine, sql, params)`"
+msgstr "`queryAsync(engine, sql, params)`"
+
+msgid "`Future[List[Map[String, Any]]]`"
+msgstr "`Future[List[Map[String, Any]]]`"
+
+msgid "All rows"
+msgstr "全部结果行"
+
+msgid "`queryFirst(engine, sql, params)`"
+msgstr "`queryFirst(engine, sql, params)`"
+
+msgid "`Future[Option[Map[String, Any]]]`"
+msgstr "`Future[Option[Map[String, Any]]]`"
+
+msgid "First row"
+msgstr "首行"
+
+msgid "`queryPage(engine, sql, offset, limit, params)`"
+msgstr "`queryPage(engine, sql, offset, limit, params)`"
+
+msgid "Zero-based pagination"
+msgstr "从零开始的分页"
+
+msgid "`queryIterator(engine, sql, params, fetchSize)`"
+msgstr "`queryIterator(engine, sql, params, fetchSize)`"
+
+msgid "`Iterator[...] with AutoCloseable`"
+msgstr "`Iterator[...] with AutoCloseable`"
+
+msgid "Row iteration, default fetch size 1000"
+msgstr "逐行迭代，默认 fetch size 为 1000"
+
+msgid "`queryConsumeAsync(engine, sql, params)(consumeRow)`"
+msgstr "`queryConsumeAsync(engine, sql, params)(consumeRow)`"
+
+msgid "`Future[Unit]`"
+msgstr "`Future[Unit]`"
+
+msgid "Row callback"
+msgstr "逐行回调"
+
+msgid "`explainQueryAsync(engine, sql, params)`"
+msgstr "`explainQueryAsync(engine, sql, params)`"
+
+msgid "`Future[String]`"
+msgstr "`Future[String]`"
+
+msgid "Query plan"
+msgstr "查询计划"
+
+msgid "`estimateQueryAsync(engine, sql, params)`"
+msgstr "`estimateQueryAsync(engine, sql, params)`"
+
+msgid "`Future[QueryResourceEstimate]`"
+msgstr "`Future[QueryResourceEstimate]`"
+
+msgid "ClickHouse/Doris plan-level estimate"
+msgstr "ClickHouse/Doris 计划级估算"
+
+msgid ""
+"`queryIterator` holds a JDBC connection and must be exhausted or closed. Iterating rows"
+" does not guarantee that the JDBC driver fetches them incrementally. With the default "
+"Doris connection configuration, a positive fetch size alone does not prevent "
+"Connector/J from buffering the result."
+msgstr ""
+"`queryIterator` 持有 JDBC 连接，必须耗尽或关闭。逐行迭代不能保证 JDBC 驱动增量拉取数据。在 Doris 默认连接配置下，仅设置正数 fetch "
+"size 不能阻止 Connector/J 缓存结果。"
+
+msgid ""
+"PostgreSQL streaming holds a query-specific transaction while the iterator is open. "
+"Hive pagination fetches a bounded `LIMIT (offset + limit)` prefix and discards the "
+"offset locally."
+msgstr "PostgreSQL 流式迭代器在打开期间持有本次查询的事务。Hive 分页获取有界的 `LIMIT (offset + limit)` 前缀，再在本地丢弃 offset 行。"
+
+msgid ""
+"`QueryResourceEstimate` includes per-scan estimated rows, Doris plan cardinality, "
+"pruning before/after values, and limitation codes. Estimated reads and optimizer "
+"cardinality are not runtime metrics. MySQL, PostgreSQL, Hive, and JVM ClickHouse MySQL "
+"wire reject this API; the latter is rejected before pool creation. Executable "
+"expression subqueries yield `RESOURCE_EXPLAIN_SKIPPED_EXECUTABLE_SUBQUERY`; ambiguous "
+"repeated scans yield `SCAN_ESTIMATE_CORRELATION_UNAVAILABLE`."
+msgstr ""
+"`QueryResourceEstimate` 包含每次扫描的估算行数、Doris "
+"计划基数、裁剪前后值和限制代码。估算读取量与优化器基数属于计划信息。MySQL、PostgreSQL、Hive 和 JVM ClickHouse MySQL wire 拒绝此"
+" API，后者在创建连接池前拒绝。可执行表达式子查询产生 "
+"`RESOURCE_EXPLAIN_SKIPPED_EXECUTABLE_SUBQUERY`，无法明确关联的重复扫描产生 "
+"`SCAN_ESTIMATE_CORRELATION_UNAVAILABLE`。"
+
+msgid "Table operations and writes"
+msgstr "表操作与写入"
+
+msgid "`executeUpdateAsync(engine, sql, params)`"
+msgstr "`executeUpdateAsync(engine, sql, params)`"
+
+msgid "`Future[Int]`"
+msgstr "`Future[Int]`"
+
+msgid "`tableExistsAsync(engine, database, tableName)`"
+msgstr "`tableExistsAsync(engine, database, tableName)`"
+
+msgid "`Future[Boolean]`"
+msgstr "`Future[Boolean]`"
+
+msgid "`describeTableAsync(engine, database, tableName)`"
+msgstr "`describeTableAsync(engine, database, tableName)`"
+
+msgid "`createTableAsync(engine, database, tableName, columns, orderBy)`"
+msgstr "`createTableAsync(engine, database, tableName, columns, orderBy)`"
+
+msgid "`Future[(String, String)]`"
+msgstr "`Future[(String, String)]`"
+
+msgid "`dropTableAsync(engine, database, tableName, throwIfNotExists)`"
+msgstr "`dropTableAsync(engine, database, tableName, throwIfNotExists)`"
+
+msgid ""
+"`createTableAsync` reuses an existing table or creates one; there is no "
+"`getOrCreateTableAsync`. Hive rejects generic typed creation, but reviewed HiveQL can "
+"use `executeUpdateAsync`."
+msgstr ""
+"`createTableAsync` 复用已有表或创建新表，SDK 未提供 `getOrCreateTableAsync`。Hive 拒绝通用类型化建表，经过审阅的 "
+"HiveQL 可通过 `executeUpdateAsync` 执行。"
+
+msgid "Defaults"
+msgstr "默认值"
+
+msgid "`insertBatchAsync`"
+msgstr "`insertBatchAsync`"
+
+msgid "`batchSize=1000`, `parallelism=4`"
+msgstr "`batchSize=1000`, `parallelism=4`"
+
+msgid "`Future[Long]`"
+msgstr "`Future[Long]`"
+
+msgid "`insertIdsAsync`"
+msgstr "`insertIdsAsync`"
+
+msgid "`batchSize=1000`"
+msgstr "`batchSize=1000`"
+
+msgid "`Future[(String, String, Long)]`"
+msgstr "`Future[(String, String, Long)]`"
+
+msgid "`insertRoaringBitmapAsync`"
+msgstr "`insertRoaringBitmapAsync`"
+
+msgid ""
+"The ID and bitmap methods create or reuse the target table and return database, table, "
+"and count:"
+msgstr "ID 和 bitmap 方法创建或复用目标表，并返回数据库、表名和数量。"
+
+msgid ""
+"Hive rejects these batch writes. ClickHouse does not guarantee rollback; other "
+"supported JDBC engines use transactions according to their capability."
+msgstr "Hive 拒绝这些批量写入。ClickHouse 的回滚无保证，其他受支持的 JDBC 引擎按自身能力使用事务。"
+
+msgid "Pool lifecycle and legacy clients"
+msgstr "连接池生命周期与旧版客户端"
+
+msgid ""
+"`register`/`registerEngine` register configuration; `getSharedPools`, `getPoolStats`, "
+"and `getAllPoolStats` expose pool information. `preloadPools` warms pools, "
+"`evictIdleConnections` evicts idle connections, `closePool`/`closeAllPools` close them,"
+" and `registerShutdownHook` registers an idempotent JVM hook. Register at startup and "
+"close at shutdown."
+msgstr ""
+"`register`/`registerEngine` 注册配置，`getSharedPools`、`getPoolStats` 和 `getAllPoolStats` "
+"提供连接池信息。`preloadPools` 预热连接池，`evictIdleConnections` 清退空闲连接，`closePool`/`closeAllPools` "
+"关闭连接池，`registerShutdownHook` 注册幂等 JVM 关闭钩子。应用启动时注册，退出时关闭。"
+
+msgid ""
+"`GravitinoClient` and `ClickHouseMetadataClient` remain independent of "
+"`MetadataResolver`. Their targeted `fetch*` methods avoid unbounded full enumeration. "
+"Legacy `fetchAllMetadata` is lenient; `fetchAllMetadataStrict` fails on the first "
+"request or mapping error and `fetchAllMetadataLenient` returns partial results and "
+"errors. Full metadata traversal has no count or pagination limit and can make many "
+"serial requests and materialize large JSON results."
+msgstr ""
+"`GravitinoClient` 和 `ClickHouseMetadataClient` 独立于 `MetadataResolver`。定向 `fetch*` "
+"方法可减少无界完整枚举。旧版 `fetchAllMetadata` 采用宽松模式，`fetchAllMetadataStrict` "
+"在首次请求或映射错误时失败，`fetchAllMetadataLenient` 返回部分结果与错误。完整遍历没有数量或分页上限，可能顺序发起大量请求并物化大型 JSON "
+"结果。"
+
+msgid "Metadata resolver"
+msgstr "元数据解析器"
+
+#, python-brace-format
+msgid ""
+"Gravitino also accepts a full `uri`, which takes precedence over host/port and rejects "
+"userinfo, query, and fragment. `${...}` in the example is illustrative: `fromYaml` does"
+" not expand environment variables. Inject real credentials through protected "
+"configuration before parsing. `httpTimeoutSeconds` defaults to 10 seconds per Gravitino"
+" HTTP request; configuration `toString` redacts passwords."
+msgstr ""
+"Gravitino 也接受完整 `uri`，优先于主机与端口，并拒绝 userinfo、query 和 fragment。示例中的 `${...}` "
+"仅为示意，`fromYaml` 不展开环境变量。解析前应通过受保护配置注入真实凭据。`httpTimeoutSeconds` 默认每次 Gravitino HTTP 请求 "
+"10 秒，配置 `toString` 对密码脱敏。"
+
+msgid ""
+"`DIRECT_ONLY` requires direct configuration; `GRAVITINO_ONLY` requires a Gravitino "
+"connection and metalake; `GRAVITINO_THEN_DIRECT` requires both. Missing fields fail "
+"with `INVALID_CONFIG` before resources are created. One direct resolver binds one "
+"logical catalog, defaulting to the canonical engine name. Unknown "
+"metadata/direct/gravitino/connection fields fail closed. `fromResolverMap` rejects "
+"unrelated root sections; `fromYaml` and `fromApplicationMap` allow application "
+"sections. Catalog names accept ASCII letters, digits, `_`, `-`, `.`, and `$`, not "
+"whitespace or controls."
+msgstr ""
+"`DIRECT_ONLY` 要求直连配置，`GRAVITINO_ONLY` 要求 Gravitino 连接和 metalake，`GRAVITINO_THEN_DIRECT`"
+" 要求两者。缺失字段在创建资源前返回 `INVALID_CONFIG`。一个直连解析器绑定一个逻辑 catalog，默认使用引擎规范名称。未知 "
+"metadata/direct/gravitino/connection 字段直接失败。`fromResolverMap` 拒绝无关根节点，`fromYaml` 和 "
+"`fromApplicationMap` 允许应用配置节。catalog 名允许 ASCII 字母、数字、`_`、`-`、`.` 和 `$`，拒绝空白与控制字符。"
+
+msgid ""
+"`listSchemas(catalog)` equals the explicit `true` overload; `false` filters system "
+"schemas. Lakehouse generic and Iceberg return visible namespaces without database-"
+"system filtering and require `GRAVITINO_ONLY`, since no direct provider exists. "
+"`GRAVITINO_ONLY.listCatalogs` returns all visible catalogs; Gravitino-then-direct "
+"returns the bound catalog only. A missing catalog after successful Gravitino access is "
+"`NOT_FOUND`, not fallback."
+msgstr ""
+"`listSchemas(catalog)` 等同于显式传入 `true`，传入 `false` 过滤系统 schema。Lakehouse generic 和 "
+"Iceberg 返回可见 namespace，不应用数据库系统 schema 过滤，两者无直连 provider，要求 "
+"`GRAVITINO_ONLY`。`GRAVITINO_ONLY.listCatalogs` 返回全部可见 catalog，Gravitino-then-direct "
+"只返回绑定的 catalog。成功访问 Gravitino 后发现 catalog 缺失时返回 `NOT_FOUND`。"
+
+msgid ""
+"`loadTable` projects partition source columns into `partitionKeys` and `isPartitionKey`"
+" without fabricating transformed columns. Supported structured types map recursively to"
+" stable strings; malformed types fail as `MAPPING` with field context, not the full "
+"response. Successful Gravitino responses are limited to 10 MiB and nesting to 64 "
+"levels. Nonzero Gravitino response codes retain sanitized server details. Only "
+"Gravitino supports `listPartitions`; its maximum must be positive and it does not fall "
+"back to direct."
+msgstr ""
+"`loadTable` 将分区源字段投影到 `partitionKeys` 和 "
+"`isPartitionKey`，不合成转换后的字段。支持的结构化类型递归映射为稳定字符串，非法类型返回 `MAPPING` 与字段上下文，不包含完整响应。Gravitino"
+" 成功响应最多 10 MiB，嵌套最多 64 层。非零 Gravitino 响应码保留脱敏服务端细节。仅 Gravitino 支持 "
+"`listPartitions`，最大数量必须为正，此操作没有直连回退。"
+
+msgid ""
+"Safe table properties populate `properties`, `storageFormat`, and `location`; "
+"credentials and credential-bearing URIs are filtered. Generic Lakehouse supports Lance "
+"(`format=lance`), while Iceberg projects representable partition source columns."
+msgstr ""
+"安全表属性填入 `properties`、`storageFormat` 和 `location`，凭据与含凭据的 URI 会被过滤。Generic Lakehouse 支持"
+" Lance（`format=lance`），Iceberg 投影可表示的分区源字段。"
+
+msgid ""
+"`listDatabasePrivileges` returns six `Option[Boolean]` fields. ClickHouse direct uses "
+"database-level `CHECK GRANT`; Gravitino returns unknown values where it cannot "
+"determine native privileges. ClickHouse 23.3 falls back to `system.columns` for "
+"unsupported `SHOW FULL COLUMNS` and reports unknown privileges when `CHECK GRANT` is "
+"unavailable. Distributed capability also checks cluster visibility, engine permission, "
+"and `REMOTE ON *.*`; indeterminate results remain `None`. Doris maps global, `internal`"
+" catalog, and database-level `SELECT_PRIV`/`LOAD_PRIV` to read/write rights; table "
+"grants are not promoted and create-table/Distributed rights remain unknown. Hive rights"
+" remain unknown and partitions return `UNAVAILABLE`."
+msgstr ""
+"`listDatabasePrivileges` 返回六个 `Option[Boolean]` 字段。ClickHouse 直连使用数据库级 `CHECK "
+"GRANT`，Gravitino 对无法确定的原生权限返回未知值。ClickHouse 23.3 不支持 `SHOW FULL COLUMNS` 时回退到 "
+"`system.columns`，`CHECK GRANT` 不可用时保留未知权限。分布式能力还检查集群可见性、引擎权限和 `REMOTE ON *.*`，无法确定时保留 "
+"`None`。Doris 将全局、`internal` catalog 和数据库的 `SELECT_PRIV`/`LOAD_PRIV` "
+"映射为读写权限，表级授权不提升为数据库权限，建表/Distributed 权限保留未知。Hive 权限保留未知，分区操作返回 `UNAVAILABLE`。"
+
+msgid ""
+"MySQL and Doris enumerate all identity-visible databases; the configured database is an"
+" initial connection target. PostgreSQL enumerates visible schemas in the configured "
+"physical database. Instance/database engine names are compatibility aliases. Hive "
+"direct supports PLAIN/NOSASL, binary/http, HTTP path, and integer-second "
+"connection/operation timeouts, with legacy `queryTimeoutSeconds` compatibility. It does"
+" not expose CA files, verification, or truststore fields in resolver configuration."
+msgstr ""
+"MySQL 和 Doris 枚举当前身份可见的全部数据库，配置的数据库作为初始连接目标。PostgreSQL 枚举配置物理数据库中的可见 "
+"schema。instance/database 引擎名为兼容别名。Hive 直连支持 PLAIN/NOSASL、binary/http、HTTP "
+"path、整数秒的连接与操作超时，并兼容旧版 `queryTimeoutSeconds`。解析器配置未提供 CA 文件、验证开关或 truststore 字段。"
+
+msgid ""
+"Direct catalogs use `catalogType=RELATIONAL` with `engine`, `database`, and "
+"`metadataTransport` properties (`sql` or `hiveserver2`). `MetadataResult` reports "
+"source, fallback, and sanitized reason. See the [compatibility matrix"
+"](../compatibility-matrix.md) for fallback and source-specific behavior."
+msgstr ""
+"直连 catalog 使用 `catalogType=RELATIONAL`，并包含 `engine`、`database` 和 `metadataTransport` "
+"属性，传输值为 `sql` 或 `hiveserver2`。`MetadataResult` 报告来源、是否回退和脱敏原因。来源差异与回退规则见[兼容性表"
+"](../compatibility-matrix.md)。"
+
+msgid "Safety"
+msgstr "安全"
+
+msgid ""
+"Bind SQL values and validate identifiers. Handle failed Futures at application "
+"boundaries. Keep passwords, tokens, certificate passwords, and complete connection "
+"strings out of logs. Close streaming iterators and resolvers. See the [Java API](java-"
+"api.md) and [compatibility matrix](../compatibility-matrix.md)."
+msgstr ""
+"绑定 SQL 值并校验标识符，在应用边界处理失败的 Future。避免在日志中记录密码、Token、证书密码和完整连接字符串。关闭流式迭代器与解析器，详见 [Java API"
+"](java-api.md)和[兼容性表](../compatibility-matrix.md)。"
+
+msgid "The development SDK supports [Doris FE connection failover](../compatibility-matrix.md#doris-fe-connection-failover)."
+msgstr "开发版 SDK 支持 [Doris FE 连接故障转移](../compatibility-matrix.md#doris-fe-connection-failover)。"
+
+msgid "Native Doris catalogs"
+msgstr "Doris 原生 Catalog"
+
+msgid "This capability requires the development SDK."
+msgstr "此功能需要开发版 SDK。"
+
+msgid "Use these methods on a `DIRECT_ONLY` resolver configured with engine `doris`. The names returned by `listDorisCatalogs` are Doris catalog names. The common `listCatalogs` method continues to return the configured logical catalog."
+msgstr "在引擎为 `doris`、模式为 `DIRECT_ONLY` 的解析器中调用下列方法。`listDorisCatalogs` 返回 Doris 原生 Catalog 名称，通用方法 `listCatalogs` 仍返回已配置的逻辑 Catalog。"
+
+msgid "Read the references from `result.data.matches`. Each reference has a catalog, database, table name, and quoted `qualifiedName` usable in SQL. A zero limit returns all visible exact matches. A positive limit sets `truncated` when the lookup encounters an additional match. See the [lookup semantics](../compatibility-matrix.md#native-doris-catalogs)."
+msgstr "从 `result.data.matches` 读取表引用。每个引用包含 Catalog、数据库、表名和可用于 SQL 的带引号限定名 `qualifiedName`。上限为零时返回所有可见的精确匹配；上限为正数且找到额外匹配时将 `truncated` 设为真。参见[查找语义](../compatibility-matrix.md#native-doris-catalogs)。"

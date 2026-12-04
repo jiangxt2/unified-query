@@ -1,63 +1,110 @@
-# Unified Query documentation
+---
+html_theme.sidebar_secondary.remove: true
+---
 
-Unified Query connects applications to Doris, ClickHouse, MySQL, PostgreSQL, and HiveServer2. Use Scala, Java, or Python to run SQL and perform engine-specific writes. Use any of the SDKs, including Go, to inspect metadata.
+(unified-query-documentation)=
+# Unified Query
 
-```{only} sdk_preview
-This preview reflects the source checkout. Use the checkout to try the APIs described here.
+::::{container} uq-hero
+:::{container} uq-hero-copy
+```{rubric} Run SQL and inspect database metadata
 ```
 
-```{only} sdk_release
-This documentation applies to Unified Query **{{ sdk_version }}**.
+Connect your application to Doris, ClickHouse, MySQL, PostgreSQL, or HiveServer2.
+
+This is the development documentation for the `master` branch. Build the SDK from source to try unreleased features.
+
+```{container} uq-actions
+[Get started](quickstart.md)
+[Compatibility](compatibility-matrix.md)
+[SDK 2.1.0 documentation](https://unified-query.readthedocs.io/en/releases-2.1.0/)
+```
+:::
+
+:::{container} uq-hero-example
+```{rubric} Query Doris events with Python
 ```
 
-- [Quickstart](quickstart.md) walks through a first query or metadata request.
-- [Key concepts](concepts.md) explains how to choose an SDK and an execution path.
-- [Compatibility](compatibility-matrix.md) lists tested service versions and operation limits.
+```{literalinclude} examples/doris/query.py
+:language: python
+:start-at: sql = (
+:end-at: print([row["id"] for row in rows])
+```
 
-## User guides
+Result: `[101, 103]`
+:::
+::::
 
-- [Run queries in Scala](scala-user-guide.md) or [Python](python-user-guide.md).
-- [Configure and close connection pools](guides/connection-pool.md).
-- [Submit Spark applications and SQL through Kyuubi](guides/kyuubi-submission.md).
+## Choose an SDK
 
-## API reference
+::::{container} uq-sdk-grid
+:::{container} uq-sdk-card
+```{rubric} JVM
+```
 
-[Scala](api/scala-api.md) · [Java](api/java-api.md) · [Python](api/python-api.md) · [Go](api/go-api.md)
+Query, write, inspect metadata, and use Kyuubi with Scala's asynchronous API or Java's synchronous facade.
+
+[Java guide](java-user-guide.md)
+:::
+
+:::{container} uq-sdk-card
+```{rubric} Python
+```
+
+Query, write, inspect metadata, and use Kyuubi with engine-specific connectors and pooled connections.
+
+[Python guide](python-user-guide.md)
+:::
+
+:::{container} uq-sdk-card
+```{rubric} Go
+```
+
+Read-only metadata for schemas, tables, and columns through direct connections or Gravitino.
+
+[Go guide](go-user-guide.md)
+:::
+::::
+
+## Operation coverage
+
+| Operation | JVM (Scala and Java) | Python | Go |
+| --- | --- | --- | --- |
+| Business SQL, streaming, and pagination | Supported | Supported | — |
+| DDL and DML | Varies by engine | Varies by connector | — |
+| Batch writes | Doris, ClickHouse, MySQL, PostgreSQL | Doris, ClickHouse, MySQL, PostgreSQL | — |
+| SQL resource estimates | Doris and ClickHouse | Doris and ClickHouse | — |
+| Spark application and SQL submission through Kyuubi | Supported | Supported | — |
+| Metadata through Gravitino or direct connections | Supported | Supported | Read-only metadata |
+
+Java's synchronous facade covers queries, updates, and batch insertion. Streaming, pagination, table helpers, and metadata resolvers use [Scala interoperability](api/java-api.md#scala-interoperability-and-metadata).
+
+See the [compatibility matrix](compatibility-matrix.md) for engine versions and operation limits.
+
+## Metadata with Gravitino
+
+Read catalogs, schemas, tables, columns, and supported partitions from a Gravitino metalake. The SDK records the metadata source and fallback status. Business SQL uses a direct database connection.
+
+[Connect to Gravitino](go-user-guide.md#gravitino-metadata) with the Go SDK.
+
+## In development
+
+- [Browse native Doris catalogs and find exact table names](compatibility-matrix.md#native-doris-catalogs)
+- [Configure Doris FE connection failover](compatibility-matrix.md#doris-fe-connection-failover)
 
 ```{toctree}
-:caption: Get started
 :hidden:
 
 quickstart
-Concepts <concepts>
-Compatibility <compatibility-matrix>
 ```
 
 ```{toctree}
-:caption: User guides
+:caption: SDK guides
 :hidden:
 
-Scala guide <scala-user-guide>
+Java guide <java-user-guide>
 Python guide <python-user-guide>
-guides/connection-pool
+Go metadata guide <go-user-guide>
 Kyuubi submission <guides/kyuubi-submission>
-guides/roaringbitmap
-```
-
-```{toctree}
-:caption: API reference
-:hidden:
-
-Scala API <api/scala-api>
-Java API <api/java-api>
-Python API <api/python-api>
-Go API <api/go-api>
-```
-
-```{toctree}
-:caption: Contribute
-:hidden:
-
-Python tests <python-tests-guide>
-guides/release
+Compatibility <compatibility-matrix>
 ```

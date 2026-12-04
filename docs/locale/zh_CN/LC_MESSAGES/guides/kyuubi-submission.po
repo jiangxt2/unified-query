@@ -1,0 +1,338 @@
+# Simplified Chinese translations for Unified Query.
+msgid ""
+msgstr ""
+"Project-Id-Version: Unified Query\n"
+"Language: zh_CN\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Kyuubi Batch REST and SQL Session"
+msgstr "Kyuubi Batch REST 与 SQL Session"
+
+msgid ""
+"Unified Query provides two independent Kyuubi REST interfaces: Batch REST submits Spark"
+" applications and manages batch status, logs, and cancellation; SQL Session executes "
+"individual Spark SQL statements in a reusable session. SQL Session uses Kyuubi's native"
+" Session/Operation REST API without changing Batch behavior. Kyuubi marks the REST API "
+"experimental; the implementation targets Kyuubi 1.12.0. See [Kyuubi REST API "
+"v1](https://kyuubi.readthedocs.io/en/v1.12.0/client/rest/rest_api.html)."
+msgstr ""
+"Unified Query 提供两个独立的 Kyuubi REST 接口。Batch REST 提交 Spark 应用并管理批次状态、日志和取消，SQL Session "
+"在可复用会话中执行单条 Spark SQL。SQL Session 使用 Kyuubi 原生 Session/Operation REST API，并保留已有 Batch "
+"行为。Kyuubi 将 REST API 标记为实验性，当前实现面向 Kyuubi 1.12.0，详见 [Kyuubi REST API "
+"v1](https://kyuubi.readthedocs.io/en/v1.12.0/client/rest/rest_api.html)。"
+
+msgid "SQL Session execution"
+msgstr "SQL Session 执行"
+
+msgid ""
+"Create a session and submit one statement per `executeSql`/`execute_sql` call. Split "
+"multi-statement workflows yourself and wait for the previous operation to reach a "
+"successful terminal state before executing dependent statements. The interface does not"
+" provide multi-statement atomicity or rollback."
+msgstr ""
+"创建会话，每次 `executeSql`/`execute_sql` "
+"只提交一条语句。多语句流程由调用方拆分，依赖语句需等待上一操作成功结束后再执行。接口不提供多语句原子性或回滚。"
+
+msgid "Requests use `runAsync=true` and omit `queryTimeout`:"
+msgstr "请求使用 `runAsync=true`，省略 `queryTimeout`。"
+
+msgid "Purpose"
+msgstr "用途"
+
+msgid "REST endpoint"
+msgstr "REST 端点"
+
+msgid "Create session"
+msgstr "创建会话"
+
+msgid "POST /api/v1/sessions"
+msgstr "POST /api/v1/sessions"
+
+msgid "Submit statement"
+msgstr "提交语句"
+
+#, python-brace-format
+msgid "POST /api/v1/sessions/{sessionHandle}/operations/statement"
+msgstr "POST /api/v1/sessions/{sessionHandle}/operations/statement"
+
+msgid "Operation status"
+msgstr "操作状态"
+
+#, python-brace-format
+msgid "GET /api/v1/operations/{operationHandle}/event"
+msgstr "GET /api/v1/operations/{operationHandle}/event"
+
+msgid "Result metadata"
+msgstr "结果元数据"
+
+#, python-brace-format
+msgid "GET /api/v1/operations/{operationHandle}/resultsetmetadata"
+msgstr "GET /api/v1/operations/{operationHandle}/resultsetmetadata"
+
+msgid "Row pages"
+msgstr "结果行分页"
+
+#, python-brace-format
+msgid "GET /api/v1/operations/{operationHandle}/rowset"
+msgstr "GET /api/v1/operations/{operationHandle}/rowset"
+
+msgid "Reconcile session operations"
+msgstr "核对会话操作"
+
+#, python-brace-format
+msgid "GET /api/v1/sessions/{sessionHandle}/operations"
+msgstr "GET /api/v1/sessions/{sessionHandle}/operations"
+
+msgid "Close operation"
+msgstr "关闭操作"
+
+#, python-brace-format
+msgid "PUT /api/v1/operations/{operationHandle} with action=close"
+msgstr "PUT /api/v1/operations/{operationHandle}，action=close"
+
+msgid "Close session"
+msgstr "关闭会话"
+
+#, python-brace-format
+msgid "DELETE /api/v1/sessions/{sessionHandle}"
+msgstr "DELETE /api/v1/sessions/{sessionHandle}"
+
+msgid ""
+"The client wait window defaults to 300 seconds and can be overridden per call. It "
+"controls when the SDK returns a handle, not cancellation or closure; it also applies "
+"while fetching pages after execution completes. Kyuubi's "
+"`kyuubi.operation.query.timeout` is separate and controls the server's execution limit."
+" A server timeout may cancel SQL and returns a failed terminal state with a handle and "
+"diagnostic."
+msgstr ""
+"客户端默认等待 300 秒，可按调用覆盖。该窗口控制 SDK 返回 handle 的时机，也覆盖执行完成后的结果分页读取。Kyuubi 的 "
+"`kyuubi.operation.query.timeout` 单独控制服务端执行上限，服务端超时可能取消 SQL，并返回含 handle 和诊断的失败终态。"
+
+msgid ""
+"`COMPLETED`: execution succeeded; the SDK returns Kyuubi's columns and rows. DDL/DML "
+"output is server-defined and does not promise a generic affected-row count."
+msgstr "`COMPLETED` 表示执行成功，SDK 返回 Kyuubi 的字段与行。DDL/DML 输出由服务端定义，不承诺通用的受影响行数。"
+
+msgid ""
+"`PENDING`: the wait expired before execution or result fetching completed; the result "
+"carries the handle and latest status."
+msgstr "`PENDING` 表示执行或结果读取完成前等待窗口已耗尽，结果保留 handle 和最新状态。"
+
+msgid ""
+"`FAILED`: Kyuubi reported failure, cancellation, closure, or server timeout; the handle"
+" and available diagnostic are retained."
+msgstr "`FAILED` 表示 Kyuubi 报告失败、取消、关闭或服务端超时，结果保留 handle 和可用诊断。"
+
+msgid ""
+"PENDING does not mean canceled. Use `getOperationStatus`/`get_operation_status` and "
+"`getResult`/`get_result` to continue. Handles contain session ID, operation ID, and "
+"Kyuubi instance routing information, not SQL or credentials. Status/result request "
+"failures after acceptance retain the handle in `KyuubiSqlOperationRequestException` or "
+"`KyuubiSqlOperationRequestError`; query it later rather than resubmitting. Handles are "
+"bounded by session/operation lifetime, idle timeout, and server availability and are "
+"not a persistent registry across restarts. Close operations and sessions when finished,"
+" or let server idle policies reclaim them."
+msgstr ""
+"PENDING 状态的操作可能仍在运行，可通过 `getOperationStatus`/`get_operation_status` 和 "
+"`getResult`/`get_result` 继续查询。handle 包含会话 ID、操作 ID 和 Kyuubi 实例路由信息，不包含 SQL "
+"或凭据。请求被接受后，状态或结果请求失败时，`KyuubiSqlOperationRequestException` 或 "
+"`KyuubiSqlOperationRequestError` 保留 handle，调用方可稍后查询原操作。handle "
+"受会话/操作生命周期、空闲超时和服务端可用性约束，不能跨重启充当持久注册表。结束后关闭操作和会话，或由服务端空闲策略回收。"
+
+msgid ""
+"A successful result with an empty column schema returns empty columns and rows. "
+"Metadata, status, or rowset request failures are errors, not successful empty results. "
+"The wait window covers the pre-submit operation snapshot, SQL submission, status wait, "
+"and result retrieval. Expiry before submission yields a transport timeout without a "
+"handle. If the POST response is lost or times out, the SDK makes one additional "
+"session-operations request after the window and uses the snapshot and SQL text to "
+"identify a unique operation. This can add one HTTP request timeout. SQL is not "
+"replayed; if reconciliation is ambiguous, the caller must inspect operations before "
+"resubmission."
+msgstr ""
+"成功结果的字段 schema 为空时，返回空字段与空行。元数据、状态或 rowset 请求失败均作为错误处理。等待窗口覆盖提交前操作快照、SQL "
+"提交、状态等待和结果读取。提交前超时返回无 handle 的传输超时。POST 响应丢失或超时时，SDK 在窗口耗尽后额外请求一次会话操作列表，通过快照和 SQL "
+"文本识别唯一操作，这可能再增加一次 HTTP 请求超时。SQL 不会重放，核对结果不唯一时，调用方应先检查操作再决定是否重新提交。"
+
+msgid ""
+"Rowsets are fetched in pages but `COMPLETED` materializes the full result in memory. "
+"Limit large results in SQL. Expired operations and sessions cannot be queried reliably."
+msgstr "rowset 分页获取，但 `COMPLETED` 会将完整结果物化到内存。大结果应在 SQL 中限制范围，过期操作和会话无法可靠查询。"
+
+msgid "Scala SQL Session"
+msgstr "Scala SQL Session"
+
+msgid ""
+"`openSession`, `executeSql`, `getOperationStatus`, `getResult`, `closeOperation`, and "
+"`closeSession` return Futures. `syncWaitTimeoutSeconds` defaults to 300 seconds; outer "
+"`Await` budgets should also include `KyuubiConfig.requestTimeoutSeconds` for individual"
+" HTTP requests."
+msgstr ""
+"`openSession`、`executeSql`、`getOperationStatus`、`getResult`、`closeOperation` 和 "
+"`closeSession` 返回 Future。`syncWaitTimeoutSeconds` 默认为 300 秒，外层 `Await` 预算还需包含单次 HTTP "
+"请求的 `KyuubiConfig.requestTimeoutSeconds`。"
+
+msgid "Java SQL Session"
+msgstr "Java SQL Session"
+
+msgid ""
+"The synchronous Java facade delegates HTTP, JSON, pagination, and errors to Scala. "
+"Override the wait window on `executeSql`/`getResult`; `requestTimeoutSeconds` controls "
+"each HTTP request. Java callers can restore a handle using the three-argument "
+"`KyuubiSqlOperationHandleJava` constructor with session ID, Kyuubi instance, and "
+"operation ID, while supplying credentials separately."
+msgstr ""
+"Java 同步接口将 HTTP、JSON、分页和错误处理委托给 Scala。可在 `executeSql`/`getResult` "
+"覆盖等待窗口，`requestTimeoutSeconds` 控制单次 HTTP 请求。Java 调用方可通过 `KyuubiSqlOperationHandleJava` "
+"的三参数构造函数，用会话 ID、Kyuubi 实例和操作 ID 恢复 handle，另行提供凭据。"
+
+msgid "Python SQL Session"
+msgstr "Python SQL Session"
+
+msgid ""
+"`sync_wait_timeout_seconds` defaults to 300 seconds per call; the client's "
+"`request_timeout_seconds` defaults to 30 seconds per HTTP request."
+msgstr ""
+"每次调用的 `sync_wait_timeout_seconds` 默认为 300 秒，客户端 `request_timeout_seconds` 默认为每次 HTTP 请求"
+" 30 秒。"
+
+msgid "Sequential statements"
+msgstr "顺序语句"
+
+msgid ""
+"The caller submits one statement at a time, waiting for success before the next "
+"statement:"
+msgstr "调用方每次提交一条语句，成功后再执行下一条。"
+
+msgid "Batch REST"
+msgstr "Batch REST"
+
+msgid ""
+"Batch REST submits generic Spark applications using caller-provided `resource`, "
+"`className`, `conf`, and `args`. Unified Query does not parse or execute the "
+"application, construct an assembly, or manage a Spark/YARN/Kubernetes cluster."
+msgstr ""
+"Batch REST 使用调用方提供的 `resource`、`className`、`conf` 和 `args` 提交通用 Spark 应用。Unified Query "
+"不解析或执行应用，不构建 assembly，也不管理 Spark/YARN/Kubernetes 集群。"
+
+msgid "Operation"
+msgstr "操作"
+
+msgid "Endpoint"
+msgstr "端点"
+
+msgid "Submit"
+msgstr "提交"
+
+msgid "POST /api/v1/batches"
+msgstr "POST /api/v1/batches"
+
+msgid "Query"
+msgstr "查询"
+
+#, python-brace-format
+msgid "GET /api/v1/batches/{batchId}"
+msgstr "GET /api/v1/batches/{batchId}"
+
+msgid "Logs"
+msgstr "日志"
+
+#, python-brace-format
+msgid "GET /api/v1/batches/{batchId}/localLog?from=&size="
+msgstr "GET /api/v1/batches/{batchId}/localLog?from=&size="
+
+msgid "Cancel"
+msgstr "取消"
+
+#, python-brace-format
+msgid "DELETE /api/v1/batches/{batchId}"
+msgstr "DELETE /api/v1/batches/{batchId}"
+
+msgid "Scala:"
+msgstr "Scala 示例。"
+
+msgid ""
+"Batch does not execute SQL; batch IDs and SQL operation handles are distinct. "
+"Submission is not automatically retried, routed to `spark-submit`, polled, or cached. "
+"Reconcile unknown submission outcomes through the existing Batch APIs."
+msgstr ""
+"Batch 提交应用，batch ID 与 SQL operation handle 属于不同接口。提交不会自动重试、转发到 `spark-"
+"submit`、轮询或缓存。未知提交结果通过已有 Batch API 核对。"
+
+msgid "Java:"
+msgstr "Java 示例。"
+
+msgid "Python:"
+msgstr "Python 示例。"
+
+msgid ""
+"Clients expose status, local logs, and cancellation through the existing Kyuubi REST "
+"API."
+msgstr "客户端通过已有 Kyuubi REST API 提供状态、local log 和取消操作。"
+
+msgid "External integration tests"
+msgstr "外部集成测试"
+
+msgid ""
+"Batch and SQL Session IT can use the pinned local `apache/kyuubi:1.12.0-spark-arm64` "
+"image, which must already be built and loaded; the tests do not pull this local tag. "
+"The container maps REST to `127.0.0.1:10099`, so confirm the port is free. "
+"Alternatively set `UQ_KYUUBI_URI` to a prepared Kyuubi/Spark service. Use a dedicated "
+"test environment: tests submit/cancel jobs and create/drop tables."
+msgstr ""
+"Batch 与 SQL Session IT 可使用固定的本地镜像 `apache/kyuubi:1.12.0-spark-"
+"arm64`，该镜像必须已构建并加载，测试不会拉取此本地标签。容器将 REST 映射到 `127.0.0.1:10099`，运行前确认端口空闲。也可通过 "
+"`UQ_KYUUBI_URI` 指向已准备的 Kyuubi/Spark 服务。使用独立测试环境，测试会提交和取消任务，并创建和删除表。"
+
+msgid "SQL Session IT:"
+msgstr "SQL Session IT 的执行方法如下。"
+
+msgid ""
+"Optional authentication/request settings are `UQ_KYUUBI_USERNAME`, "
+"`UQ_KYUUBI_PASSWORD`, and `UQ_KYUUBI_REQUEST_TIMEOUT_SECONDS`; "
+"`UQ_KYUUBI_SQL_IT_WAIT_SECONDS` defaults to 300."
+msgstr ""
+"可选认证和请求参数为 `UQ_KYUUBI_USERNAME`、`UQ_KYUUBI_PASSWORD` 和 "
+"`UQ_KYUUBI_REQUEST_TIMEOUT_SECONDS`，`UQ_KYUUBI_SQL_IT_WAIT_SECONDS` 默认为 300。"
+
+msgid "Batch IT:"
+msgstr "Batch IT 的执行方法如下。"
+
+msgid ""
+"The local image uses the Spark 3.5.8 example JAR, `SparkPi` for success/cancel, and a "
+"nonexistent class for failure. Override with `UQ_KYUUBI_SUCCESS_RESOURCE`/`CLASS`, "
+"`UQ_KYUUBI_FAILURE_RESOURCE`/`CLASS`, `UQ_KYUUBI_CANCEL_RESOURCE`/`CLASS`, "
+"`UQ_KYUUBI_CONF_JSON`, `UQ_KYUUBI_ARGS_JSON`, per-scenario `*_ARGS_JSON`, "
+"`UQ_KYUUBI_UNKNOWN_BATCH_ID`, `UQ_KYUUBI_IT_TIMEOUT_SECONDS`, or "
+"`UQ_KYUUBI_REQUEST_TIMEOUT_SECONDS` as needed."
+msgstr ""
+"本地镜像使用 Spark 3.5.8 示例 JAR。成功和取消场景使用 `SparkPi`，失败场景使用不存在的类。可按需通过 "
+"`UQ_KYUUBI_SUCCESS_RESOURCE`/`CLASS`、`UQ_KYUUBI_FAILURE_RESOURCE`/`CLASS`、`UQ_KYUUBI_CANCEL_RESOURCE`/`CLASS`、`UQ_KYUUBI_CONF_JSON`、`UQ_KYUUBI_ARGS_JSON`、各场景的"
+" `*_ARGS_JSON`、`UQ_KYUUBI_UNKNOWN_BATCH_ID`、`UQ_KYUUBI_IT_TIMEOUT_SECONDS` 或 "
+"`UQ_KYUUBI_REQUEST_TIMEOUT_SECONDS` 覆盖配置。"
+
+msgid ""
+"Local Spark may not have a YARN application ID: `appId`, `appUrl`, `appDiagnostic`, and"
+" some `appState` values can be empty or `NOT_FOUND`, but batch ID, state, and local "
+"logs must remain queryable. Before real IT, verify Docker, the image tag, and REST "
+"port; retain test logs and record the test matrix. The protocol baseline is Kyuubi "
+"1.12.0 with Spark 3.5.8."
+msgstr ""
+"本地 Spark 可能没有 YARN application ID，`appId`、`appUrl`、`appDiagnostic` 和部分 `appState` 可为空或 "
+"`NOT_FOUND`，但 batch ID、state 和 local log 必须可查询。真实 IT 前检查 Docker、镜像标签和 REST "
+"端口，保留日志并记录测试矩阵。协议基线为 Kyuubi 1.12.0 和 Spark 3.5.8。"
+
+msgid "Errors and security"
+msgstr "错误与安全"
+
+msgid ""
+"Non-2xx responses, transport failures, and invalid responses retain distinguishable "
+"errors. SQL POST is never automatically retried; ambiguous outcomes use session-"
+"operation reconciliation. SQL, passwords, and authentication headers must not enter "
+"logs or transport exception text. Basic Auth uses the Authorization header. Handles do "
+"not contain credentials, and expired handles may no longer be queryable."
+msgstr ""
+"非 2xx 响应、传输失败和非法响应保留可区分的错误。SQL POST 不会自动重试，结果不明确时核对会话操作。日志和传输异常文本应过滤 SQL、密码及认证头。Basic "
+"Auth 使用 Authorization 头。handle 不包含凭据，过期后可能无法继续查询。"

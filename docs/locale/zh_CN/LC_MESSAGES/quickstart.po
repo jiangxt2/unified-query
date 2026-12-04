@@ -1,0 +1,80 @@
+# Simplified Chinese translations for Unified Query.
+msgid ""
+msgstr ""
+"Project-Id-Version: Unified Query\n"
+"Language: zh_CN\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Get started"
+msgstr "开始使用"
+
+msgid ""
+"Install Unified Query **{{ sdk_version }}**. Choose the package for your runtime, then "
+"open its guide to run a Doris example."
+msgstr "安装 Unified Query **{{ sdk_version }}**。选择运行环境对应的包，再进入指南运行 Doris 示例。"
+
+msgid "Install an SDK"
+msgstr "安装 SDK"
+
+msgid "Scala and Java (JVM)"
+msgstr "Scala 和 Java（JVM）"
+
+msgid ""
+"Use JDK 11 and Maven. Scala applications use Scala 2.13. Add this dependency to "
+"`pom.xml`."
+msgstr "使用 JDK 11 和 Maven。Scala 应用使用 Scala 2.13。将下面的依赖加入 `pom.xml`。"
+
+msgid "[Run a Java query](java-user-guide.md#query-doris) · [Scala API](api/scala-api.md)"
+msgstr "[运行 Java 查询](java-user-guide.md#query-doris) · [Scala API](api/scala-api.md)"
+
+msgid "Python"
+msgstr "Python"
+
+msgid "In a Python 3.12+ virtual environment, install the package from PyPI."
+msgstr "在 Python 3.12 或更高版本的虚拟环境中，从 PyPI 安装包。"
+
+msgid "For PostgreSQL or HiveServer2, install the corresponding extra."
+msgstr "使用 PostgreSQL 或 HiveServer2 时，安装对应的可选依赖。"
+
+msgid "[Run a Python query](python-user-guide.md#query-doris)"
+msgstr "[运行 Python 查询](python-user-guide.md#query-doris)"
+
+msgid "Go"
+msgstr "Go"
+
+msgid ""
+"Use Go 1.21 or later. In a new directory, initialize a module and install the SDK. In "
+"an existing module, run only `go get`."
+msgstr "使用 Go 1.21 或更高版本。在新目录中初始化模块并安装 SDK。在已有模块中仅运行 `go get`。"
+
+msgid "[Read table columns with Go](go-user-guide.md#read-table-columns)"
+msgstr "[使用 Go 读取表的列](go-user-guide.md#read-table-columns)"
+
+msgid "Use the published SDK 2.1.0 for the Doris examples below. To try unreleased features, [build the SDK from source](#build-from-source)."
+msgstr "下面的 Doris 示例使用已发布的 SDK 2.1.0。要试用尚未发布的功能，请[从源码构建 SDK](#build-from-source)。"
+
+msgid "Build from source"
+msgstr "从源码构建"
+
+msgid "Check out `master`. Run the JVM and Python commands from the repository root."
+msgstr "检出 `master`。在仓库根目录运行 JVM 和 Python 命令。"
+
+msgid "SDK"
+msgstr "SDK"
+
+msgid "Development checkout"
+msgstr "源码构建方式"
+
+msgid "JVM"
+msgstr "JVM"
+
+msgid "Use an isolated local Maven repository to keep the development artifact separate from SDK 2.1.0. Pass the same `-Dmaven.repo.local` option and the version in the source `pom.xml` when running the Java example."
+msgstr "使用独立的 Maven 本地仓库，避免开发版制品覆盖 SDK 2.1.0。运行 Java 示例时传入相同的 `-Dmaven.repo.local` 参数，并使用源码 `pom.xml` 中的版本。"
+
+msgid "Install the source package inside a Python 3.12+ virtual environment."
+msgstr "在 Python 3.12 或更高版本的虚拟环境中安装源码包。"
+
+msgid "Save the example in a Go module, then replace the SDK dependency with the source checkout. If the directory has no module, run `go mod init example.com/doris` first."
+msgstr "将示例保存到 Go 模块中，再把 SDK 依赖替换为本地源码。如果当前目录没有 Go 模块，先执行 `go mod init example.com/doris`。"

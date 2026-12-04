@@ -1,0 +1,7 @@
+{% set navigation_label = "文档导航" if language == "zh-CN" else "Documentation" %}
+<nav class="bd-docs-nav bd-links" aria-label="{{ navigation_label }}">
+  <p class="bd-links__title" role="heading" aria-level="1">{{ navigation_label }}</p>
+  <div class="bd-toc-item navbar-nav">
+    {{ site_navigation }}
+  </div>
+</nav>

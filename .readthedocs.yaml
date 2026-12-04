@@ -6,21 +6,19 @@ build:
     python: "3.12"
   jobs:
     post_checkout:
-      # Publish only verified release branches. Pull requests build separately
-      # for review through Read the Docs' preview integration.
+      # Publish master as latest and keep verified release branches versioned.
       - |
-        if [ "$READTHEDOCS_VERSION_TYPE" = "external" ]; then
-          exit 0
-        fi
-        if [ "$READTHEDOCS_VERSION_TYPE" != "branch" ] ||
-           [ "$READTHEDOCS_VERSION" = "latest" ] ||
-           [ "$READTHEDOCS_VERSION" = "stable" ]; then
-          exit 183
-        fi
-        case "$READTHEDOCS_GIT_IDENTIFIER" in
-          releases/*) ;;
+        case "$READTHEDOCS_VERSION_TYPE:$READTHEDOCS_VERSION:$READTHEDOCS_GIT_IDENTIFIER" in
+          external:*|branch:latest:master|branch:latest:origin/master) exit 0 ;;
+          branch:latest:*|branch:stable:*) exit 183 ;;
+          branch:*:releases/*) exit 0 ;;
           *) exit 183 ;;
         esac
+    post_build:
+      - >-
+        "$READTHEDOCS_VIRTUALENV_PATH/bin/python" -m sphinx -W -b html
+        -D language=zh_CN -d "$READTHEDOCS_OUTPUT/doctrees-zh"
+        docs "$READTHEDOCS_OUTPUT/html/zh"
 
 sphinx:
   configuration: docs/conf.py
