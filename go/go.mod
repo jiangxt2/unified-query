@@ -1,6 +1,6 @@
 module github.com/jiangxt2/unified-query/go/v2
 
-go 1.21
+go 1.25.0
 
 require (
 	github.com/ClickHouse/clickhouse-go/v2 v2.23.2
@@ -27,7 +27,7 @@ require (
 	github.com/shopspring/decimal v1.4.0 // indirect
 	go.opentelemetry.io/otel v1.24.0 // indirect
 	go.opentelemetry.io/otel/trace v1.24.0 // indirect
-	golang.org/x/net v0.33.0 // indirect
-	golang.org/x/sys v0.28.0 // indirect
+	golang.org/x/net v0.55.0 // indirect
+	golang.org/x/sys v0.45.0 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
