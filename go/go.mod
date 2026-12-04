@@ -1,10 +1,10 @@
 module github.com/jiangxt2/unified-query/go/v2
 
-go 1.21
+go 1.25
 
 require (
 	github.com/ClickHouse/clickhouse-go/v2 v2.23.2
-	github.com/apache/thrift v0.18.1
+	github.com/apache/thrift v0.24.0
 	github.com/beltran/gohive v1.8.0
 	github.com/go-sql-driver/mysql v1.7.1
 	github.com/lib/pq v1.10.9
