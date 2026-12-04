@@ -1,0 +1,13 @@
+{% set development = release == "Development" %}
+{% set chinese = language_switch_lang == "en" %}
+{% set suffix = "zh/" if chinese else "" %}
+<select class="uq-version-switch"
+        aria-label="{{ '选择版本' if chinese else 'Select version' }}"
+        data-current-version="{{ 'latest' if development else 'releases-' ~ release }}">
+  <option value="">{{ 'latest' if development else release }}</option>
+  {% if development %}
+  <option value="https://unified-query.readthedocs.io/en/releases-2.1.0/{{ suffix }}">2.1.0</option>
+  {% else %}
+  <option value="https://unified-query.readthedocs.io/en/latest/{{ suffix }}">latest</option>
+  {% endif %}
+</select>
