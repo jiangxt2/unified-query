@@ -7,7 +7,7 @@ from dataclasses import replace
 from typing import Any
 
 from ..connectors.base import BaseConnector
-from ..connectors.clickhouse_metadata import ClickHouseMetadataClient, _extract_table_comment
+from ..connectors.clickhouse_metadata import ClickHouseMetadataClient
 from ..connectors.gravitino_client import GravitinoClient
 from ..core.sql_safe import validate_identifier
 from .models import (
@@ -708,15 +708,6 @@ def _classify_doris_error(error: BaseException) -> MetadataProviderError:
     return classify_error(error)
 
 
-def _is_view_comment_permission_error(error: BaseException) -> bool:
-    errno, sqlstate, message = _mysql_error_details(error)
-    return (errno == 1142 and sqlstate == "42000") or (
-        errno == 1105
-        and sqlstate == "HY000"
-        and message.startswith("errCode = 2, detailMessage = SHOW CREATE TABLE command denied to user '")
-    )
-
-
 class SqlMetadataProvider(MetadataProvider):
     """Predefined read-only metadata SQL using BaseConnector and its shared pool."""
 
@@ -851,8 +842,9 @@ class SqlMetadataProvider(MetadataProvider):
     def list_tables(self, catalog: str, schema: str) -> list[TableMetadata]:
         self._require_catalog(catalog)
         if self.engine == "doris":
+            comments = self._doris_table_comments(schema)
             return [
-                replace(table, comment=self._doris_table_comment(table))
+                replace(table, comment=comments.get(table.name, ""))
                 for table in self._doris_raw_tables(catalog, schema)
             ]
         return self._list_expanded_tables(catalog, schema)
@@ -875,9 +867,10 @@ class SqlMetadataProvider(MetadataProvider):
             if not rows:
                 raise _doris_mapping(f"SHOW FULL COLUMNS returned no columns for '{safe_schema}.{safe_table}'")
             columns = tuple(self._doris_column(row, index) for index, row in enumerate(rows, 1))
+            comments = self._doris_table_comments(safe_schema)
             return replace(
                 table_info,
-                comment=self._doris_table_comment(table_info),
+                comment=comments.get(safe_table, ""),
                 columns=columns,
             )
         return self._load_expanded_table(catalog, schema, table)
@@ -1304,20 +1297,23 @@ class SqlMetadataProvider(MetadataProvider):
             properties=properties,
         )
 
-    def _doris_table_comment(self, table: TableMetadata) -> str:
-        is_view = table.table_type.upper() == "VIEW"
-        operation = "VIEW" if is_view else "TABLE"
-        column = "create view" if is_view else "create table"
-        try:
-            rows = self._doris_query(f"SHOW CREATE {operation} {_doris_name(table.schema, table.name)}")
-        except MetadataProviderError as error:
-            if is_view and _is_view_comment_permission_error(error):
-                return ""
-            raise
-        if len(rows) != 1:
-            raise _doris_mapping(f"SHOW CREATE {operation} returned {len(rows)} rows; expected exactly one")
-        ddl = str(_required_doris_value(rows[0], column, f"SHOW CREATE {operation} {column}"))
-        return _extract_table_comment(ddl) or ""
+    def _doris_table_comments(self, schema: str) -> dict[str, str]:
+        """Map Doris table names to their stored comments via SHOW TABLE STATUS.
+
+        The Comment column is already resolved by the server, so comments that
+        contain apostrophes, backslashes, or parentheses are returned verbatim
+        without parsing SHOW CREATE DDL (which includes AUTO PARTITION clauses).
+        """
+        safe_schema = _doris_segment(schema, "database")
+        comments: dict[str, str] = {}
+        for row in self._doris_query(f"SHOW TABLE STATUS FROM {_doris_database(safe_schema)}"):
+            name = _doris_segment(str(_required_doris_value(row, "name", "SHOW TABLE STATUS Name")), "table")
+            if name in comments:
+                raise _doris_mapping(f"SHOW TABLE STATUS returned duplicate table '{name}'")
+            if "comment" not in row:
+                raise _doris_mapping("SHOW TABLE STATUS is missing required column 'comment'")
+            comments[name] = "" if row["comment"] is None else str(row["comment"])
+        return comments
 
     def _doris_query(self, sql: str) -> list[dict[str, Any]]:
         try:

@@ -7,7 +7,6 @@ from types import SimpleNamespace
 from urllib.error import URLError
 
 import pytest
-from mysql.connector.errors import DatabaseError
 
 from unified_query.connectors.gravitino_client import (
     MAX_GRAVITINO_RESPONSE_BYTES,
@@ -247,10 +246,12 @@ class ExpandedPostgreSQLFakeConnector(ExpandedMySQLFakeConnector):
 
 
 class DorisFakeConnector:
-    def __init__(self, *, view_error=None):
+    def __init__(self, *, table_comment="people", view_comment="view people", omit_view_status=False):
         self.config = SimpleNamespace(host="127.0.0.1", port=9030, database="app", schema_name="")
         self.calls = []
-        self.view_error = view_error
+        self.table_comment = table_comment
+        self.view_comment = view_comment
+        self.omit_view_status = omit_view_status
 
     def execute_query(self, sql, database=None, *, params=None):
         self.calls.append((sql, params))
@@ -293,28 +294,11 @@ class DorisFakeConnector:
                 [],
                 1.0,
             )
-        if sql.startswith("SHOW CREATE TABLE"):
-            return (
-                [
-                    {
-                        "Table": "orders",
-                        "Create Table": (
-                            "CREATE TABLE orders (id BIGINT COMMENT 'column') "
-                            "PROPERTIES ('note'='COMMENT fake') COMMENT 'people'"
-                        ),
-                    }
-                ],
-                [],
-                1.0,
-            )
-        if sql.startswith("SHOW CREATE VIEW"):
-            if self.view_error is not None:
-                raise self.view_error
-            return (
-                [{"View": "orders_view", "Create View": "CREATE VIEW orders_view COMMENT 'view people' AS SELECT 1"}],
-                [],
-                1.0,
-            )
+        if sql.startswith("SHOW TABLE STATUS"):
+            rows = [{"Name": "orders", "Comment": self.table_comment}]
+            if not self.omit_view_status:
+                rows.append({"Name": "orders_view", "Comment": self.view_comment})
+            return (rows, [], 1.0)
         if sql.startswith("SHOW FULL COLUMNS"):
             return (
                 [
@@ -478,8 +462,8 @@ def test_doris_instance_normalizes_types_enriches_tables_and_maps_database_privi
     assert all(column.is_primary_key is False for column in table.columns)
     assert sum(sql.startswith("SHOW FULL TABLES") for sql, _ in connector.calls) == 1
     assert sum(sql.startswith("SHOW FULL COLUMNS") for sql, _ in connector.calls) == 1
-    assert sum(sql.startswith("SHOW CREATE TABLE") for sql, _ in connector.calls) == 1
-    assert not any("orders_view" in sql and sql.startswith("SHOW CREATE") for sql, _ in connector.calls)
+    assert sum(sql.startswith("SHOW TABLE STATUS") for sql, _ in connector.calls) == 1
+    assert not any(sql.startswith("SHOW CREATE") for sql, _ in connector.calls)
 
     privileges = provider.list_database_privileges("catalog")
     app = next(value for value in privileges if value.name == "app")
@@ -516,51 +500,27 @@ def test_doris_grant_parser_fails_closed_for_missing_columns_and_malformed_scope
         assert captured.value.error_class == ErrorClass.MAPPING
 
 
-DORIS_VIEW_DENIED = (
-    "errCode = 2, detailMessage = SHOW CREATE TABLE command denied to user "
-    "'reader'@'localhost' for table 'app: orders_view'"
-)
-
-
-@pytest.mark.parametrize(
-    ("errno", "sqlstate", "message"),
-    [
-        pytest.param(1142, "42000", "command denied", id="doris-3.0"),
-        pytest.param(1105, "HY000", DORIS_VIEW_DENIED, id="doris-4.0"),
-    ],
-)
-def test_doris_view_comment_is_optional_after_permission_denial(errno, sqlstate, message):
+@pytest.mark.parametrize("comment", ["Daily events", "it's a \\ (comment)", ""])
+def test_doris_table_comment_is_read_verbatim_from_table_status(comment):
     provider = SqlMetadataProvider(
-        DorisFakeConnector(view_error=DatabaseError(msg=message, errno=errno, sqlstate=sqlstate)),
+        DorisFakeConnector(table_comment=comment),
+        "doris",
+        "catalog",
+        "app",
+    )
+    table = provider.load_table("catalog", "app", "orders")
+    assert table.comment == comment
+
+
+def test_doris_view_missing_from_table_status_is_listed_with_empty_comment():
+    provider = SqlMetadataProvider(
+        DorisFakeConnector(omit_view_status=True),
         "doris-instance",
         "catalog",
         "app",
     )
     tables = provider.list_tables("catalog", "app")
     assert next(table for table in tables if table.name == "orders_view").comment == ""
-
-
-@pytest.mark.parametrize(
-    ("errno", "sqlstate", "message", "error_class"),
-    [
-        pytest.param(1045, "28000", "authentication failed", ErrorClass.AUTHENTICATION, id="authentication"),
-        pytest.param(
-            1105, "HY000", "errCode = 2, detailMessage = internal failure", ErrorClass.UNKNOWN,
-            id="generic-doris-error",
-        ),
-        pytest.param(1105, "42000", DORIS_VIEW_DENIED, ErrorClass.PERMISSION, id="wrong-sqlstate"),
-    ],
-)
-def test_doris_view_comment_propagates_other_errors(errno, sqlstate, message, error_class):
-    provider = SqlMetadataProvider(
-        DorisFakeConnector(view_error=DatabaseError(msg=message, errno=errno, sqlstate=sqlstate)),
-        "doris-instance",
-        "catalog",
-        "app",
-    )
-    with pytest.raises(MetadataProviderError) as captured:
-        provider.list_tables("catalog", "app")
-    assert captured.value.error_class == error_class
 
 
 def test_clickhouse_adapter_reuses_existing_typed_metadata_client():
