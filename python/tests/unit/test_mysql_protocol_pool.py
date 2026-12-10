@@ -126,6 +126,30 @@ class TestBorrowReturn:
         assert c1 is c2  # Reuse the same connection.
         pool.close()
 
+    def test_discard_releases_capacity_and_clears_borrow_record(self, caplog):
+        first, replacement = _mock_conn(0), _mock_conn(1)
+        pool = MySQLProtocolPool(
+            host="127.0.0.1", port=3306, user="root", password="", database="test",
+            min_size=0, max_size=1,
+        )
+        _patch_mysql_connector(pool, [first, replacement])
+        assert pool.get_connection(timeout=0.1) is first
+
+        pool.discard_connection(first)
+
+        first.close.assert_called_once_with()
+        stats = pool.get_stats()
+        assert (stats.active_connections, stats.idle_connections, stats.total_connections) == (0, 0, 0)
+        pool.check_for_leaks(max_lease_seconds=0)
+        assert not caplog.records
+
+        assert pool.get_connection(timeout=0.1) is replacement
+        pool.discard_connection(first)
+        first.close.assert_called_once_with()
+        with pytest.raises(ConnectionPoolExhaustedError):
+            pool.get_connection(timeout=0)
+        pool.close()
+
     def test_borrow_creates_new_when_queue_empty(self):
         """Create a connection when the queue is empty and capacity remains."""
         conns = [_mock_conn(0), _mock_conn(1)]
