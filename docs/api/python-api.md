@@ -119,7 +119,9 @@ MySQL, PostgreSQL, Hive, and ClickHouse MySQL wire use DB-API binding with `%s`;
 
 `session.execute(sql, params=...)` takes one SQL statement and returns a `StatementResult`. A query has `rows` and `columns`, including column names when the result is empty. A command has `rows=None`, an empty `columns` list, and `affected_rows` when the driver reports a count. Control transactions explicitly where supported by Doris.
 
-`session.query_iterator(sql, params=...)` returns a closeable iterator over rows. Exhaust it before issuing another statement. Closing it before exhaustion ends the session. A statement or fetch failure also ends the session.
+`session.query_iterator(sql, params=...)` returns a closeable iterator over rows. Use `execute()` for statements without a result set. Exhaust the iterator before issuing another statement. Closing it before exhaustion ends the session. A statement or fetch failure also ends the session.
+
+Pass one SQL statement per call and supply positional values as a sequence, such as a list or tuple, for `%s` placeholders. Multi-statement scripts are unsupported. If the SDK reports an additional result, SQL may already have executed and its effects may still be present.
 
 ```python
 with connector.session() as session:

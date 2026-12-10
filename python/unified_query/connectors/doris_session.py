@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from types import TracebackType
 from typing import Any, cast
@@ -69,9 +69,14 @@ class DorisSession:
             raise RuntimeError("Doris session is closed")
         if self._active_result is not None:
             raise RuntimeError("Exhaust the active Doris result before executing another statement")
+        if params is not None and (
+            not isinstance(params, Sequence) or isinstance(params, (Mapping, str, bytes, bytearray, memoryview))
+        ):
+            raise TypeError("Doris session params must be a sequence of positional values")
+        bound_params = tuple(params) if params is not None else None
         try:
             cursor = connection.cursor(dictionary=True, buffered=False)
-            cursor.execute(sql, tuple(params) if params is not None else None)
+            cursor.execute(sql, bound_params)
             return cursor
         except BaseException:
             self._close()

@@ -50,6 +50,35 @@ def test_session_borrows_once_for_commands_and_empty_queries(connector):
     conn.commit.assert_not_called()
 
 
+@pytest.mark.parametrize(
+    ("method", "invalid_params"),
+    [
+        pytest.param("execute", {"id": 42}, id="mapping"),
+        pytest.param("query_iterator", "a", id="text"),
+        pytest.param("execute", b"a", id="bytes"),
+        pytest.param("execute", bytearray(b"a"), id="bytearray"),
+        pytest.param("execute", memoryview(b"a"), id="memoryview"),
+        pytest.param("execute", {42}, id="unordered-values"),
+    ],
+)
+def test_invalid_params_are_rejected_before_execution_without_closing_session(connector, method, invalid_params):
+    pools = connector.pool_manager
+    conn = pools.get_connection.return_value
+    cursor = _cursor(columns=["id"])
+    cursor.fetchall.return_value = [{"id": 42}]
+    conn.cursor.return_value = cursor
+    sql = "SELECT %s AS id"
+
+    with connector.session() as session:
+        with pytest.raises(TypeError, match="sequence of positional values"):
+            getattr(session, method)(sql, params=invalid_params)
+        conn.cursor.assert_not_called()
+        pools.discard_connection.assert_not_called()
+
+        assert session.execute(sql, params=[42]).rows == [{"id": 42}]
+        cursor.execute.assert_called_once_with(sql, (42,))
+
+
 def test_session_blocks_new_statements_until_stream_exhaustion(connector):
     pools = connector.pool_manager
     conn = pools.get_connection.return_value

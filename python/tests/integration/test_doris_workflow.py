@@ -4,7 +4,9 @@ Doris workflow integration tests corresponding to Scala WorkflowIT.
 
 import time
 from dataclasses import asdict
+from functools import partial
 
+import mysql.connector
 import pytest
 
 from unified_query.connectors.doris import DorisConnector
@@ -54,8 +56,10 @@ class TestDorisWorkflow:
             self.conn.execute_update(f"DROP TABLE IF EXISTS test.{table_name}", "test")
 
 
-@pytest.fixture
-def single_slot_doris_connector(doris_endpoint):
+@pytest.fixture(params=[pytest.param(False, id="c-extension"), pytest.param(True, id="pure-python")])
+def single_slot_doris_connector(doris_endpoint, monkeypatch, request):
+    connect = partial(mysql.connector.connect, use_pure=request.param)
+    monkeypatch.setattr(mysql.connector, "connect", connect)
     config = DorisConfig(**asdict(doris_endpoint))
     with ConnectionPools(min_size=1, max_size=1, pool_timeout=1) as pools:
         yield DorisConnector(config, pools)
@@ -92,6 +96,17 @@ class TestDorisSession:
                 assert next(result) == {"n": 1}
                 with pytest.raises(RuntimeError, match="Exhaust the active Doris result"):
                     session.execute("SELECT 3 AS n")
+            with pytest.raises(RuntimeError, match="Doris session is closed"):
+                session.execute("SELECT 3 AS n")
+
+        assert connector.query_first("SELECT 3 AS n") == {"n": 3}
+
+    def test_extra_result_ends_session_and_releases_slot(self, single_slot_doris_connector):
+        connector = single_slot_doris_connector
+
+        with connector.session() as session:
+            with pytest.raises(RuntimeError, match="must produce at most one result"):
+                session.execute("SELECT 1 AS n; SELECT 2 AS n")
             with pytest.raises(RuntimeError, match="Doris session is closed"):
                 session.execute("SELECT 3 AS n")
 
