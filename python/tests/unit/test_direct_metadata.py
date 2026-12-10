@@ -249,13 +249,22 @@ class ExpandedPostgreSQLFakeConnector(ExpandedMySQLFakeConnector):
 
 
 class DorisFakeConnector:
-    def __init__(self, *, table_comment="people", view_comment="view people", omit_view_status=False, status_error=None):
+    def __init__(
+        self,
+        *,
+        table_comment="people",
+        view_comment="view people",
+        omit_view_status=False,
+        status_error=None,
+        create_table_ddl=None,
+    ):
         self.config = SimpleNamespace(host="127.0.0.1", port=9030, database="app", schema_name="")
         self.calls = []
         self.table_comment = table_comment
         self.view_comment = view_comment
         self.omit_view_status = omit_view_status
         self.status_error = status_error
+        self.create_table_ddl = create_table_ddl
 
     def execute_query(self, sql, database=None, *, params=None):
         self.calls.append((sql, params))
@@ -299,19 +308,11 @@ class DorisFakeConnector:
                 1.0,
             )
         if sql.startswith("SHOW CREATE TABLE"):
-            return (
-                [
-                    {
-                        "Table": "orders",
-                        "Create Table": (
-                            "CREATE TABLE orders (id BIGINT COMMENT 'column') "
-                            "PROPERTIES ('note'='COMMENT fake') COMMENT 'people'"
-                        ),
-                    }
-                ],
-                [],
-                1.0,
+            ddl = self.create_table_ddl or (
+                "CREATE TABLE orders (id BIGINT COMMENT 'column') "
+                "PROPERTIES ('note'='COMMENT fake') COMMENT 'people'"
             )
+            return ([{"Table": "orders", "Create Table": ddl}], [], 1.0)
         if sql.startswith("SHOW CREATE VIEW"):
             return (
                 [{"View": "orders_view", "Create View": "CREATE VIEW orders_view COMMENT 'view people' AS SELECT 1"}],
@@ -585,6 +586,30 @@ def test_doris_table_status_permission_error_falls_back_to_show_create():
     assert comments == {"orders": "people", "orders_view": "view people"}
     assert any(sql.startswith("SHOW CREATE TABLE") for sql, _ in provider.connector.calls)
     assert any(sql.startswith("SHOW CREATE VIEW") for sql, _ in provider.connector.calls)
+
+
+def test_doris_show_create_fallback_handles_auto_partition_comment():
+    ddl = (
+        "CREATE TABLE orders (dt DATE NOT NULL, id BIGINT NOT NULL) ENGINE=OLAP "
+        "DUPLICATE KEY(dt, id) COMMENT 'Daily events'\n"
+        "AUTO PARTITION BY RANGE (date_trunc(dt, 'day'))\n(\n)\n"
+        "DISTRIBUTED BY HASH(id) BUCKETS 1 PROPERTIES ('replication_num'='1')"
+    )
+    provider = SqlMetadataProvider(
+        DorisFakeConnector(
+            status_error=DatabaseError(
+                msg="Permission denied: AuthorizationException: does not have privilege",
+                errno=1105,
+                sqlstate="HY000",
+            ),
+            create_table_ddl=ddl,
+        ),
+        "doris",
+        "catalog",
+        "app",
+    )
+    table = provider.load_table("catalog", "app", "orders")
+    assert table.comment == "Daily events"
 
 
 def test_clickhouse_adapter_reuses_existing_typed_metadata_client():
