@@ -43,7 +43,7 @@ class TestConnectionPool:
         with ConnectionPools(min_size=1, max_size=1, pool_timeout=1) as pools:
             connector = DorisConnector(DorisConfig(**asdict(doris_endpoint)), pools)
             previous = None
-            for _ in range(2):
+            for _ in range(3):
                 connection = connector.get_connection()
                 assert connection is not previous
                 connector.discard_connection(connection)
