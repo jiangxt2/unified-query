@@ -23,6 +23,9 @@ USERS = {
     "view": "uq_py_metadata_view",
 }
 ROLE = "uq_py_metadata_role"
+AUTO_PARTITION_DATABASE = "uq_py_metadata_autopart"
+AUTO_PARTITION_TABLE = "auto_partition_comment"
+AUTO_PARTITION_COMMENT = "Daily events 'quoted' (paren)"
 
 
 def test_real_doris_show_metadata_permissions_and_special_identifiers(
@@ -120,6 +123,37 @@ def test_real_doris_show_metadata_permissions_and_special_identifiers(
         _cleanup_fixture(doris_conn)
 
 
+def test_real_doris_auto_partition_table_comment_is_exact(doris_conn, doris_endpoint):
+    provider = SqlMetadataProvider(doris_conn, "doris-instance", "catalog", doris_endpoint.database)
+    _cleanup_auto_partition(doris_conn)
+    try:
+        doris_conn.execute_update(f"CREATE DATABASE {_doris_database(AUTO_PARTITION_DATABASE)}")
+        doris_conn.execute_update(
+            f"""CREATE TABLE {_doris_name(AUTO_PARTITION_DATABASE, AUTO_PARTITION_TABLE)} (
+              dt DATE NOT NULL,
+              id BIGINT NOT NULL,
+              val VARCHAR(64) NULL
+            ) ENGINE=OLAP
+            DUPLICATE KEY(dt, id)
+            COMMENT 'Daily events \\'quoted\\' (paren)'
+            AUTO PARTITION BY RANGE (date_trunc(dt, 'day'))
+            (
+            )
+            DISTRIBUTED BY HASH(id) BUCKETS 1
+            PROPERTIES ('replication_num'='1')"""
+        )
+        doris_conn.execute_update(
+            f"INSERT INTO {_doris_name(AUTO_PARTITION_DATABASE, AUTO_PARTITION_TABLE)} "
+            "(dt, id, val) VALUES ('2024-01-01', 1, 'a')"
+        )
+        loaded = provider.load_table("catalog", AUTO_PARTITION_DATABASE, AUTO_PARTITION_TABLE)
+        assert loaded.comment == AUTO_PARTITION_COMMENT
+        listed = {table.name: table for table in provider.list_tables("catalog", AUTO_PARTITION_DATABASE)}
+        assert listed[AUTO_PARTITION_TABLE].comment == AUTO_PARTITION_COMMENT
+    finally:
+        _cleanup_auto_partition(doris_conn)
+
+
 def _user_provider(endpoint, pools, username: str, password: str) -> SqlMetadataProvider:
     config = DorisConfig(
         host=endpoint.host,
@@ -199,3 +233,10 @@ def _cleanup_fixture(admin) -> None:
             admin.execute_update(statement)
         except Exception:
             pass
+
+
+def _cleanup_auto_partition(admin) -> None:
+    try:
+        admin.execute_update(f"DROP DATABASE IF EXISTS {_doris_database(AUTO_PARTITION_DATABASE)}")
+    except Exception:
+        pass

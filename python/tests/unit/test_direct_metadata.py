@@ -9,6 +9,7 @@ from types import SimpleNamespace
 from urllib.error import HTTPError, URLError
 
 import pytest
+from mysql.connector.errors import DatabaseError
 
 from unified_query.connectors.gravitino_client import (
     MAX_GRAVITINO_RESPONSE_BYTES,
@@ -248,12 +249,13 @@ class ExpandedPostgreSQLFakeConnector(ExpandedMySQLFakeConnector):
 
 
 class DorisFakeConnector:
-    def __init__(self, *, table_comment="people", view_comment="view people", omit_view_status=False):
+    def __init__(self, *, table_comment="people", view_comment="view people", omit_view_status=False, status_error=None):
         self.config = SimpleNamespace(host="127.0.0.1", port=9030, database="app", schema_name="")
         self.calls = []
         self.table_comment = table_comment
         self.view_comment = view_comment
         self.omit_view_status = omit_view_status
+        self.status_error = status_error
 
     def execute_query(self, sql, database=None, *, params=None):
         self.calls.append((sql, params))
@@ -297,6 +299,8 @@ class DorisFakeConnector:
                 1.0,
             )
         if sql.startswith("SHOW TABLE STATUS"):
+            if self.status_error is not None:
+                raise self.status_error
             rows = [{"Name": "orders", "Comment": self.table_comment}]
             if not self.omit_view_status:
                 rows.append({"Name": "orders_view", "Comment": self.view_comment})
@@ -523,6 +527,25 @@ def test_doris_view_missing_from_table_status_is_listed_with_empty_comment():
     )
     tables = provider.list_tables("catalog", "app")
     assert next(table for table in tables if table.name == "orders_view").comment == ""
+
+
+@pytest.mark.parametrize(
+    ("errno", "sqlstate", "error_class"),
+    [
+        pytest.param(1045, "28000", ErrorClass.AUTHENTICATION, id="authentication"),
+        pytest.param(1142, "42000", ErrorClass.PERMISSION, id="permission"),
+    ],
+)
+def test_doris_table_status_error_is_classified(errno, sqlstate, error_class):
+    provider = SqlMetadataProvider(
+        DorisFakeConnector(status_error=DatabaseError(msg="boom", errno=errno, sqlstate=sqlstate)),
+        "doris",
+        "catalog",
+        "app",
+    )
+    with pytest.raises(MetadataProviderError) as captured:
+        provider.list_tables("catalog", "app")
+    assert captured.value.error_class == error_class
 
 
 def test_clickhouse_adapter_reuses_existing_typed_metadata_client():
