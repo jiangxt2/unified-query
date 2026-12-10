@@ -225,3 +225,6 @@ msgstr "SDK 管理的连接池在建立物理连接时，只有遇到通信故�
 
 msgid "Failures after SQL execution starts surface to the caller. The SDK does not replay SQL or migrate session state or transactions. JVM callers using `DorisConfig.jdbcUrl` directly follow [Connector/J failover behavior](https://github.com/mysql/mysql-connector-j/blob/8.4.0/src/main/user-impl/java/com/mysql/cj/jdbc/ha/FailoverConnectionProxy.java)."
 msgstr "SQL 开始执行后发生的故障会返回给调用方。SDK 不会重放 SQL，也不会迁移会话状态或事务。JVM 应用直接使用 `DorisConfig.jdbcUrl` 时，遵循 [Connector/J 的故障转移行为](https://github.com/mysql/mysql-connector-j/blob/8.4.0/src/main/user-impl/java/com/mysql/cj/jdbc/ha/FailoverConnectionProxy.java)。"
+
+msgid "Gravitino clients can list sorted visible catalog names in one request on 1.3.1. Load a selected catalog separately for its type and provider. The resolver's full catalog list returns these fields for every visible catalog."
+msgstr "Gravitino 客户端在 1.3.1 上通过一次请求返回按名称排序的可见 Catalog。另行加载所选 Catalog 可获取类型和 provider。解析器的完整 Catalog 列表会返回每个可见 Catalog 的这些字段。"

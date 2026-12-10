@@ -109,3 +109,9 @@ msgstr ""
 "[Scala](../api/scala-api.md#metadata-resolver) · [Java](../api/java-api.md#scala-"
 "interoperability-and-metadata) · [Python](../api/python-api.md#metadata-resolver) · "
 "[Go](../api/go-api.md#resolver-operations)"
+
+msgid "Populate a catalog selector"
+msgstr "填充 Catalog 选择器"
+
+msgid "Fetch the visible names when opening the selector and load one descriptor after selection. The name list takes one request on Gravitino 1.3.1, and the selected catalog's type and provider take a separate request."
+msgstr "打开选择器时读取可见名称，选定后加载对应的 Catalog 描述。Gravitino 1.3.1 上的名称列表需要一次请求，所选 Catalog 的类型和 provider 通过单独请求获取。"

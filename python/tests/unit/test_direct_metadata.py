@@ -2,9 +2,11 @@ import json
 import socket
 import ssl
 from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from threading import Thread
 from types import SimpleNamespace
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 
 import pytest
 from mysql.connector.errors import DatabaseError
@@ -789,6 +791,110 @@ def test_gravitino_bound_catalog_does_not_load_unrelated_catalog_details(monkeyp
         "/api/metalakes/lake/catalogs",
         "/api/metalakes/lake/catalogs/target",
     ]
+
+
+@pytest.fixture
+def catalog_names_server():
+    list_path = "/api/metalakes/lake/catalogs"
+    responses = {
+        list_path: (200, '{"code":0,"identifiers":[{"name":"target"},{"name":"broken"}]}'),
+        f"{list_path}/target": (200, '{"catalog":{"name":"target","type":"RELATIONAL","provider":"jdbc-mysql"}}'),
+        f"{list_path}/broken": (503, ""),
+    }
+    requests = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802 - BaseHTTPRequestHandler hook
+            requests.append(self.path)
+            status, body = responses.get(self.path, (404, ""))
+            self.send_response(status)
+            self.end_headers()
+            self.wfile.write(body if isinstance(body, bytes) else body.encode())
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+        worker = Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01})
+        worker.start()
+        try:
+            yield GravitinoClient(f"http://127.0.0.1:{server.server_port}", "lake"), responses, requests
+        finally:
+            server.shutdown()
+            worker.join()
+
+
+def test_gravitino_catalog_names_load_details_on_demand(catalog_names_server):
+    client, _, requests = catalog_names_server
+    list_path = "/api/metalakes/lake/catalogs"
+    assert client.list_catalog_names() == ["broken", "target"]
+    assert requests == [list_path]
+
+    assert client.load_catalog("target") == CatalogMetadata("target", "RELATIONAL", "jdbc-mysql")
+    assert requests == [list_path, f"{list_path}/target"]
+    with pytest.raises(MetadataProviderError) as captured:
+        client.load_catalog("broken")
+    assert captured.value.error_class == ErrorClass.UNAVAILABLE
+
+
+@pytest.mark.parametrize(
+    ("status", "body", "expected"),
+    [
+        (401, "", ErrorClass.AUTHENTICATION),
+        (403, "", ErrorClass.PERMISSION),
+        (200, '{"identifiers":[{"name":""}]}', ErrorClass.MAPPING),
+        (200, b"\xff", ErrorClass.MAPPING),
+    ],
+)
+def test_gravitino_catalog_names_classify_errors(catalog_names_server, status, body, expected):
+    client, responses, requests = catalog_names_server
+    list_path = "/api/metalakes/lake/catalogs"
+    responses[list_path] = (status, body)
+
+    with pytest.raises(MetadataProviderError) as captured:
+        client.list_catalog_names()
+    assert captured.value.error_class == expected
+    assert requests == [list_path]
+
+
+@pytest.mark.parametrize("method, args", [("list_catalog_names", ()), ("load_catalog", ("target",))])
+def test_gravitino_discovery_classifies_response_read_timeout(monkeypatch, method, args):
+    @contextmanager
+    def timed_out_response(*_args, **_kwargs):
+        def read(_size):
+            raise TimeoutError("timed out after receiving response headers")
+
+        yield SimpleNamespace(read=read)
+
+    monkeypatch.setattr("unified_query.connectors.gravitino_client.urlopen", timed_out_response)
+    client = GravitinoClient("http://gravitino.invalid", "lake")
+
+    with pytest.raises(MetadataProviderError) as captured:
+        getattr(client, method)(*args)
+
+    assert captured.value.error_class == ErrorClass.TIMEOUT
+
+
+def test_gravitino_credentials_error_does_not_depend_on_reading_response_body(monkeypatch):
+    class StalledBody:
+        closed = False
+
+        def read(self, _size):
+            raise TimeoutError("timed out reading authentication error body")
+
+        def close(self):
+            self.closed = True
+
+    body = StalledBody()
+
+    def fail_request(request, **_kwargs):
+        raise HTTPError(request.full_url, 401, "Unauthorized", {}, body)
+
+    monkeypatch.setattr("unified_query.connectors.gravitino_client.urlopen", fail_request)
+    client = GravitinoClient("http://gravitino.invalid", "lake")
+
+    with pytest.raises(MetadataProviderError) as captured:
+        client.list_catalog_names()
+
+    assert captured.value.error_class == ErrorClass.AUTHENTICATION
+    assert body.closed
 
 
 def test_gravitino_identifiers_complete_catalog_identity(monkeypatch):

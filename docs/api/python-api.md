@@ -215,6 +215,8 @@ service.clear_cache()
 
 Set `CATALOG_PRIVILEGE_URL` and optionally `CATALOG_PRIVILEGE_ACCESS_TOKEN`; `cache_ttl_ms` controls expiration. Do not log the URL, token, or full response. Sanitize server messages in the returned `error` field before exposing them.
 
+`GravitinoClient.list_catalog_names()` returns a sorted `list[str]` of visible names with one request. `load_catalog(name)` returns `CatalogMetadata` for the selected catalog. Both raise `MetadataProviderError`, which exposes `error_class`.
+
 Legacy `GravitinoClient` and `ClickHouseMetadataClient` retain targeted `fetch_*` methods and full metadata methods. Legacy `fetch_all_metadata` is lenient; strict fails at the first request/mapping error, while lenient returns partial results and errors. Full traversal has no count or pagination limit and may make many sequential calls and materialize large JSON; prefer targeted methods.
 
 ## Metadata resolver

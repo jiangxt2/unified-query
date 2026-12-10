@@ -8,7 +8,7 @@ from typing import Any
 
 from ..connectors.base import BaseConnector
 from ..connectors.clickhouse_metadata import ClickHouseMetadataClient, _extract_table_comment
-from ..connectors.gravitino_client import GravitinoClient
+from ..connectors.gravitino_client import GravitinoClient, _metadata_response, _parse_catalog_identity
 from ..core.sql_safe import validate_identifier
 from .models import (
     CatalogMetadata,
@@ -1625,23 +1625,7 @@ class GravitinoMetadataProvider(MetadataProvider):
             raise MetadataProviderError(ErrorClass.MAPPING, str(error)) from error
 
     def _load_catalog_identity(self, catalog: str) -> CatalogMetadata:
-        import json
-
-        try:
-            data = json.loads(self._get("catalogs", catalog))
-            value = data.get("catalog", data)
-            if not isinstance(value, dict):
-                raise TypeError("catalog metadata must be an object")
-            name = value.get("name")
-            catalog_type = value.get("type") or value.get("catalogType")
-            provider = value.get("provider")
-            if not all(isinstance(item, str) and item.strip() for item in (name, catalog_type, provider)):
-                raise ValueError("Gravitino catalog metadata is missing name, type, or provider")
-            if name != catalog:
-                raise ValueError(f"Gravitino catalog detail name '{name}' does not match '{catalog}'")
-            return CatalogMetadata(name, catalog_type, provider)
-        except (ValueError, TypeError, AttributeError, json.JSONDecodeError) as error:
-            raise MetadataProviderError(ErrorClass.MAPPING, str(error)) from error
+        return _parse_catalog_identity(self._get("catalogs", catalog), catalog)
 
     def _catalog_engine(self, catalog: str) -> str:
         identity = self._load_catalog_identity(catalog)
@@ -1672,49 +1656,9 @@ class GravitinoMetadataProvider(MetadataProvider):
         unavailable_on_method_not_allowed: bool = False,
     ) -> str:
         body, error = self.client._get(self.client._path("api", "metalakes", self.client.metalake, *segments) + query)
-        if error:
-            lowered = error.lower()
-            status_code = getattr(error, "status_code", None)
-            error_kind = getattr(error, "error_kind", None)
-            if status_code == 401:
-                error_class = ErrorClass.AUTHENTICATION
-            elif status_code == 403:
-                error_class = ErrorClass.PERMISSION
-            elif status_code == 404:
-                error_class = ErrorClass.NOT_FOUND
-            elif status_code == 429:
-                error_class = ErrorClass.OVERLOADED
-            elif unavailable_on_method_not_allowed and status_code == 405:
-                error_class = ErrorClass.UNAVAILABLE
-            elif status_code is not None and 400 <= status_code < 500:
-                error_class = ErrorClass.INVALID_REQUEST
-            elif status_code is not None and 500 <= status_code < 600:
-                error_class = ErrorClass.UNAVAILABLE
-            elif error_kind in {item.value for item in ErrorClass}:
-                error_class = ErrorClass(error_kind)
-            elif "timed out" in lowered or "timeout" in lowered:
-                error_class = ErrorClass.TIMEOUT
-            elif any(
-                marker in lowered
-                for marker in (
-                    "invalid url",
-                    "no scheme supplied",
-                    "unsupported protocol",
-                    "no connection adapters",
-                )
-            ):
-                error_class = ErrorClass.INVALID_CONFIG
-            elif any(
-                marker in lowered
-                for marker in ("connection refused", "connection reset", "no such host", "name or service not known")
-            ):
-                error_class = ErrorClass.NETWORK
-            else:
-                error_class = ErrorClass.UNKNOWN
-            raise MetadataProviderError(error_class, error)
-        if body is None:
-            raise MetadataProviderError(ErrorClass.MAPPING, "empty Gravitino response")
-        return body
+        return _metadata_response(
+            body, error, unavailable_on_method_not_allowed=unavailable_on_method_not_allowed
+        )
 
     @staticmethod
     def _raise_parse(error: str | None) -> None:

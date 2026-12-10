@@ -32,6 +32,29 @@ curl -fsS -X POST "$GRAVITINO_URI/api/metalakes/uq_demo/catalogs/lakehouse/schem
 
 For an existing catalog, set the five connection and object variables to its values and use the registered table. Set `GRAVITINO_USERNAME` and `GRAVITINO_PASSWORD` if the service requires Basic Auth.
 
+## Populate a catalog selector
+
+Fetch the visible names when opening the selector and load one descriptor after selection. The name list takes one request on Gravitino 1.3.1, and the selected catalog's type and provider take a separate request.
+
+```python
+import os
+
+from unified_query.connectors import GravitinoClient
+
+with GravitinoClient(
+    os.environ["GRAVITINO_URI"],
+    os.environ["GRAVITINO_METALAKE"],
+    username=os.getenv("GRAVITINO_USERNAME", ""),
+    password=os.getenv("GRAVITINO_PASSWORD", ""),
+) as client:
+    names = client.list_catalog_names()
+    print(names)
+    selected = os.environ["GRAVITINO_CATALOG"]
+    if selected in names:
+        catalog = client.load_catalog(selected)
+        print(catalog.catalog_type, catalog.provider)
+```
+
 ## Read columns with Python
 
 Install the [Python SDK](../quickstart.md#install-an-sdk). Save this as `gravitino_columns.py`.

@@ -407,3 +407,6 @@ msgstr "`DIRECT_ONLY` Doris 解析器可列出连接身份可见的原生 Catalo
 
 msgid "Pass `database=\"sales\"` to scope an exact lookup to one database. The default `max_results=0` returns all visible matches. A positive limit reports additional matches through `result.data.truncated`. The common `list_catalogs` method returns the configured logical catalog. See the [lookup semantics](../compatibility-matrix.md#native-doris-catalogs)."
 msgstr "传入 `database=\"sales\"` 可将精确查找限制在一个数据库。默认的 `max_results=0` 返回所有可见匹配。上限为正数时，`result.data.truncated` 表示是否还有其他匹配。通用的 `list_catalogs` 方法返回已配置的逻辑 Catalog。参见[查找语义](../compatibility-matrix.md#native-doris-catalogs)。"
+
+msgid "`GravitinoClient.list_catalog_names()` returns a sorted `list[str]` of visible names with one request. `load_catalog(name)` returns `CatalogMetadata` for the selected catalog. Both raise `MetadataProviderError`, which exposes `error_class`."
+msgstr "`GravitinoClient.list_catalog_names()` 通过一次请求返回按名称排序的可见 Catalog 列表，类型为 `list[str]`。`load_catalog(name)` 返回所选 Catalog 的 `CatalogMetadata`。两者通过 `MetadataProviderError` 报告错误，可从 `error_class` 获取错误类型。"

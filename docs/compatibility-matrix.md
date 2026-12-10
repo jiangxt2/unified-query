@@ -41,6 +41,7 @@ The development branch also has integration suites for native catalogs and FE co
 ## Metadata and authentication
 
 - `GRAVITINO_THEN_DIRECT` requires both configurations and falls back only for eligible network, timeout, unavailable, and overloaded errors. Authentication and permission failures remain visible.
+- Gravitino clients can list sorted visible catalog names in one request on 1.3.1. Load a selected catalog separately for its type and provider. The resolver's full catalog list returns these fields for every visible catalog.
 - Gravitino supports partition listing when the catalog provides it. Direct metadata returns `UNAVAILABLE` for partitions.
 - HiveServer2 supports PLAIN and NOSASL. The server determines how PLAIN authenticates. Authentication failures do not trigger automatic downgrade.
 - Some database privileges cannot be determined and remain unknown. ClickHouse 23.3 falls back to `system.columns` when `SHOW FULL COLUMNS` is unsupported.

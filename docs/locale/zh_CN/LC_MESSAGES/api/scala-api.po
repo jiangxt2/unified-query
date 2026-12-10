@@ -450,3 +450,9 @@ msgstr "在引擎为 `doris`、模式为 `DIRECT_ONLY` 的解析器中调用下�
 
 msgid "Read the references from `result.data.matches`. Each reference has a catalog, database, table name, and quoted `qualifiedName` usable in SQL. A zero limit returns all visible exact matches. A positive limit sets `truncated` when the lookup encounters an additional match. See the [lookup semantics](../compatibility-matrix.md#native-doris-catalogs)."
 msgstr "从 `result.data.matches` 读取表引用。每个引用包含 Catalog、数据库、表名和可用于 SQL 的带引号限定名 `qualifiedName`。上限为零时返回所有可见的精确匹配；上限为正数且找到额外匹配时将 `truncated` 设为真。参见[查找语义](../compatibility-matrix.md#native-doris-catalogs)。"
+
+msgid "Gravitino catalog discovery"
+msgstr "Gravitino Catalog 发现"
+
+msgid "`GravitinoClient.listCatalogNames()` returns a sorted `Seq[String]` of visible names with one request. Call `loadCatalogTyped(name)` for a selected catalog's type and provider. Both report request failures through `MetadataProviderException`."
+msgstr "`GravitinoClient.listCatalogNames()` 通过一次请求返回按名称排序的可见 Catalog，类型为 `Seq[String]`。调用 `loadCatalogTyped(name)` 获取所选 Catalog 的类型和 provider。两者通过 `MetadataProviderException` 报告请求错误。"
