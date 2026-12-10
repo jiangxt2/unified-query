@@ -298,6 +298,26 @@ class DorisFakeConnector:
                 [],
                 1.0,
             )
+        if sql.startswith("SHOW CREATE TABLE"):
+            return (
+                [
+                    {
+                        "Table": "orders",
+                        "Create Table": (
+                            "CREATE TABLE orders (id BIGINT COMMENT 'column') "
+                            "PROPERTIES ('note'='COMMENT fake') COMMENT 'people'"
+                        ),
+                    }
+                ],
+                [],
+                1.0,
+            )
+        if sql.startswith("SHOW CREATE VIEW"):
+            return (
+                [{"View": "orders_view", "Create View": "CREATE VIEW orders_view COMMENT 'view people' AS SELECT 1"}],
+                [],
+                1.0,
+            )
         if sql.startswith("SHOW TABLE STATUS"):
             if self.status_error is not None:
                 raise self.status_error
@@ -533,7 +553,7 @@ def test_doris_view_missing_from_table_status_is_listed_with_empty_comment():
     ("errno", "sqlstate", "error_class"),
     [
         pytest.param(1045, "28000", ErrorClass.AUTHENTICATION, id="authentication"),
-        pytest.param(1142, "42000", ErrorClass.PERMISSION, id="permission"),
+        pytest.param(1105, "HY000", ErrorClass.UNKNOWN, id="unknown"),
     ],
 )
 def test_doris_table_status_error_is_classified(errno, sqlstate, error_class):
@@ -546,6 +566,25 @@ def test_doris_table_status_error_is_classified(errno, sqlstate, error_class):
     with pytest.raises(MetadataProviderError) as captured:
         provider.list_tables("catalog", "app")
     assert captured.value.error_class == error_class
+
+
+def test_doris_table_status_permission_error_falls_back_to_show_create():
+    provider = SqlMetadataProvider(
+        DorisFakeConnector(
+            status_error=DatabaseError(
+                msg="Permission denied: AuthorizationException: does not have privilege",
+                errno=1105,
+                sqlstate="HY000",
+            )
+        ),
+        "doris",
+        "catalog",
+        "app",
+    )
+    comments = {table.name: table.comment for table in provider.list_tables("catalog", "app")}
+    assert comments == {"orders": "people", "orders_view": "view people"}
+    assert any(sql.startswith("SHOW CREATE TABLE") for sql, _ in provider.connector.calls)
+    assert any(sql.startswith("SHOW CREATE VIEW") for sql, _ in provider.connector.calls)
 
 
 def test_clickhouse_adapter_reuses_existing_typed_metadata_client():

@@ -7,7 +7,7 @@ from dataclasses import replace
 from typing import Any
 
 from ..connectors.base import BaseConnector
-from ..connectors.clickhouse_metadata import ClickHouseMetadataClient
+from ..connectors.clickhouse_metadata import ClickHouseMetadataClient, _extract_table_comment
 from ..connectors.gravitino_client import GravitinoClient, _metadata_response, _parse_catalog_identity
 from ..core.sql_safe import validate_identifier
 from .models import (
@@ -708,6 +708,37 @@ def _classify_doris_error(error: BaseException) -> MetadataProviderError:
     return classify_error(error)
 
 
+def _is_view_comment_permission_error(error: BaseException) -> bool:
+    errno, sqlstate, message = _mysql_error_details(error)
+    return (errno == 1142 and sqlstate == "42000") or (
+        errno == 1105
+        and sqlstate == "HY000"
+        and message.startswith("errCode = 2, detailMessage = SHOW CREATE TABLE command denied to user '")
+    )
+
+
+def _is_doris_comment_permission_error(error: BaseException) -> bool:
+    """Whether SHOW TABLE STATUS failed only because the caller lacks privileges.
+
+    On Doris 4.x ``SHOW TABLE STATUS`` internally reads ``information_schema.tables``
+    and therefore needs information_schema access. When that privilege is missing we
+    fall back to the previous ``SHOW CREATE`` path so comments stay available. Plain
+    authentication failures (errno 1045) are not treated as a comment fallback.
+    """
+    errno, _, message = _mysql_error_details(error)
+    if errno == 1045:
+        return False
+    if isinstance(error, MetadataProviderError) and error.error_class == ErrorClass.PERMISSION:
+        return True
+    if errno in {1044, 1127, 1142, 1227}:
+        return True
+    text = (message or "").lower()
+    return any(
+        marker in text
+        for marker in ("permission denied", "does not have privilege", "authorizationexception", "command denied")
+    )
+
+
 class SqlMetadataProvider(MetadataProvider):
     """Predefined read-only metadata SQL using BaseConnector and its shared pool."""
 
@@ -842,11 +873,14 @@ class SqlMetadataProvider(MetadataProvider):
     def list_tables(self, catalog: str, schema: str) -> list[TableMetadata]:
         self._require_catalog(catalog)
         if self.engine == "doris":
-            comments = self._doris_table_comments(schema)
-            return [
-                replace(table, comment=comments.get(table.name, ""))
-                for table in self._doris_raw_tables(catalog, schema)
-            ]
+            tables = self._doris_raw_tables(catalog, schema)
+            try:
+                comments = self._doris_table_comments(schema)
+            except MetadataProviderError as error:
+                if not _is_doris_comment_permission_error(error):
+                    raise
+                comments = {table.name: self._doris_table_comment(table) for table in tables}
+            return [replace(table, comment=comments.get(table.name, "")) for table in tables]
         return self._list_expanded_tables(catalog, schema)
 
     def load_table(self, catalog: str, schema: str, table: str) -> TableMetadata:
@@ -867,7 +901,12 @@ class SqlMetadataProvider(MetadataProvider):
             if not rows:
                 raise _doris_mapping(f"SHOW FULL COLUMNS returned no columns for '{safe_schema}.{safe_table}'")
             columns = tuple(self._doris_column(row, index) for index, row in enumerate(rows, 1))
-            comments = self._doris_table_comments(safe_schema)
+            try:
+                comments = self._doris_table_comments(safe_schema)
+            except MetadataProviderError as error:
+                if not _is_doris_comment_permission_error(error):
+                    raise
+                comments = {safe_table: self._doris_table_comment(table_info)}
             return replace(
                 table_info,
                 comment=comments.get(safe_table, ""),
@@ -1296,6 +1335,22 @@ class SqlMetadataProvider(MetadataProvider):
             False,
             properties=properties,
         )
+
+    def _doris_table_comment(self, table: TableMetadata) -> str:
+        """Fallback comment lookup via SHOW CREATE when SHOW TABLE STATUS is denied."""
+        is_view = table.table_type.upper() == "VIEW"
+        operation = "VIEW" if is_view else "TABLE"
+        column = "create view" if is_view else "create table"
+        try:
+            rows = self._doris_query(f"SHOW CREATE {operation} {_doris_name(table.schema, table.name)}")
+        except MetadataProviderError as error:
+            if is_view and _is_view_comment_permission_error(error):
+                return ""
+            raise
+        if len(rows) != 1:
+            raise _doris_mapping(f"SHOW CREATE {operation} returned {len(rows)} rows; expected exactly one")
+        ddl = str(_required_doris_value(rows[0], column, f"SHOW CREATE {operation} {column}"))
+        return _extract_table_comment(ddl) or ""
 
     def _doris_table_comments(self, schema: str) -> dict[str, str]:
         """Map Doris table names to their stored comments via SHOW TABLE STATUS.
