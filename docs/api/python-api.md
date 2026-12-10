@@ -113,6 +113,21 @@ Estimate models are frozen dataclasses with snake_case fields. ClickHouse and Do
 
 MySQL, PostgreSQL, Hive, and ClickHouse MySQL wire use DB-API binding with `%s`; Quick API uses `%(name)s` dict parameters. ClickHouse native uses `%(name)s` for dicts and `%s` for list/tuple values. Escape literal percent signs as `%%` in parameterized SQL; unescaped `%` raises `ValueError`. INSERT/REPLACE without placeholders accepts batch rows or a generator; scalar tuples with `%s` bind one row.
 
+### Doris sessions
+
+`DorisConnector.session()` borrows one connection for sequential statements inside a `with` block. The session starts with the borrowed connection's state. On exit, the SDK discards the physical connection and releases its pool slot to keep session changes from reaching the next borrower.
+
+`session.execute(sql, params=...)` takes one SQL statement and returns a `StatementResult`. A query has `rows` and `columns`, including column names when the result is empty. A command has `rows=None`, an empty `columns` list, and `affected_rows` when the driver reports a count. Control transactions explicitly where supported by Doris.
+
+`session.query_iterator(sql, params=...)` returns a closeable iterator over rows. Exhaust it before issuing another statement. Closing it before exhaustion ends the session. A statement or fetch failure also ends the session.
+
+```python
+with connector.session() as session:
+    session.execute("SET time_zone = %s", params=("+08:00",))
+    result = session.execute("SELECT @@time_zone AS time_zone")
+    print(result.rows)
+```
+
 ## Tables and batch writes
 
 ```python
