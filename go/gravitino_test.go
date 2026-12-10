@@ -12,7 +12,9 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
+	"sync"
 	"syscall"
 	"testing"
 	"time"
@@ -105,6 +107,117 @@ func TestListCatalogs(t *testing.T) {
 	}
 	if catalogs[1].Name != "ch_catalog" {
 		t.Errorf("catalog[1].Name = %q, want %q", catalogs[1].Name, "ch_catalog")
+	}
+}
+
+func TestListCatalogNamesLoadsDetailsOnDemand(t *testing.T) {
+	var mu sync.Mutex
+	var requests []string
+	listPath := "/api/metalakes/lake/catalogs"
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		requests = append(requests, r.Method+" "+r.URL.RequestURI())
+		mu.Unlock()
+		switch r.URL.Path {
+		case listPath:
+			mustWrite(t, w, `{"code":0,"identifiers":[{"name":"target"},{"name":"broken"}]}`)
+		case listPath + "/target":
+			mustWrite(t, w, `{"catalog":{"name":"target","type":"RELATIONAL","provider":"jdbc-mysql"}}`)
+		default:
+			w.WriteHeader(http.StatusServiceUnavailable)
+		}
+	}))
+	defer server.Close()
+	assertRequests := func(want ...string) {
+		t.Helper()
+		mu.Lock()
+		defer mu.Unlock()
+		if !slices.Equal(requests, want) {
+			t.Fatalf("requests = %v, want %v", requests, want)
+		}
+	}
+
+	client := NewGravitinoClient(GravitinoConfig{URI: server.URL})
+	ctx := context.Background()
+	names, err := client.ListCatalogNames(ctx, "lake")
+	if err != nil || !slices.Equal(names, []string{"broken", "target"}) {
+		t.Fatalf("ListCatalogNames = %v, %v", names, err)
+	}
+	assertRequests("GET " + listPath)
+
+	detail, err := client.LoadCatalog(ctx, "lake", "target")
+	if err != nil || detail != (CatalogInfo{Name: "target", CatalogType: "RELATIONAL", Provider: "jdbc-mysql"}) {
+		t.Fatalf("LoadCatalog = %#v, %v", detail, err)
+	}
+	assertRequests("GET "+listPath, "GET "+listPath+"/target")
+
+	_, err = client.LoadCatalog(ctx, "lake", "broken")
+	var httpError *gravitinoHTTPError
+	if !errors.As(err, &httpError) || httpError.statusCode != http.StatusServiceUnavailable {
+		t.Fatalf("LoadCatalog(broken) = %v, want HTTP 503", err)
+	}
+}
+
+func TestListCatalogNamesOverridesDetailsQuery(t *testing.T) {
+	const originalQuery = "details=true&cb=a/b/&det%61ils=true&cb=second%20value"
+	const namesQuery = "cb=a/b/&cb=second%20value&details=false"
+	requestQueries := make(chan string, 2)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/prefix/api/metalakes/lake/catalogs" {
+			http.NotFound(w, r)
+			return
+		}
+		select {
+		case requestQueries <- r.URL.RawQuery:
+			mustWrite(t, w, `{"identifiers":[{"name":"catalog"}]}`)
+		default:
+			http.Error(w, "unexpected extra request", http.StatusBadRequest)
+		}
+	}))
+	defer server.Close()
+
+	client := NewGravitinoClient(GravitinoConfig{URI: server.URL + "/prefix/?" + originalQuery})
+	names, err := client.ListCatalogNames(context.Background(), "lake")
+	if err != nil || !slices.Equal(names, []string{"catalog"}) {
+		t.Fatalf("ListCatalogNames = %v, %v", names, err)
+	}
+	if _, err := client.ListCatalogs(context.Background(), "lake"); err != nil {
+		t.Fatal(err)
+	}
+	close(requestQueries)
+	var queries []string
+	for query := range requestQueries {
+		queries = append(queries, query)
+	}
+	if want := []string{namesQuery, originalQuery}; !slices.Equal(queries, want) {
+		t.Fatalf("request queries = %q, want %q", queries, want)
+	}
+}
+
+func TestListCatalogNamesClassifiesErrors(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		status int
+		body   string
+		want   MetadataErrorClass
+	}{
+		{"authentication", http.StatusUnauthorized, "", MetadataAuthentication},
+		{"permission", http.StatusForbidden, "", MetadataPermission},
+		{"malformed entry", http.StatusOK, `{"identifiers":[{"name":""}]}`, MetadataMapping},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(tc.status)
+				mustWrite(t, w, tc.body)
+			}))
+			defer server.Close()
+			client := NewGravitinoClient(GravitinoConfig{URI: server.URL})
+			names, err := client.ListCatalogNames(context.Background(), "lake")
+			var metadataError *MetadataError
+			if names != nil || !errors.As(err, &metadataError) || metadataError.Class != tc.want {
+				t.Fatalf("ListCatalogNames = %v, %v, want %s", names, err, tc.want)
+			}
+		})
 	}
 }
 

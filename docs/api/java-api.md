@@ -125,6 +125,8 @@ int affected = EngineUtilsJava.execute(
 
 Java can use Scala `GravitinoClient`, `MetadataResolverConfig.fromYaml`, `MetadataResolverFactory.newResolver`, and `MetadataResolver` directly. Modes are `GRAVITINO_ONLY`, `DIRECT_ONLY`, and `GRAVITINO_THEN_DIRECT`; the last requires both sources and fails with `INVALID_CONFIG` when one is missing. `listSchemas(catalog)` and `listSchemas(catalog, true)` are JVM overloads; `false` filters system schemas. Hive direct metadata uses HiveServer2.
 
+Call `GravitinoClient.listCatalogNames()` to populate a catalog selector in one request. For a Java list, use `scala.jdk.javaapi.CollectionConverters.asJava(client.listCatalogNames())`. Call `client.loadCatalogTyped(name)` when the user selects a catalog. Classify failures using `MetadataProviderException.errorClass()`.
+
 Gravitino `loadTable` maps partition source columns into `partitionKeys`/`isPartitionKey` without inventing transformed columns. Only Gravitino supports `listPartitions`, with a positive maximum and no direct fallback. Lakehouse generic supports Lance (`format=lance`); Iceberg retains representable format properties. Sensitive properties and credential-bearing URIs are filtered. Both Lakehouse providers return visible namespaces without database system-schema filtering and require `GRAVITINO_ONLY` because no direct provider exists. See the [compatibility matrix](../compatibility-matrix.md) for fallback and source differences.
 
 ### Native Doris catalogs

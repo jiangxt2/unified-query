@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 )
@@ -187,11 +188,31 @@ func isValidGravitinoResolverURL(parsed *url.URL, parseErr error) bool {
 
 // ListCatalogs queries all catalogs for the given metalake.
 func (c *GravitinoClient) ListCatalogs(ctx context.Context, metalake string) ([]CatalogInfo, error) {
-	body, err := c.get(ctx, fmt.Sprintf("/api/metalakes/%s/catalogs", url.PathEscape(metalake)))
+	return c.listCatalogs(ctx, metalake, c.uri)
+}
+
+func (c *GravitinoClient) listCatalogs(ctx context.Context, metalake, baseURI string) ([]CatalogInfo, error) {
+	path := fmt.Sprintf("/api/metalakes/%s/catalogs", url.PathEscape(metalake))
+	body, err := c.getURL(ctx, appendPathBeforeQuery(baseURI, path))
 	if err != nil {
 		return nil, err
 	}
 	return parseCatalogs(body)
+}
+
+// ListCatalogNames returns the caller's visible catalog names in sorted order
+// with one request. Request and response errors are classified as MetadataError.
+func (c *GravitinoClient) ListCatalogNames(ctx context.Context, metalake string) ([]string, error) {
+	catalogs, err := c.listCatalogs(ctx, metalake, catalogNamesBaseURI(c.uri))
+	if err != nil {
+		return nil, classifyGravitinoMetadataError(err)
+	}
+	names := make([]string, len(catalogs))
+	for i, catalog := range catalogs {
+		names[i] = catalog.Name
+	}
+	sort.Strings(names)
+	return names, nil
 }
 
 // LoadCatalog returns the provider/type identity for one catalog.
@@ -434,10 +455,13 @@ func (e *gravitinoHTTPError) Error() string {
 }
 
 func (c *GravitinoClient) get(ctx context.Context, path string) ([]byte, error) {
+	return c.getURL(ctx, appendPathBeforeQuery(c.uri, path))
+}
+
+func (c *GravitinoClient) getURL(ctx context.Context, reqURL string) ([]byte, error) {
 	if c.configErr != nil {
 		return nil, c.configErr
 	}
-	reqURL := appendPathBeforeQuery(c.uri, path)
 	safeURL := sanitizedURL(reqURL)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, reqURL, nil)
 	if err != nil {
@@ -520,6 +544,28 @@ func appendPathBeforeQuery(baseURI, path string) string {
 		return strings.TrimRight(baseURI[:query], "/") + path + baseURI[query:]
 	}
 	return strings.TrimRight(baseURI, "/") + path
+}
+
+// catalogNamesBaseURI overrides the details flag while preserving the raw spelling
+// and order of query parameters used by the deployment's HTTP endpoint.
+func catalogNamesBaseURI(baseURI string) string {
+	base, rawQuery, hasQuery := strings.Cut(baseURI, "?")
+	if !hasQuery {
+		return baseURI
+	}
+	fields := strings.Split(rawQuery, "&")
+	kept := fields[:0]
+	for _, field := range fields {
+		key, _, _ := strings.Cut(field, "=")
+		if name, err := url.QueryUnescape(key); err == nil && name == "details" {
+			continue
+		}
+		kept = append(kept, field)
+	}
+	if len(kept) == len(fields) {
+		return baseURI
+	}
+	return base + "?" + strings.Join(append(kept, "details=false"), "&")
 }
 
 // --- JSON parsing ---

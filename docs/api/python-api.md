@@ -113,6 +113,23 @@ Estimate models are frozen dataclasses with snake_case fields. ClickHouse and Do
 
 MySQL, PostgreSQL, Hive, and ClickHouse MySQL wire use DB-API binding with `%s`; Quick API uses `%(name)s` dict parameters. ClickHouse native uses `%(name)s` for dicts and `%s` for list/tuple values. Escape literal percent signs as `%%` in parameterized SQL; unescaped `%` raises `ValueError`. INSERT/REPLACE without placeholders accepts batch rows or a generator; scalar tuples with `%s` bind one row.
 
+### Doris sessions
+
+`DorisConnector.session()` borrows one connection for sequential statements inside a `with` block. The session starts with the borrowed connection's state. On exit, the SDK discards the physical connection and releases its pool slot to keep session changes from reaching the next borrower.
+
+`session.execute(sql, params=...)` takes one SQL statement and returns a `StatementResult`. A query has `rows` and `columns`, including column names when the result is empty. A command has `rows=None`, an empty `columns` list, and `affected_rows` when the driver reports a count. Control transactions explicitly where supported by Doris.
+
+`session.query_iterator(sql, params=...)` returns a closeable iterator over rows. Use `execute()` for statements without a result set. Exhaust the iterator before issuing another statement. Closing it before exhaustion ends the session. A statement or fetch failure also ends the session.
+
+Pass one SQL statement per call and supply positional values as a sequence, such as a list or tuple, for `%s` placeholders. Multi-statement scripts are unsupported. If the SDK reports an additional result, SQL may already have executed and its effects may still be present.
+
+```python
+with connector.session() as session:
+    session.execute("SET time_zone = %s", params=("+08:00",))
+    result = session.execute("SELECT @@time_zone AS time_zone")
+    print(result.rows)
+```
+
 ## Tables and batch writes
 
 ```python
@@ -214,6 +231,8 @@ service.clear_cache()
 ```
 
 Set `CATALOG_PRIVILEGE_URL` and optionally `CATALOG_PRIVILEGE_ACCESS_TOKEN`; `cache_ttl_ms` controls expiration. Do not log the URL, token, or full response. Sanitize server messages in the returned `error` field before exposing them.
+
+`GravitinoClient.list_catalog_names()` returns a sorted `list[str]` of visible names with one request. `load_catalog(name)` returns `CatalogMetadata` for the selected catalog. Both raise `MetadataProviderError`, which exposes `error_class`.
 
 Legacy `GravitinoClient` and `ClickHouseMetadataClient` retain targeted `fetch_*` methods and full metadata methods. Legacy `fetch_all_metadata` is lenient; strict fails at the first request/mapping error, while lenient returns partial results and errors. Full traversal has no count or pagination limit and may make many sequential calls and materialize large JSON; prefer targeted methods.
 

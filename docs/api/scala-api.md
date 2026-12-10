@@ -172,6 +172,10 @@ EngineUtils.insertRoaringBitmapAsync(
 
 Hive rejects these batch writes. ClickHouse does not guarantee rollback; other supported JDBC engines use transactions according to their capability.
 
+## Gravitino catalog discovery
+
+`GravitinoClient.listCatalogNames()` returns a sorted `Seq[String]` of visible names with one request. Call `loadCatalogTyped(name)` for a selected catalog's type and provider. Both report request failures through `MetadataProviderException`.
+
 ## Pool lifecycle and legacy clients
 
 `register`/`registerEngine` register configuration; `getSharedPools`, `getPoolStats`, and `getAllPoolStats` expose pool information. `preloadPools` warms pools, `evictIdleConnections` evicts idle connections, `closePool`/`closeAllPools` close them, and `registerShutdownHook` registers an idempotent JVM hook. Register at startup and close at shutdown.

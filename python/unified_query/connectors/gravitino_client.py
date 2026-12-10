@@ -11,7 +11,7 @@ import re
 import socket
 import ssl
 from collections import Counter
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple, Union
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
@@ -19,6 +19,9 @@ from urllib.request import Request, urlopen
 from ..core.config import GravitinoConfig
 from ..core.json_utils import compact_json
 from ._url import safe_uri_for_logging
+
+if TYPE_CHECKING:
+    from ..metadata.models import CatalogMetadata
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +40,81 @@ class GravitinoRequestError(str):
         value.status_code = status_code
         value.error_kind = error_kind
         return value
+
+
+def _metadata_response(
+    body: str | None,
+    error: GravitinoRequestError | None,
+    *,
+    unavailable_on_method_not_allowed: bool = False,
+) -> str:
+    from ..metadata.models import ErrorClass
+    from ..metadata.provider import MetadataProviderError
+
+    if error:
+        lowered = error.lower()
+        status_code = getattr(error, "status_code", None)
+        error_kind = getattr(error, "error_kind", None)
+        if status_code == 401:
+            error_class = ErrorClass.AUTHENTICATION
+        elif status_code == 403:
+            error_class = ErrorClass.PERMISSION
+        elif status_code == 404:
+            error_class = ErrorClass.NOT_FOUND
+        elif status_code == 429:
+            error_class = ErrorClass.OVERLOADED
+        elif unavailable_on_method_not_allowed and status_code == 405:
+            error_class = ErrorClass.UNAVAILABLE
+        elif status_code is not None and 400 <= status_code < 500:
+            error_class = ErrorClass.INVALID_REQUEST
+        elif status_code is not None and 500 <= status_code < 600:
+            error_class = ErrorClass.UNAVAILABLE
+        elif error_kind in {item.value for item in ErrorClass}:
+            error_class = ErrorClass(error_kind)
+        elif "timed out" in lowered or "timeout" in lowered:
+            error_class = ErrorClass.TIMEOUT
+        elif any(
+            marker in lowered
+            for marker in (
+                "invalid url",
+                "no scheme supplied",
+                "unsupported protocol",
+                "no connection adapters",
+            )
+        ):
+            error_class = ErrorClass.INVALID_CONFIG
+        elif any(
+            marker in lowered
+            for marker in ("connection refused", "connection reset", "no such host", "name or service not known")
+        ):
+            error_class = ErrorClass.NETWORK
+        else:
+            error_class = ErrorClass.UNKNOWN
+        raise MetadataProviderError(error_class, error)
+    if body is None:
+        raise MetadataProviderError(ErrorClass.MAPPING, "empty Gravitino response")
+    return body
+
+
+def _parse_catalog_identity(body: str, catalog: str) -> "CatalogMetadata":
+    from ..metadata.models import CatalogMetadata, ErrorClass
+    from ..metadata.provider import MetadataProviderError
+
+    try:
+        data = json.loads(body)
+        value = data.get("catalog", data)
+        if not isinstance(value, dict):
+            raise TypeError("catalog metadata must be an object")
+        name = value.get("name")
+        catalog_type = value.get("type") or value.get("catalogType")
+        provider = value.get("provider")
+        if not all(isinstance(item, str) and item.strip() for item in (name, catalog_type, provider)):
+            raise ValueError("Gravitino catalog metadata is missing name, type, or provider")
+        if name != catalog:
+            raise ValueError(f"Gravitino catalog detail name '{name}' does not match '{catalog}'")
+        return CatalogMetadata(name, catalog_type, provider)
+    except (ValueError, TypeError, AttributeError) as error:
+        raise MetadataProviderError(ErrorClass.MAPPING, str(error)) from error
 
 
 class ColumnInfo:
@@ -223,8 +301,12 @@ class GravitinoClient:
                     logger.error(error)
                     return None, error
         except HTTPError as e:
-            e.read(MAX_GRAVITINO_RESPONSE_BYTES + 1)
+            e.close()
             return None, GravitinoRequestError(f"Request failed: HTTP {e.code}", e.code)
+        except TimeoutError:
+            return None, GravitinoRequestError("Request failed: timeout transport error", error_kind="TIMEOUT")
+        except UnicodeDecodeError:
+            return None, GravitinoRequestError("Gravitino response is not valid UTF-8", error_kind="MAPPING")
         except URLError as e:
             reason = e.reason
             if isinstance(reason, (TimeoutError, socket.timeout)):
@@ -239,6 +321,23 @@ class GravitinoClient:
                 f"Request failed: {error_kind.lower()} transport error", error_kind=error_kind
             )
             return None, error
+
+    def list_catalog_names(self) -> list[str]:
+        """List the caller's visible catalog names in sorted order with one request."""
+        from ..metadata.models import ErrorClass
+        from ..metadata.provider import MetadataProviderError
+
+        path = self._path("api", "metalakes", self.metalake, "catalogs")
+        body = _metadata_response(*self._get(path))
+        entries, error = self._parse_catalog_entries_strict(body)
+        if error:
+            raise MetadataProviderError(ErrorClass.MAPPING, error) from ValueError(error)
+        return sorted(entry["name"] for entry in entries)
+
+    def load_catalog(self, catalog: str) -> "CatalogMetadata":
+        """Load the name, type, and provider of a selected catalog."""
+        path = self._path("api", "metalakes", self.metalake, "catalogs", catalog)
+        return _parse_catalog_identity(_metadata_response(*self._get(path)), catalog)
 
     # ==================== JSON methods ====================
 

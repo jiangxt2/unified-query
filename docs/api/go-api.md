@@ -22,7 +22,9 @@ client := unifiedquery.NewGravitinoClient(unifiedquery.GravitinoConfig{
 `HTTPTimeout=0` defaults to 10 seconds. Prefer explicit Basic Auth fields. For legacy connection strings, URI userinfo is extracted into authentication and removed from saved URIs, logs, and error chains.
 
 ```go
+ListCatalogNames(ctx, metalake) ([]string, error)
 ListCatalogs(ctx, metalake) ([]CatalogInfo, error)
+LoadCatalog(ctx, metalake, catalog) (CatalogInfo, error)
 ListSchemas(ctx, metalake, catalog) ([]SchemaInfo, error)
 ListTables(ctx, metalake, catalog, schema) ([]TableInfo, error)
 LoadTable(ctx, metalake, catalog, schema, table) (*TableDetail, error)
@@ -32,6 +34,8 @@ FetchAllMetadataStrict(ctx, metalake) (map[string]map[string][]string, error)
 FetchAllMetadataLenient(ctx, metalake) (map[string]map[string][]string, []error, error)
 GetCatalogProperties(ctx, metalake, catalog) (map[string]string, error)
 ```
+
+`ListCatalogNames` returns sorted visible names with one request and reports errors as `*MetadataError`. Use `LoadCatalog` to read the type and provider of the selected catalog.
 
 `ListTables` calls Gravitino `/tables` without merging views. `FetchMetadata` skips failed tables; `FetchAllMetadata` and `FetchAllMetadataStrict` stop on error, while `FetchAllMetadataLenient` reports skipped catalog/schema errors. Recursive fetches have no pagination or count limit, make sequential requests, and materialize results; prefer targeted listing and loading for large catalogs. `GetCatalogProperties` removes sensitive keys and credential-bearing URLs; do not use its output to construct direct credentials.
 

@@ -270,3 +270,6 @@ msgstr "使用配置为 `EngineDoris` 的 `DirectOnly` 解析器可列出原生 
 
 msgid "The lookup returns `Data.Matches` with SQL-ready `QualifiedName` fields. An empty `Database` searches visible databases in the supplied catalog. Zero `MaxResults` is unlimited. A positive limit reports additional matches through `Data.Truncated`. The common `ListCatalogs` method returns the configured logical catalog. See the [lookup semantics](../compatibility-matrix.md#native-doris-catalogs)."
 msgstr "查找返回的 `Data.Matches` 含有可用于 SQL 的 `QualifiedName`。若 `Database` 为空，则查找指定 Catalog 下可见的数据库。`MaxResults` 为零表示不限数量。上限为正数时，`Data.Truncated` 表示是否还有其他匹配。通用方法 `ListCatalogs` 返回已配置的逻辑 Catalog。参见[查找语义](../compatibility-matrix.md#native-doris-catalogs)。"
+
+msgid "`ListCatalogNames` returns sorted visible names with one request and reports errors as `*MetadataError`. Use `LoadCatalog` to read the type and provider of the selected catalog."
+msgstr "`ListCatalogNames` 通过一次请求返回按名称排序的可见 Catalog，使用 `*MetadataError` 报告错误。调用 `LoadCatalog` 读取所选 Catalog 的类型和 provider。"

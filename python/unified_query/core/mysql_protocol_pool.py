@@ -275,6 +275,20 @@ class MySQLProtocolPool(BasePool):
             with self._lock:
                 self._size = max(0, self._size - 1)
 
+    def discard_connection(self, conn) -> None:
+        """Close a borrowed connection and release its pool slot."""
+        with self._lock:
+            if self._active_connections.pop(id(conn), None) is None:
+                return
+            self._unrecord_borrow(conn)
+
+        self._close_conn(conn)
+
+        with self._lock:
+            # Pool shutdown owns the connection count once it begins.
+            if not self._closed:
+                self._size -= 1
+
     def close(self) -> None:
         """Close the pool and release all connections."""
         with self._lock:

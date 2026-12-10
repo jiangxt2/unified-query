@@ -11,6 +11,7 @@ Test the queue-based MySQL pool:
 """
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -125,6 +126,76 @@ class TestBorrowReturn:
 
         assert c1 is c2  # Reuse the same connection.
         pool.close()
+
+    def test_discard_releases_capacity_and_clears_borrow_record(self, caplog):
+        first, replacement = _mock_conn(0), _mock_conn(1)
+        pool = MySQLProtocolPool(
+            host="127.0.0.1", port=3306, user="root", password="", database="test",
+            min_size=0, max_size=1,
+        )
+        _patch_mysql_connector(pool, [first, replacement])
+        assert pool.get_connection(timeout=0.1) is first
+
+        pool.discard_connection(first)
+
+        first.close.assert_called_once_with()
+        stats = pool.get_stats()
+        assert (stats.active_connections, stats.idle_connections, stats.total_connections) == (0, 0, 0)
+        pool.check_for_leaks(max_lease_seconds=0)
+        assert not caplog.records
+
+        assert pool.get_connection(timeout=0.1) is replacement
+        pool.discard_connection(first)
+        first.close.assert_called_once_with()
+        with pytest.raises(ConnectionPoolExhaustedError):
+            pool.get_connection(timeout=0)
+        pool.close()
+
+    @pytest.mark.parametrize("close_pool", [
+        pytest.param(False, id="pool-remains-open"),
+        pytest.param(True, id="pool-closes-during-discard"),
+    ])
+    def test_discard_reconciles_capacity_after_driver_close(self, close_pool):
+        first, replacement = _mock_conn(0), _mock_conn(1)
+        close_started = threading.Event()
+        finish_close = threading.Event()
+
+        def slow_close():
+            close_started.set()
+            finish_close.wait()
+
+        first.close.side_effect = slow_close
+        pool = MySQLProtocolPool(
+            host="127.0.0.1", port=3306, user="root", password="", database="test",
+            min_size=0, max_size=1,
+        )
+        _patch_mysql_connector(pool, [first, replacement])
+        assert pool.get_connection(timeout=0) is first
+
+        try:
+            with ThreadPoolExecutor(max_workers=2) as executor:
+                discard = executor.submit(pool.discard_connection, first)
+                try:
+                    assert close_started.wait(timeout=5)
+                    if close_pool:
+                        executor.submit(pool.close).result(timeout=5)
+                    else:
+                        borrow = executor.submit(pool.get_connection, timeout=0)
+                        with pytest.raises(ConnectionPoolExhaustedError):
+                            borrow.result(timeout=5)
+                finally:
+                    finish_close.set()
+                discard.result(timeout=5)
+
+            first.close.assert_called_once_with()
+            assert pool.size == 0
+            if close_pool:
+                with pytest.raises(PoolClosedError):
+                    pool.get_connection(timeout=0)
+            else:
+                assert pool.get_connection(timeout=0) is replacement
+        finally:
+            pool.close()
 
     def test_borrow_creates_new_when_queue_empty(self):
         """Create a connection when the queue is empty and capacity remains."""

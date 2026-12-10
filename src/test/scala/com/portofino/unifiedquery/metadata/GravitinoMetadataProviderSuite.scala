@@ -9,6 +9,7 @@ import org.scalatest.funsuite.AnyFunSuite
 import java.net.InetSocketAddress
 import java.nio.charset.StandardCharsets
 import java.nio.file.{Files, Paths}
+import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicInteger
 import scala.jdk.CollectionConverters._
 
@@ -109,6 +110,54 @@ class GravitinoMetadataProviderSuite extends AnyFunSuite {
           privilege.canSelect.isEmpty && privilege.canInsert.isEmpty && privilege.canUpdate.isEmpty &&
             privilege.canDelete.isEmpty && privilege.canCreateTable.isEmpty &&
             privilege.canCreateDistributedTable.isEmpty))
+      }
+    }
+  }
+
+  test("catalog names use one GET and catalog details are loaded on demand") {
+    val requests = new ConcurrentLinkedQueue[String]()
+    withServer { exchange =>
+      requests.add(s"${exchange.getRequestMethod} ${exchange.getRequestURI}")
+      exchange.getRequestURI.getPath match {
+        case "/api/metalakes/lake/catalogs" =>
+          respond(exchange, """{"code":0,"identifiers":[{"name":"target"},{"name":"broken"}]}""")
+        case "/api/metalakes/lake/catalogs/target" =>
+          respond(exchange, """{"catalog":{"name":"target","type":"RELATIONAL","provider":"jdbc-mysql"}}""")
+        case _ =>
+          exchange.sendResponseHeaders(503, -1)
+          exchange.close()
+      }
+    } { port =>
+      val client = new GravitinoClient(GravitinoConfig("127.0.0.1", port.toString, "lake"))
+      assert(client.listCatalogNames() == Seq("broken", "target"))
+      assert(requests.asScala.toList == List("GET /api/metalakes/lake/catalogs"))
+
+      val selected = client.loadCatalogTyped("target")
+      assert(selected.catalogType == "RELATIONAL")
+      assert(selected.provider == "jdbc-mysql")
+      assert(requests.asScala.toList == List(
+        "GET /api/metalakes/lake/catalogs",
+        "GET /api/metalakes/lake/catalogs/target"))
+      assert(intercept[MetadataProviderException](client.loadCatalogTyped("broken"))
+        .errorClass == MetadataUnavailableError)
+    }
+  }
+
+  test("catalog names preserve authentication, permission, and mapping errors") {
+    val cases = Seq(
+      (401, "", MetadataAuthenticationError),
+      (403, "", MetadataPermissionError),
+      (200, """{"identifiers":[{"name":""}]}""", MetadataMappingError))
+    cases.foreach { case (status, body, expected) =>
+      withServer { exchange =>
+        if (status == 200) respond(exchange, body)
+        else {
+          exchange.sendResponseHeaders(status, -1)
+          exchange.close()
+        }
+      } { port =>
+        val client = new GravitinoClient(GravitinoConfig("127.0.0.1", port.toString, "lake"))
+        assert(intercept[MetadataProviderException](client.listCatalogNames()).errorClass == expected)
       }
     }
   }

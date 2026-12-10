@@ -175,6 +175,9 @@ class GravitinoClient(
       isSensitiveCatalogProperty(key) || containsEmbeddedCredential(value)
     }
 
+  /** Lists the caller's visible catalog names in sorted order with one request. */
+  def listCatalogNames(): Seq[String] = listCatalogsTypedRaw().map(_.name).sorted
+
   /** Type-safe catalog entry used by MetadataResolver without changing legacy JSON APIs. */
   def listCatalogsTyped(): Seq[CatalogInfo] =
     listCatalogsTypedRaw
