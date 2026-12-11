@@ -2,7 +2,9 @@
 Doris workflow integration tests corresponding to Scala WorkflowIT.
 """
 
+import os
 import time
+import uuid
 from dataclasses import asdict
 from functools import partial
 
@@ -12,6 +14,8 @@ import pytest
 from unified_query.connectors.doris import DorisConnector
 from unified_query.core.config import DorisConfig
 from unified_query.core.connection_pools import ConnectionPools
+
+from .it_versions import doris_component
 
 
 @pytest.mark.integration
@@ -63,6 +67,53 @@ def single_slot_doris_connector(doris_endpoint, monkeypatch, request):
     config = DorisConfig(**asdict(doris_endpoint))
     with ConnectionPools(min_size=1, max_size=1, pool_timeout=1) as pools:
         yield DorisConnector(config, pools)
+
+
+@pytest.mark.integration
+class TestDorisPoolReturn:
+    def test_return_isolates_session_state(self, single_slot_doris_connector, doris_conn):
+        connector = single_slot_doris_connector
+        reuse = doris_component(os.getenv("UQ_DORIS_IT_COMPONENT")) == "doris_4_1"
+        catalog = f"uq_reset_{uuid.uuid4().hex}"
+        sql = (
+            "SELECT CONNECTION_ID() AS id, @@session.time_zone AS tz, "
+            "CURRENT_CATALOG() AS catalog, DATABASE() AS db"
+        )
+        if reuse:
+            # Switching catalogs does not require loading remote tables.
+            doris_conn.execute_update(
+                f"CREATE CATALOG {catalog} PROPERTIES ("
+                "'type'='iceberg', 'iceberg.catalog.type'='rest', 'uri'='http://127.0.0.1:1')"
+            )
+        try:
+            connection = connector.get_connection()
+            try:
+                with connection.cursor(dictionary=True) as cursor:
+                    cursor.execute(sql)
+                    initial = cursor.fetchone()
+                    time_zone = "+00:00" if initial["tz"] == "+08:00" else "+08:00"
+                    cursor.execute("SET SESSION time_zone = %s", (time_zone,))
+                    cursor.execute("USE information_schema")
+                    if reuse:
+                        cursor.execute(f"SWITCH {catalog}")
+                    cursor.execute(sql)
+                    changed = cursor.fetchone()
+                    assert changed["id"] == initial["id"]
+                    assert changed["tz"] == time_zone
+                    assert changed["db"] != initial["db"]
+                    assert changed["catalog"] == (catalog if reuse else initial["catalog"])
+            finally:
+                connector.return_connection(connection)
+
+            for _ in range(2):
+                restored = connector.query_first(sql)
+                assert (restored["tz"], restored["catalog"], restored["db"]) == (
+                    initial["tz"], initial["catalog"], initial["db"]
+                )
+                assert (restored["id"] == initial["id"]) is reuse
+        finally:
+            if reuse:
+                doris_conn.execute_update(f"DROP CATALOG IF EXISTS {catalog}")
 
 
 @pytest.mark.integration

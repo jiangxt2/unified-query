@@ -16,6 +16,7 @@ from typing import Any, Optional
 import mysql.connector  # noqa: F401 — runtime dependency, not installed in dev venv
 
 from .base_pool import BasePool, PoolStats
+from .doris_session_reset import DorisSessionBaseline
 from .exceptions import ConnectionPoolExhaustedError, PoolClosedError
 
 logger = logging.getLogger(__name__)
@@ -99,6 +100,11 @@ class MySQLProtocolPool(BasePool):
         # Idle return times: id(conn) -> timestamp for idle-ping.
         self._idle_since: dict[int, float] = {}
 
+        # Baselines belong to physical connections. The separate lock also
+        # covers connection creation while the pool lock is held.
+        self._baseline_lock = threading.Lock()
+        self._doris_baselines: dict[int, DorisSessionBaseline] = {}
+
         # Initialize the minimum connection count.
         for _ in range(min_size):
             try:
@@ -147,7 +153,7 @@ class MySQLProtocolPool(BasePool):
                     idle_start = self._idle_since.pop(id(conn), None)
                 if idle_start is not None and (time.time() - idle_start) > IDLE_PING_THRESHOLD:
                     try:
-                        conn.ping(reconnect=not self._doris_failover)
+                        conn.ping(reconnect=self._doris_endpoints is None)
                     except Exception as e:
                         logger.warning(f"Idle connection ping failed, discarding: {e}")
                         self._close_conn(conn)
@@ -189,7 +195,7 @@ class MySQLProtocolPool(BasePool):
                 idle_start = self._idle_since.pop(id(conn), None)
             if idle_start is not None and (time.time() - idle_start) > IDLE_PING_THRESHOLD:
                 try:
-                    conn.ping(reconnect=not self._doris_failover)
+                    conn.ping(reconnect=self._doris_endpoints is None)
                 except Exception as e:
                     logger.warning(f"Idle connection ping failed, discarding: {e}")
                     self._close_conn(conn)
@@ -215,65 +221,55 @@ class MySQLProtocolPool(BasePool):
         if conn is None:
             return
 
-        self._unrecord_borrow(conn)
         with self._lock:
-            self._active_connections.pop(id(conn), None)
+            if self._active_connections.pop(id(conn), None) is None:
+                return
+            self._unrecord_borrow(conn)
             was_closed = self._closed
 
-        if was_closed:
-            self._close_conn(conn)
-            with self._lock:
-                self._size = max(0, self._size - 1)
-            return
-
         try:
-            is_connected = conn.is_connected()
-        except Exception:
-            is_connected = False
-        if not is_connected:
-            self._close_conn(conn)
-            with self._lock:
-                self._size = max(0, self._size - 1)
+            reusable = not was_closed and self._prepare_return(conn)
+        except Exception as exc:
+            logger.warning("Failed to reset MySQL-protocol connection; discarding it (%s)", type(exc).__name__)
+            reusable = False
+        except BaseException:
+            self._retire_connection(conn)
+            raise
+        if not reusable:
+            self._retire_connection(conn)
             return
-
-        if self._reset_on_return or self._restore_database_on_return:
-            try:
-                if self._reset_on_return:
-                    conn.rollback()
-                if self._restore_database_on_return:
-                    cursor = conn.cursor()
-                    try:
-                        escaped_database = self._database.replace("`", "``")
-                        cursor.execute(f"USE `{escaped_database}`")
-                    finally:
-                        cursor.close()
-            except Exception as exc:
-                logger.warning("Failed to reset MySQL connection; discarding it: %s", exc)
-                self._close_conn(conn)
-                with self._lock:
-                    self._size = max(0, self._size - 1)
-                return
 
         # Recheck closure and enqueue in the same critical section so return_connection()
         # cannot return a connection after close() drains the pool.
-        discard = False
         with self._lock:
-            if self._closed:
-                discard = True
-            else:
-                self._idle_since[id(conn)] = time.time()
+            if not self._closed:
                 try:
                     self._pool.put_nowait(conn)
                 except Full:
-                    discard = True
-                    self._idle_since.pop(id(conn), None)
-        if discard:
-            # If closed or full, close outside the lock to avoid driver I/O under lock.
-            with self._lock:
-                self._idle_since.pop(id(conn), None)
-            self._close_conn(conn)
-            with self._lock:
-                self._size = max(0, self._size - 1)
+                    pass
+                else:
+                    self._idle_since[id(conn)] = time.time()
+                    return
+        self._retire_connection(conn)
+
+    def _prepare_return(self, conn) -> bool:
+        if self._doris_endpoints is not None:
+            with self._baseline_lock:
+                baseline = self._doris_baselines.get(id(conn))
+            return baseline is not None and baseline.restore(conn)
+
+        if not conn.is_connected():
+            return False
+        if self._reset_on_return:
+            conn.rollback()
+        if self._restore_database_on_return:
+            cursor = conn.cursor()
+            try:
+                escaped_database = self._database.replace("`", "``")
+                cursor.execute(f"USE `{escaped_database}`")
+            finally:
+                cursor.close()
+        return True
 
     def discard_connection(self, conn) -> None:
         """Close a borrowed connection and release its pool slot."""
@@ -281,9 +277,10 @@ class MySQLProtocolPool(BasePool):
             if self._active_connections.pop(id(conn), None) is None:
                 return
             self._unrecord_borrow(conn)
+        self._retire_connection(conn)
 
+    def _retire_connection(self, conn) -> None:
         self._close_conn(conn)
-
         with self._lock:
             # Pool shutdown owns the connection count once it begins.
             if not self._closed:
@@ -367,6 +364,15 @@ class MySQLProtocolPool(BasePool):
         if self._require_tls and not conn.is_secure:
             self._close_conn(conn)
             raise RuntimeError(f"MySQL TLS is required for {self._pool_label()}, but the connection is insecure")
+        if self._doris_endpoints is not None:
+            try:
+                baseline = DorisSessionBaseline.capture(conn)
+            except mysql.connector.Error as exc:
+                logger.debug("Could not determine Doris session reset support (%s)", type(exc).__name__)
+            else:
+                if baseline is not None:
+                    with self._baseline_lock:
+                        self._doris_baselines[id(conn)] = baseline
         return conn
 
     def _needs_ping(self, conn) -> bool:
@@ -380,9 +386,11 @@ class MySQLProtocolPool(BasePool):
             return False  # Not idle (new or already borrowed), so no ping is needed.
         return (time.time() - idle_start) > IDLE_PING_THRESHOLD
 
-    @staticmethod
-    def _close_conn(conn) -> None:
+    def _close_conn(self, conn) -> None:
         """Close a connection safely."""
+        if self._doris_endpoints is not None:
+            with self._baseline_lock:
+                self._doris_baselines.pop(id(conn), None)
         try:
             conn.close()
         except Exception as e:

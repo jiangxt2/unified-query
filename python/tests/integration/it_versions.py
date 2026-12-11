@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 _MANIFEST = "it-versions.json"
-_DORIS_COMPONENTS = ("doris", "doris_4_0")
+_DORIS_COMPONENTS = ("doris", "doris_4_0", "doris_4_1")
 _COMPONENTS = (
     "gravitino", *_DORIS_COMPONENTS, "clickhouse", "clickhouse_legacy",
     "clickhouse_24_8", "clickhouse_estimates", "clickhouse_26_8",

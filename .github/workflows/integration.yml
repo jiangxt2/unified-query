@@ -103,6 +103,8 @@ jobs:
             name: Python / database workflows
           - component: doris_4_0
             name: Python / Doris 4.0.6 compatibility
+          - component: doris_4_1
+            name: Python / Doris 4.1.5 session reset
     env:
       UQ_NATIVE_IT_REQUIRED: '1'
       UQ_RELATIONAL_IT_REQUIRED: '1'
@@ -131,7 +133,7 @@ jobs:
         run: uv sync --locked --extra dev --extra postgres --extra hive --extra integration
         working-directory: python
       - name: Install Doris integration dependencies
-        if: matrix.component == 'doris_4_0'
+        if: matrix.component != 'doris'
         run: uv sync --locked --extra dev --extra hive --extra integration
         working-directory: python
       - name: Prepare Hive integration images
@@ -160,6 +162,12 @@ jobs:
           tests/integration/test_doris_metadata.py
           tests/integration/test_doris_failover.py
           tests/integration/test_resource_estimate_workflow.py::test_doris_resource_estimate_workflow
+      - name: Run Doris native session reset test
+        if: matrix.component == 'doris_4_1'
+        working-directory: python
+        run: >-
+          uv run --locked --no-sync pytest -v -m integration
+          tests/integration/test_doris_workflow.py::TestDorisPoolReturn
       - name: Upload integration logs
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
