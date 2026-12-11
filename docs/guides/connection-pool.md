@@ -87,6 +87,10 @@ finally:
 
 Do not treat a raw connection's `close()` as a generic pool return; ownership varies by protocol.
 
+Before reusing a Python Doris connection, the pool resets session variables and restores the catalog and database selected when the connection was opened. The pool uses this path for recognized Apache Doris builds in the 4.0 series starting at 4.0.7 and the 4.1 series starting at 4.1.2. For older or unrecognized builds, or if cleanup fails, the pool closes the connection and releases its slot.
+
+Doris can retain the last database selected in each catalog across a reset. Specify both the catalog and database explicitly when switching catalogs. Raw callers can use `DorisConnector.discard_connection(connection)` to discard a connection whose state is uncertain.
+
 Pool keys include engine, host, port, and database, with protocol, schema, authentication, or username where applicable. Different identities at the same address do not intentionally share a pool.
 
 ```python

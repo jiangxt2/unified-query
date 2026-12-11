@@ -33,7 +33,7 @@ def connector(doris_endpoint):
 
 
 def test_failover_reads_writes_metadata_and_does_not_replay(
-    doris_conn, doris_endpoint, unavailable_address, connector
+    doris_conn, doris_endpoint, unavailable_address, connector, monkeypatch
 ):
     host = f"{unavailable_address},{doris_endpoint.host}"
     client = connector(host=host)
@@ -47,10 +47,25 @@ def test_failover_reads_writes_metadata_and_does_not_replay(
         })
         with closing(new_resolver(config)) as resolver:
             assert resolver.load_table("doris", "test", table).data.name == table
-        connection_id = client.query_first("SELECT CONNECTION_ID() AS id")["id"]
-        doris_conn.execute_update(f"KILL CONNECTION {int(connection_id)}")
-        with pytest.raises((mysql.connector.Error, RuntimeError)):
-            client.execute_update(f"INSERT INTO test.{table} VALUES (11)")
+        borrow = client.get_connection
+        killed = False
+
+        def borrow_and_kill_once():
+            nonlocal killed
+            connection = borrow()
+            if not killed:
+                with connection.cursor() as cursor:
+                    cursor.execute("SELECT CONNECTION_ID()")
+                    connection_id, = cursor.fetchone()
+                doris_conn.execute_update(f"KILL CONNECTION {int(connection_id)}")
+                killed = True
+            return connection
+
+        with monkeypatch.context() as fault:
+            fault.setattr(client, "get_connection", borrow_and_kill_once)
+            with pytest.raises((mysql.connector.Error, RuntimeError)):
+                client.execute_update(f"INSERT INTO test.{table} VALUES (11)")
+        assert killed
         assert doris_conn.query_first(f"SELECT COUNT(*) AS n FROM test.{table}")["n"] == 1
     finally:
         doris_conn.execute_update(f"DROP TABLE IF EXISTS test.{table}")

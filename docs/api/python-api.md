@@ -113,6 +113,8 @@ Estimate models are frozen dataclasses with snake_case fields. ClickHouse and Do
 
 MySQL, PostgreSQL, Hive, and ClickHouse MySQL wire use DB-API binding with `%s`; Quick API uses `%(name)s` dict parameters. ClickHouse native uses `%(name)s` for dicts and `%s` for list/tuple values. Escape literal percent signs as `%%` in parameterized SQL; unescaped `%` raises `ValueError`. INSERT/REPLACE without placeholders accepts batch rows or a generator; scalar tuples with `%s` bind one row.
 
+Ordinary Doris calls return their connection through the pool's session cleanup path. See [Python connection pools](../guides/connection-pool.md#python) for reuse and explicit discard behavior.
+
 ### Doris sessions
 
 `DorisConnector.session()` borrows one connection for sequential statements inside a `with` block. The session starts with the borrowed connection's state. On exit, the SDK discards the physical connection and releases its pool slot to keep session changes from reaching the next borrower.

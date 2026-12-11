@@ -203,6 +203,9 @@ msgstr ""
 "`%(name)s` 字典参数。ClickHouse native 的字典使用 `%(name)s`，列表或元组使用 `%s`。参数化 SQL 中的字面百分号应写为 "
 "`%%`，未转义的 `%` 抛出 `ValueError`。无占位符的 INSERT/REPLACE 接受批量行或生成器，带 `%s` 的标量元组绑定单行。"
 
+msgid "Ordinary Doris calls return their connection through the pool's session cleanup path. See [Python connection pools](../guides/connection-pool.md#python) for reuse and explicit discard behavior."
+msgstr "普通 Doris 调用通过池的会话清理路径归还连接。连接复用和显式丢弃行为见 [Python 连接池](../guides/connection-pool.md#python)。"
+
 msgid "Doris sessions"
 msgstr "Doris 会话"
 
