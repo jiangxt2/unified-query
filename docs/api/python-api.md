@@ -130,7 +130,9 @@ with connector.session() as session:
     print(result.rows)
 ```
 
-`session.transaction()` groups writes that Doris supports in one explicit transaction. It sends SQL `BEGIN` on the session's connection, commits on normal exit, and rolls back on an exception while the connection is usable. Use one managed transaction at a time. Use manual transaction control in a separate session.
+`session.transaction()` groups writes that Doris supports in one explicit transaction. It sends SQL `BEGIN` on the session's connection, commits on normal exit, and rolls back on an exception while the connection is usable. Use one managed transaction at a time.
+
+Leave `BEGIN`, `COMMIT`, and `ROLLBACK` to the context inside the block. Use a separate session for manual transaction control. A successful manual `COMMIT` inside the block commits the writes early, so a later exception cannot roll them back.
 
 If a statement error ends the session, the transaction cannot commit even if the caller catches the error inside the block. If `COMMIT` raises, the SDK reports an unconfirmed outcome and chains the original error. Check the outcome before retrying because Doris can commit data that becomes visible later.
 

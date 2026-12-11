@@ -41,7 +41,13 @@ class DorisSession:
 
     @contextmanager
     def transaction(self) -> Iterator[None]:
-        """Commit supported Doris writes on normal exit or roll them back on error."""
+        """Commit supported Doris writes on normal exit or roll them back on error.
+
+        Leave BEGIN, COMMIT, and ROLLBACK to the context inside the block.
+        Use a separate session for manual transaction control. A successful
+        manual COMMIT inside the block commits the writes early, so a later
+        exception cannot roll them back.
+        """
         if self._transaction_active:
             raise RuntimeError("Doris transactions cannot be nested")
 
