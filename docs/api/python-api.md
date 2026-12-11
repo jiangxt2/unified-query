@@ -117,6 +117,21 @@ Before reusing a Python Doris connection, the pool resets session variables set 
 
 Doris can retain the last database selected in each catalog across a reset. Specify both the catalog and database explicitly when switching catalogs. Callers who change connection settings through the raw Connector/Python API must call `DorisConnector.discard_connection(connection)`. Connector/Python can reapply driver-side settings such as `connection.time_zone` after reset. Use the same method if the raw connection's state is uncertain.
 
+### Doris result row limit
+
+`DorisConnector.query_result(sql, max_rows=N, params=None)` runs one read query. Pass a positive integer for `max_rows` and positional values for any `%s` placeholders. The result contains tuple `rows`, ordered `columns` with a `name` and driver `type_code`, and a boolean `truncated`. Empty results retain the column metadata.
+
+`truncated` is true when the SDK reads an additional row beyond the returned prefix. The cap applies to rows delivered by the SDK. Doris executes the supplied SQL and determines how much work the query performs. Use `ORDER BY` when the order of the returned rows matters. A truncated or failed read discards the borrowed connection and releases its pool slot.
+
+```python
+result = connector.query_result(
+    "SELECT id FROM events WHERE event_type = %s ORDER BY id",
+    max_rows=100,
+    params=("click",),
+)
+print(result.rows, result.truncated)
+```
+
 ### Doris query execution timeout
 
 Pass `timeout_seconds` to `DorisConnector.execute_query()` for a single read query. It must be a positive integer. The connector sets the Doris session's `query_timeout` for the call and returns the usual `(rows, columns, duration_ms)` tuple. Doris applies its own precedence rules, including user-level settings and SQL `SET_VAR(query_timeout=...)` hints.
