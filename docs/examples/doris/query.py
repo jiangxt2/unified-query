@@ -19,7 +19,7 @@ sql = (
 
 with ConnectionPools() as pools:
     connector = DorisConnector(config, pool_manager=pools)
-    result = connector.query_result(sql, max_rows=100, params=("click",))
+    result = connector.query_result(sql, max_rows=100, params=("click",), timeout_seconds=5)
     print(result.rows, result.truncated)
 
     rows, columns, duration_ms = connector.execute_query(sql, params=("click",), timeout_seconds=10)

@@ -1,7 +1,9 @@
-from unittest.mock import Mock
+from unittest.mock import MagicMock, Mock, call
 
 import pytest
+from mysql.connector.errors import DatabaseError, ReadTimeoutError
 
+from unified_query import QueryTimeoutError
 from unified_query.connectors.doris import DorisConnector, DorisQueryColumn
 from unified_query.core.config import DorisConfig
 from unified_query.core.connection_pools import ConnectionPools, EngineType
@@ -10,6 +12,18 @@ from unified_query.core.connection_pools import ConnectionPools, EngineType
 @pytest.fixture
 def connector():
     return DorisConnector(DorisConfig(), Mock(spec=ConnectionPools))
+
+
+@pytest.fixture
+def timed_cursors(connector):
+    conn = connector.pool_manager.get_connection.return_value
+    cursor = conn.cursor.return_value
+    cursor.description = [("id", 3)]
+    cursor.nextset.return_value = None
+    settings = MagicMock()
+    settings.__enter__.return_value = settings
+    conn.cursor.side_effect = [settings, cursor]
+    return conn, settings, cursor
 
 
 @pytest.mark.parametrize(
@@ -71,6 +85,88 @@ def test_invalid_params_are_rejected_before_checkout(connector):
     with pytest.raises(TypeError, match="sequence of positional values"):
         connector.query_result("SELECT %s", max_rows=1, params={"id": 1})
     connector.pool_manager.get_connection.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("seconds", "error"),
+    [pytest.param(0, ValueError, id="zero"), pytest.param(True, TypeError, id="bool")],
+)
+def test_invalid_timeout_is_rejected_before_checkout(connector, seconds, error):
+    with pytest.raises(error, match="timeout_seconds"):
+        connector.query_result("SELECT 1", max_rows=1, timeout_seconds=seconds)
+    connector.pool_manager.get_connection.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("extra_row", "truncated"),
+    [pytest.param(None, False, id="complete"), pytest.param((2,), True, id="truncated")],
+)
+def test_bounded_query_sets_timeout_on_query_connection(connector, timed_cursors, extra_row, truncated):
+    conn, settings, cursor = timed_cursors
+    cursor.fetchone.side_effect = [(1,), extra_row]
+    sql = "SELECT id FROM events WHERE id >= %s ORDER BY id"
+
+    result = connector.query_result(sql, max_rows=1, params=(1,), timeout_seconds=5)
+
+    assert result.rows == [(1,)]
+    assert result.truncated is truncated
+    assert conn.cursor.call_args_list == [call(), call(buffered=False)]
+    settings.execute.assert_called_once_with("SET SESSION query_timeout = %s", (5,))
+    cursor.execute.assert_called_once_with(sql, (1,))
+    pools = connector.pool_manager
+    if truncated:
+        pools.discard_connection.assert_called_once_with(EngineType.DORIS, conn)
+        pools.return_connection.assert_not_called()
+    else:
+        pools.return_connection.assert_called_once_with(EngineType.DORIS, conn)
+        pools.discard_connection.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("method", "rows_before_error"),
+    [
+        pytest.param("execute", [], id="execute"),
+        pytest.param("fetchone", [], id="fetch"),
+        pytest.param("fetchone", [(1,)], id="lookahead"),
+    ],
+)
+def test_bounded_query_timeout_preserves_cause_and_discards(connector, timed_cursors, method, rows_before_error):
+    conn, _, cursor = timed_cursors
+    cause = DatabaseError("errCode = 2, detailMessage = query timeout", errno=1105, sqlstate="HY000")
+    getattr(cursor, method).side_effect = [*rows_before_error, cause]
+
+    with pytest.raises(QueryTimeoutError) as raised:
+        connector.query_result("SELECT id FROM events", max_rows=1, timeout_seconds=5)
+
+    assert raised.value.__cause__ is cause
+    cursor.close.assert_not_called()
+    connector.pool_manager.discard_connection.assert_called_once_with(EngineType.DORIS, conn)
+    connector.pool_manager.return_connection.assert_not_called()
+
+
+def test_bounded_query_preserves_network_timeout(connector, timed_cursors):
+    conn, _, cursor = timed_cursors
+    cause = ReadTimeoutError("socket read timed out", errno=3024)
+    cursor.fetchone.side_effect = cause
+
+    with pytest.raises(ReadTimeoutError) as raised:
+        connector.query_result("SELECT id FROM events", max_rows=1, timeout_seconds=5)
+
+    assert raised.value is cause
+    connector.pool_manager.discard_connection.assert_called_once_with(EngineType.DORIS, conn)
+
+
+def test_bounded_query_with_only_sql_hint_preserves_driver_error(connector):
+    conn = connector.pool_manager.get_connection.return_value
+    cause = DatabaseError("errCode = 2, detailMessage = query timeout", errno=1105, sqlstate="HY000")
+    conn.cursor.return_value.execute.side_effect = cause
+
+    with pytest.raises(DatabaseError) as raised:
+        connector.query_result("SELECT /*+ SET_VAR(query_timeout=1) */ SLEEP(3)", max_rows=1)
+
+    assert raised.value is cause
+    conn.cursor.assert_called_once_with(buffered=False)
+    connector.pool_manager.discard_connection.assert_called_once_with(EngineType.DORIS, conn)
 
 
 def test_lookahead_failure_discards_connection_and_propagates(connector):
