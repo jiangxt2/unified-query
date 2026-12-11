@@ -1,6 +1,7 @@
-from unittest.mock import Mock
+from unittest.mock import Mock, PropertyMock, call, patch
 
 import pytest
+from mysql.connector.errors import DatabaseError
 
 from unified_query.connectors.doris import DorisConnector
 from unified_query.core.config import DorisConfig
@@ -169,4 +170,185 @@ def test_unexpected_additional_result_invalidates_session(connector):
         with pytest.raises(RuntimeError, match="Doris session is closed"):
             session.execute("SELECT 1")
 
+    pools.discard_connection.assert_called_once_with(EngineType.DORIS, conn)
+
+
+def test_transaction_sends_begin_and_commit_on_the_session_connection(connector):
+    pools = connector.pool_manager
+    conn = pools.get_connection.return_value
+    cursor = _cursor()
+    conn.cursor.return_value = cursor
+    insert_sql = "INSERT INTO events VALUES (%s)"
+
+    with connector.session() as session:
+        with session.transaction():
+            with pytest.raises(RuntimeError, match="cannot be nested"):
+                with session.transaction():
+                    pytest.fail("nested transaction entered")
+            session.execute(insert_sql, params=(42,))
+        with session.transaction():
+            pass
+        pools.discard_connection.assert_not_called()
+
+    assert cursor.execute.call_args_list == [
+        call("BEGIN", None),
+        call(insert_sql, (42,)),
+        call("COMMIT", None),
+        call("BEGIN", None),
+        call("COMMIT", None),
+    ]
+    conn.start_transaction.assert_not_called()
+    pools.get_connection.assert_called_once()
+
+
+def test_transaction_rolls_back_on_application_error(connector):
+    pools = connector.pool_manager
+    conn = pools.get_connection.return_value
+    cursor = _cursor()
+    conn.cursor.return_value = cursor
+    error = ValueError("application error")
+
+    with connector.session() as session:
+        with pytest.raises(ValueError) as raised:
+            with session.transaction():
+                raise error
+        assert raised.value is error
+        pools.discard_connection.assert_not_called()
+
+    assert cursor.execute.call_args_list == [call("BEGIN", None), call("ROLLBACK", None)]
+
+
+def test_transaction_rollback_failure_preserves_application_error(connector):
+    pools = connector.pool_manager
+    conn = pools.get_connection.return_value
+    cursor = _cursor()
+    conn.cursor.return_value = cursor
+    cursor.execute.side_effect = [None, OSError("rollback connection lost")]
+    error = ValueError("application error")
+
+    with connector.session() as session:
+        with pytest.raises(ValueError) as raised:
+            with session.transaction():
+                raise error
+        assert raised.value is error
+        assert error.__notes__ == ["Doris transaction rollback failed"]
+
+    assert cursor.execute.call_args_list == [call("BEGIN", None), call("ROLLBACK", None)]
+    pools.discard_connection.assert_called_once_with(EngineType.DORIS, conn)
+
+
+def test_transaction_begin_failure_does_not_enter_block(connector):
+    pools = connector.pool_manager
+    conn = pools.get_connection.return_value
+    cursor = _cursor()
+    conn.cursor.return_value = cursor
+    failure = OSError("begin connection lost")
+    cursor.execute.side_effect = failure
+
+    with connector.session() as session:
+        with pytest.raises(OSError) as raised:
+            with session.transaction():
+                pytest.fail("transaction block entered after failed BEGIN")
+        assert raised.value is failure
+
+    cursor.execute.assert_called_once_with("BEGIN", None)
+    pools.discard_connection.assert_called_once_with(EngineType.DORIS, conn)
+
+
+def test_transaction_sql_mode_failure_prevents_begin(connector):
+    pools = connector.pool_manager
+    conn = pools.get_connection.return_value
+    failure = OSError("failed to read SQL mode")
+
+    with patch.object(type(conn), "sql_mode", new_callable=PropertyMock, create=True) as sql_mode:
+        sql_mode.side_effect = failure
+        with connector.session() as session, pytest.raises(OSError) as raised:
+            with session.transaction():
+                pytest.fail("transaction block entered before SQL mode read")
+        assert raised.value is failure
+
+    conn.cursor.assert_not_called()
+    pools.discard_connection.assert_called_once_with(EngineType.DORIS, conn)
+
+
+def test_transaction_preserves_statement_error_after_connection_discard(connector):
+    pools = connector.pool_manager
+    conn = pools.get_connection.return_value
+    cursor = _cursor()
+    conn.cursor.return_value = cursor
+    failure = OSError("statement connection lost")
+    cursor.execute.side_effect = [None, failure]
+    insert_sql = "INSERT INTO events VALUES (42)"
+
+    with connector.session() as session:
+        with pytest.raises(OSError) as raised:
+            with session.transaction():
+                session.execute(insert_sql)
+        assert raised.value is failure
+
+    assert cursor.execute.call_args_list == [call("BEGIN", None), call(insert_sql, None)]
+    pools.get_connection.assert_called_once()
+    pools.discard_connection.assert_called_once_with(EngineType.DORIS, conn)
+
+
+def test_transaction_does_not_commit_after_caught_statement_error(connector):
+    pools = connector.pool_manager
+    conn = pools.get_connection.return_value
+    cursor = _cursor()
+    conn.cursor.return_value = cursor
+    cursor.execute.side_effect = [None, OSError("statement connection lost")]
+    insert_sql = "INSERT INTO events VALUES (42)"
+
+    with connector.session() as session:
+        with pytest.raises(RuntimeError, match="Cannot commit a Doris transaction"):
+            with session.transaction():
+                with pytest.raises(OSError, match="statement connection lost"):
+                    session.execute(insert_sql)
+
+    assert cursor.execute.call_args_list == [call("BEGIN", None), call(insert_sql, None)]
+    pools.discard_connection.assert_called_once_with(EngineType.DORIS, conn)
+
+
+def test_transaction_discards_session_with_unfinished_result(connector):
+    pools = connector.pool_manager
+    conn = pools.get_connection.return_value
+    begin = _cursor()
+    query = _cursor(columns=["id"])
+    conn.cursor.side_effect = [begin, query]
+
+    with connector.session() as session:
+        with pytest.raises(RuntimeError, match="Cannot commit a Doris transaction"):
+            with session.transaction():
+                session.query_iterator("SELECT id FROM events")
+
+    begin.execute.assert_called_once_with("BEGIN", None)
+    query.execute.assert_called_once_with("SELECT id FROM events", None)
+    pools.discard_connection.assert_called_once_with(EngineType.DORIS, conn)
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        pytest.param(OSError("commit reply lost"), id="reply-lost"),
+        pytest.param(
+            DatabaseError("transaction commit successfully, BUT data will be visible later."),
+            id="publication-delayed",
+        ),
+    ],
+)
+def test_transaction_reports_unconfirmed_commit_without_retry(connector, failure):
+    pools = connector.pool_manager
+    conn = pools.get_connection.return_value
+    cursor = _cursor()
+    conn.cursor.return_value = cursor
+    cursor.execute.side_effect = [None, failure]
+
+    with connector.session() as session:
+        with pytest.raises(RuntimeError, match="COMMIT outcome could not be confirmed") as raised:
+            with session.transaction():
+                pass
+        assert raised.value.__cause__ is failure
+
+    assert cursor.execute.call_args_list == [call("BEGIN", None), call("COMMIT", None)]
+    pools.get_connection.assert_called_once()
     pools.discard_connection.assert_called_once_with(EngineType.DORIS, conn)

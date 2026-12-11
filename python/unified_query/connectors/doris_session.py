@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
 from types import TracebackType
 from typing import Any, cast
@@ -36,6 +37,45 @@ class DorisSession:
         self._connection: MySQLConnectionAbstract | None = connection
         self._discard_connection = discard_connection
         self._active_result: _DorisQueryIterator | None = None
+        self._transaction_active = False
+
+    @contextmanager
+    def transaction(self) -> Iterator[None]:
+        """Commit supported Doris writes on normal exit or roll them back on error."""
+        if self._transaction_active:
+            raise RuntimeError("Doris transactions cannot be nested")
+
+        connection = self._ready_connection()
+        try:
+            # Parameter binding may query sql_mode on first use, which Doris disallows inside a transaction.
+            _ = connection.sql_mode
+        except BaseException:
+            self._close()
+            raise
+
+        # Doris 4.0.6 acknowledges the driver's START TRANSACTION without starting a transaction.
+        self.execute("BEGIN")
+        self._transaction_active = True
+        try:
+            yield
+        except BaseException as error:
+            if self._connection is not None:
+                try:
+                    self.execute("ROLLBACK")
+                except Exception:
+                    self._close()
+                    error.add_note("Doris transaction rollback failed")
+            raise
+        else:
+            if self._connection is None or self._active_result is not None:
+                self._close()
+                raise RuntimeError("Cannot commit a Doris transaction on an unusable session")
+            try:
+                self.execute("COMMIT")
+            except Exception as error:
+                raise RuntimeError("Doris COMMIT outcome could not be confirmed; check it before retrying") from error
+        finally:
+            self._transaction_active = False
 
     def execute(self, sql: str, *, params: Sequence[Any] | None = None) -> StatementResult:
         """Execute one statement and materialize its result, if any."""
@@ -63,12 +103,16 @@ class DorisSession:
         self._active_result = _DorisQueryIterator(self, cursor)
         return self._active_result
 
-    def _execute(self, sql: str, params: Sequence[Any] | None) -> MySQLCursorAbstract:
+    def _ready_connection(self) -> MySQLConnectionAbstract:
         connection = self._connection
         if connection is None:
             raise RuntimeError("Doris session is closed")
         if self._active_result is not None:
             raise RuntimeError("Exhaust the active Doris result before executing another statement")
+        return connection
+
+    def _execute(self, sql: str, params: Sequence[Any] | None) -> MySQLCursorAbstract:
+        connection = self._ready_connection()
         if params is not None and (
             not isinstance(params, Sequence) or isinstance(params, (Mapping, str, bytes, bytearray, memoryview))
         ):

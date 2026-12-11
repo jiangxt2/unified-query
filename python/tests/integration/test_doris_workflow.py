@@ -67,6 +67,43 @@ def single_slot_doris_connector(doris_endpoint, monkeypatch, request):
 
 @pytest.mark.integration
 class TestDorisSession:
+    def test_transaction_commits_and_rolls_back_on_one_connection(self, single_slot_doris_connector, doris_conn):
+        connector = single_slot_doris_connector
+        table_name = f"it_session_tx_{time.time_ns():x}"
+        insert = f"INSERT INTO test.{table_name} VALUES (%s)"
+        select = f"SELECT id FROM test.{table_name} ORDER BY id"
+        connection_id = "SELECT CONNECTION_ID() AS id"
+        committed = [{"id": 1}, {"id": 2}]
+
+        doris_conn.create_table("test", table_name, [{"name": "id", "type": "INT"}])
+        try:
+            with connector.session() as session:
+                initial = session.execute(connection_id).rows
+                with session.transaction():
+                    session.execute(insert, params=(1,))
+                    session.execute(insert, params=(2,))
+
+                deadline = time.monotonic() + 10
+                while True:
+                    rows, _, _ = doris_conn.execute_query(select)
+                    if rows == committed or time.monotonic() >= deadline:
+                        break
+                    time.sleep(0.2)
+                assert rows == committed
+
+                with pytest.raises(ValueError, match="abort the transaction"):
+                    with session.transaction():
+                        session.execute(insert, params=(3,))
+                        session.execute(insert, params=(4,))
+                        raise ValueError("abort the transaction")
+
+                # Keep the writer open so its teardown cannot hide a missing rollback.
+                assert session.execute(connection_id).rows == initial
+                rows, _, _ = doris_conn.execute_query(select)
+                assert rows == committed
+        finally:
+            doris_conn.execute_update(f"DROP TABLE IF EXISTS test.{table_name}", "test")
+
     def test_session_state_stays_on_one_connection_and_does_not_leak(self, single_slot_doris_connector):
         connector = single_slot_doris_connector
         sql = "SELECT CONNECTION_ID() AS id, @@time_zone AS tz, DATABASE() AS db"
