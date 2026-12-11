@@ -113,6 +113,10 @@ Estimate models are frozen dataclasses with snake_case fields. ClickHouse and Do
 
 MySQL, PostgreSQL, Hive, and ClickHouse MySQL wire use DB-API binding with `%s`; Quick API uses `%(name)s` dict parameters. ClickHouse native uses `%(name)s` for dicts and `%s` for list/tuple values. Escape literal percent signs as `%%` in parameterized SQL; unescaped `%` raises `ValueError`. INSERT/REPLACE without placeholders accepts batch rows or a generator; scalar tuples with `%s` bind one row.
 
+Before reusing a Python Doris connection, the pool resets session variables set through SQL and restores the catalog and database selected when the connection was opened. The pool uses this path for recognized Apache Doris builds in the 4.0 series starting at 4.0.7 and the 4.1 series starting at 4.1.2. For older or unrecognized builds, or if cleanup fails, the pool closes the connection and releases its slot.
+
+Doris can retain the last database selected in each catalog across a reset. Specify both the catalog and database explicitly when switching catalogs. Callers who change connection settings through the raw Connector/Python API must call `DorisConnector.discard_connection(connection)`. Connector/Python can reapply driver-side settings such as `connection.time_zone` after reset. Use the same method if the raw connection's state is uncertain.
+
 ### Doris query execution timeout
 
 Pass `timeout_seconds` to `DorisConnector.execute_query()` for a single read query. It must be a positive integer. The connector sets the Doris session's `query_timeout` for the call and returns the usual `(rows, columns, duration_ms)` tuple. Doris applies its own precedence rules, including user-level settings and SQL `SET_VAR(query_timeout=...)` hints.
@@ -123,7 +127,7 @@ With this option, the SDK raises `unified_query.QueryTimeoutError` when it recog
 
 `DorisConnector.session()` borrows one connection for sequential statements inside a `with` block. The session starts with the borrowed connection's state. On exit, the SDK discards the physical connection and releases its pool slot to keep session changes from reaching the next borrower.
 
-`session.execute(sql, params=...)` takes one SQL statement and returns a `StatementResult`. A query has `rows` and `columns`, including column names when the result is empty. A command has `rows=None`, an empty `columns` list, and `affected_rows` when the driver reports a count. Control transactions explicitly where supported by Doris.
+`session.execute(sql, params=...)` takes one SQL statement and returns a `StatementResult`. A query has `rows` and `columns`, including column names when the result is empty. A command has `rows=None`, an empty `columns` list, and `affected_rows` when the driver reports a count.
 
 `session.query_iterator(sql, params=...)` returns a closeable iterator over rows. Use `execute()` for statements without a result set. Exhaust the iterator before issuing another statement. Closing it before exhaustion ends the session. A statement or fetch failure also ends the session.
 
@@ -134,6 +138,19 @@ with connector.session() as session:
     session.execute("SET time_zone = %s", params=("+08:00",))
     result = session.execute("SELECT @@time_zone AS time_zone")
     print(result.rows)
+```
+
+`session.transaction()` groups writes that Doris supports in one explicit transaction. It sends SQL `BEGIN` on the session's connection, commits on normal exit, and rolls back on an exception while the connection is usable. Use one managed transaction at a time.
+
+Leave `BEGIN`, `COMMIT`, and `ROLLBACK` to the context inside the block. Use a separate session for manual transaction control. A successful manual `COMMIT` inside the block commits the writes early, so a later exception cannot roll them back.
+
+If a statement error ends the session, the transaction cannot commit even if the caller catches the error inside the block. If `COMMIT` raises, the SDK reports an unconfirmed outcome and chains the original error. Check the outcome before retrying because Doris can commit data that becomes visible later.
+
+```python
+with connector.session() as session:
+    with session.transaction():
+        session.execute("INSERT INTO events (id) VALUES (%s)", params=(1,))
+        session.execute("INSERT INTO events (id) VALUES (%s)", params=(2,))
 ```
 
 ## Tables and batch writes

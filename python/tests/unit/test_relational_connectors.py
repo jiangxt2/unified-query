@@ -189,11 +189,11 @@ def test_mysql_pool_rejects_activation_after_close():
     connection.close.assert_called_once_with()
 
 
-def test_doris_pool_restores_default_database_on_return():
+def test_doris_pool_configures_the_initial_database_and_fe():
     pools = ConnectionPools(min_size=0, max_size=1)
     with patch("unified_query.core.connection_pools.MySQLProtocolPool") as pool_type:
         pools._create_doris_pool(DorisConfig(database="analytics"))
-    assert pool_type.call_args.kwargs["restore_database_on_return"] is True
+    assert pool_type.call_args.kwargs["_doris_endpoints"] == (("127.0.0.1", 9030),)
 
 
 def test_relational_configs_load_expected_environment_names(tmp_path, monkeypatch):

@@ -12,7 +12,7 @@ Test the queue-based MySQL pool:
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock, PropertyMock, patch
 
 import pytest
 
@@ -126,6 +126,80 @@ class TestBorrowReturn:
 
         assert c1 is c2  # Reuse the same connection.
         pool.close()
+
+    @pytest.mark.parametrize(
+        ("version", "reset_result", "reuse"),
+        [
+            ("3.0.6.2", True, False),
+            ("4.0.6-release", True, False),
+            ("4.0.7-rc01", True, False),
+            ("4.0.7", True, True),
+            ("4.1.1", True, False),
+            ("4.1.2", True, True),
+            ("4.1.5-release", True, True),
+            ("4.1.5-release", False, False),
+            ("4.2.0", True, False),
+        ],
+    )
+    def test_doris_return_resets_only_supported_fe_sessions(self, version, reset_result, reuse):
+        first, replacement = _mock_conn(0), _mock_conn(1)
+        first.cursor.return_value.__enter__.return_value.fetchone.return_value = (
+            f"doris version doris-{version}-abc123", "catalog", "test"
+        )
+        first.cmd_reset_connection.return_value = reset_result
+        with patch("mysql.connector.connect", side_effect=[first, replacement]):
+            pool = MySQLProtocolPool(
+                host="127.0.0.1", port=9030, user="root", password="", database="catalog.test",
+                min_size=1, max_size=1, _doris_endpoints=(("127.0.0.1", 9030),),
+            )
+            try:
+                assert pool.get_connection() is first
+                pool.return_connection(first)
+                assert pool.get_connection(timeout=0.1) is (first if reuse else replacement)
+                if reuse:
+                    assert first.database == "catalog.test"
+                    first.cmd_reset_connection.assert_called_once_with()
+                    first.close.assert_not_called()
+                else:
+                    first.close.assert_called_once_with()
+                    assert first.cmd_reset_connection.called is (not reset_result)
+            finally:
+                pool.close()
+
+    @pytest.mark.parametrize("close_during_reset", [False, True])
+    def test_doris_return_retires_connection_after_failed_restore_or_shutdown(self, close_during_reset):
+        first, replacement = _mock_conn(0), _mock_conn(1)
+        first.cursor.return_value.__enter__.return_value.fetchone.return_value = (
+            "doris version doris-4.1.5-abc123", "internal", "test"
+        )
+        first.cmd_reset_connection.return_value = True
+        with patch("mysql.connector.connect", side_effect=[first, replacement]):
+            pool = MySQLProtocolPool(
+                host="127.0.0.1", port=9030, user="root", password="", database="test",
+                min_size=1, max_size=1, _doris_endpoints=(("127.0.0.1", 9030),),
+            )
+            try:
+                assert pool.get_connection() is first
+                if close_during_reset:
+                    def reset():
+                        pool.close()
+                        return True
+                    first.cmd_reset_connection.side_effect = reset
+                    pool.return_connection(first)
+                else:
+                    with patch.object(type(first), "database", new_callable=PropertyMock, create=True) as database:
+                        database.side_effect = RuntimeError("restore failed")
+                        pool.return_connection(first)
+                first.close.assert_called_once_with()
+                stats = pool.get_stats()
+                assert (stats.active_connections, stats.idle_connections, stats.total_connections) == (0, 0, 0)
+                if close_during_reset:
+                    with pytest.raises(PoolClosedError):
+                        pool.get_connection(timeout=0.1)
+                else:
+                    assert pool.get_connection(timeout=0.1) is replacement
+            finally:
+                pool.close()
 
     def test_discard_releases_capacity_and_clears_borrow_record(self, caplog):
         first, replacement = _mock_conn(0), _mock_conn(1)
