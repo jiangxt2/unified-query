@@ -109,6 +109,39 @@ class TestDorisQueryResult:
 
         assert connector.query_first("SELECT 1 AS n") == {"n": 1}
 
+    def test_bounded_query_applies_timeout_and_cleans_up(self, single_slot_doris_connector):
+        connector = single_slot_doris_connector
+        sql = "SELECT CONNECTION_ID() AS id, @@query_timeout AS timeout_seconds"
+        baseline = connector.query_first(sql)
+        requested = baseline["timeout_seconds"] + 1
+
+        result = connector.query_result(sql, max_rows=1, timeout_seconds=requested)
+        (query_connection_id, effective_timeout), = result.rows
+        assert effective_timeout == requested
+        assert result.truncated is False
+
+        after_success = connector.query_first(sql)
+        assert after_success["timeout_seconds"] == baseline["timeout_seconds"]
+        reuse = doris_component(os.getenv("UQ_DORIS_IT_COMPONENT")) == "doris_4_1"
+        assert (after_success["id"] == query_connection_id) is reuse
+
+        with pytest.raises(QueryTimeoutError) as caught:
+            connector.query_result("SELECT SLEEP(%s)", max_rows=1, params=(3,), timeout_seconds=1)
+
+        assert isinstance(caught.value.__cause__, mysql.connector.Error)
+        assert connector.query_first(sql)["timeout_seconds"] == baseline["timeout_seconds"]
+
+    def test_bounded_query_honors_sql_timeout_hint(self, single_slot_doris_connector):
+        result = single_slot_doris_connector.query_result(
+            "SELECT /*+ SET_VAR(query_timeout=10) */ SLEEP(%s) AS finished",
+            max_rows=1,
+            params=(2,),
+            timeout_seconds=1,
+        )
+        assert [column.name for column in result.columns] == ["finished"]
+        assert len(result.rows) == 1
+        assert result.truncated is False
+
 
 @pytest.mark.integration
 class TestDorisPoolReturn:

@@ -119,7 +119,7 @@ Doris can retain the last database selected in each catalog across a reset. Spec
 
 ### Doris result row limit
 
-`DorisConnector.query_result(sql, max_rows=N, params=None)` runs one read query. Pass a positive integer for `max_rows` and positional values for any `%s` placeholders. The result contains tuple `rows`, ordered `columns` with a `name` and driver `type_code`, and a boolean `truncated`. Empty results retain the column metadata.
+`DorisConnector.query_result(sql, max_rows=N, params=None, timeout_seconds=None)` runs one read query. Pass a positive integer for `max_rows` and positional values for any `%s` placeholders. The result contains tuple `rows`, ordered `columns` with a `name` and driver `type_code`, and a boolean `truncated`. Empty results retain the column metadata.
 
 `truncated` is true when the SDK reads an additional row beyond the returned prefix. The cap applies to rows delivered by the SDK. Doris executes the supplied SQL and determines how much work the query performs. Use `ORDER BY` when the order of the returned rows matters. A truncated or failed read discards the borrowed connection and releases its pool slot.
 
@@ -128,15 +128,18 @@ result = connector.query_result(
     "SELECT id FROM events WHERE event_type = %s ORDER BY id",
     max_rows=100,
     params=("click",),
+    timeout_seconds=5,
 )
 print(result.rows, result.truncated)
 ```
 
 ### Doris query execution timeout
 
-Pass `timeout_seconds` to `DorisConnector.execute_query()` for a single read query. It must be a positive integer. The connector sets the Doris session's `query_timeout` for the call and returns the usual `(rows, columns, duration_ms)` tuple. Doris applies its own precedence rules, including user-level settings and SQL `SET_VAR(query_timeout=...)` hints.
+`DorisConnector.execute_query()` and `DorisConnector.query_result()` accept `timeout_seconds` for a single read query. Pass a positive integer in seconds. The connector sets Doris `query_timeout` on the connection used for the query. Doris applies its own precedence rules, including user-level settings and SQL `SET_VAR(query_timeout=...)` hints.
 
-With this option, the SDK raises `unified_query.QueryTimeoutError` when it recognizes a Doris server execution timeout. The driver error is available as the exception's cause. Pool acquisition and socket read errors keep their existing types. The connector discards the physical connection on exit to keep this timeout setting from reaching another borrower.
+With this option, the SDK raises `unified_query.QueryTimeoutError` for recognized Doris server execution timeouts, including timeouts while fetching rows. The driver error is available as the exception's cause. A failed read discards any partial result. Pool acquisition and socket read errors keep their existing types.
+
+`execute_query()` returns `(rows, columns, duration_ms)` and discards the physical connection after a call with this option. A fully consumed `query_result()` returns the connection through the pool's normal reset policy.
 
 ### Doris sessions
 
