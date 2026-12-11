@@ -3,6 +3,7 @@ from .core.exceptions import (
     ConnectionPoolExhaustedError,
     PoolClosedError,
     QueryExecutionError,
+    QueryTimeoutError,
     UnifiedQueryError,
 )
 from .core.quick import parse_connection_string, quick_command, quick_query
@@ -39,6 +40,7 @@ __all__ = [
     "parse_connection_string",
     "close_global_pools",
     "QueryExecutionError",
+    "QueryTimeoutError",
     "ConnectionPoolExhaustedError",
     "PoolClosedError",
     "UnifiedQueryError",

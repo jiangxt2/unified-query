@@ -22,6 +22,9 @@ with ConnectionPools() as pools:
     result = connector.query_result(sql, max_rows=100, params=("click",))
     print(result.rows, result.truncated)
 
+    rows, columns, duration_ms = connector.execute_query(sql, params=("click",), timeout_seconds=10)
+    print(columns, rows, duration_ms)
+
     with connector.session() as session:
         session.execute("SET time_zone = %s", params=("+08:00",))
         with session.query_iterator(sql, params=("click",)) as rows:

@@ -132,6 +132,12 @@ result = connector.query_result(
 print(result.rows, result.truncated)
 ```
 
+### Doris query execution timeout
+
+Pass `timeout_seconds` to `DorisConnector.execute_query()` for a single read query. It must be a positive integer. The connector sets the Doris session's `query_timeout` for the call and returns the usual `(rows, columns, duration_ms)` tuple. Doris applies its own precedence rules, including user-level settings and SQL `SET_VAR(query_timeout=...)` hints.
+
+With this option, the SDK raises `unified_query.QueryTimeoutError` when it recognizes a Doris server execution timeout. The driver error is available as the exception's cause. Pool acquisition and socket read errors keep their existing types. The connector discards the physical connection on exit to keep this timeout setting from reaching another borrower.
+
 ### Doris sessions
 
 `DorisConnector.session()` borrows one connection for sequential statements inside a `with` block. The session starts with the borrowed connection's state. On exit, the SDK discards the physical connection and releases its pool slot to keep session changes from reaching the next borrower.
