@@ -162,12 +162,13 @@ jobs:
           tests/integration/test_doris_metadata.py
           tests/integration/test_doris_failover.py
           tests/integration/test_resource_estimate_workflow.py::test_doris_resource_estimate_workflow
-      - name: Run Doris native session reset test
+      - name: Run Doris native session reset and query timeout tests
         if: matrix.component == 'doris_4_1'
         working-directory: python
         run: >-
           uv run --locked --no-sync pytest -v -m integration
           tests/integration/test_doris_workflow.py::TestDorisPoolReturn
+          tests/integration/test_doris_workflow.py::TestDorisQueryResult::test_bounded_query_applies_timeout_and_cleans_up
       - name: Upload integration logs
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
