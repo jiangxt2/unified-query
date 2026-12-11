@@ -70,6 +70,46 @@ def single_slot_doris_connector(doris_endpoint, monkeypatch, request):
 
 
 @pytest.mark.integration
+class TestDorisQueryResult:
+    def test_bounded_query_preserves_metadata_and_reclaims_slot(self, single_slot_doris_connector):
+        connector = single_slot_doris_connector
+        reuse = doris_component(os.getenv("UQ_DORIS_IT_COMPONENT")) == "doris_4_1"
+        sql = (
+            "SELECT n AS value, n + 10 AS value "
+            "FROM (SELECT 1 AS n UNION ALL SELECT 2 AS n UNION ALL SELECT 3 AS n) AS source "
+            "WHERE n >= %s ORDER BY n LIMIT 3"
+        )
+        connection_id = "SELECT CONNECTION_ID() AS id"
+        initial = connector.query_first(connection_id)
+
+        empty = connector.query_result(sql, max_rows=1, params=(4,))
+        assert empty.rows == []
+        assert [column.name for column in empty.columns] == ["value", "value"]
+        assert empty.truncated is False
+
+        exact = connector.query_result(sql, max_rows=2, params=(2,))
+        assert exact.rows == [(2, 12), (3, 13)]
+        assert exact.columns == empty.columns
+        assert exact.truncated is False
+        after_exact = connector.query_first(connection_id)
+        assert (after_exact == initial) is reuse
+
+        truncated = connector.query_result(sql, max_rows=1, params=(1,))
+        assert truncated.rows == [(1, 11)]
+        assert truncated.columns == exact.columns
+        assert truncated.truncated is True
+        assert connector.query_first(connection_id)["id"] != after_exact["id"]
+
+    def test_query_error_releases_slot(self, single_slot_doris_connector):
+        connector = single_slot_doris_connector
+
+        with pytest.raises(mysql.connector.Error, match="uq_missing_column"):
+            connector.query_result("SELECT uq_missing_column", max_rows=1)
+
+        assert connector.query_first("SELECT 1 AS n") == {"n": 1}
+
+
+@pytest.mark.integration
 class TestDorisPoolReturn:
     def test_return_isolates_session_state(self, single_slot_doris_connector, doris_conn):
         connector = single_slot_doris_connector

@@ -209,6 +209,31 @@ msgstr "复用 Python Doris 连接前，连接池会重置通过 SQL 设置的�
 msgid "Doris can retain the last database selected in each catalog across a reset. Specify both the catalog and database explicitly when switching catalogs. Callers who change connection settings through the raw Connector/Python API must call `DorisConnector.discard_connection(connection)`. Connector/Python can reapply driver-side settings such as `connection.time_zone` after reset. Use the same method if the raw connection's state is uncertain."
 msgstr "Doris 重置后可能保留每个 catalog 上次选用的数据库。切换 catalog 时请显式指定 catalog 和数据库。通过原始 Connector/Python API 修改连接配置后，调用方必须调用 `DorisConnector.discard_connection(connection)`。Connector/Python 可能在重置后重新应用 `connection.time_zone` 等驱动侧配置。原始连接状态不确定时，也应调用该方法。"
 
+msgid "Doris result row limit"
+msgstr "Doris 结果行数上限"
+
+#, python-format
+msgid ""
+"`DorisConnector.query_result(sql, max_rows=N, params=None)` runs one read query. "
+"Pass a positive integer for `max_rows` and positional values for any `%s` placeholders. "
+"The result contains tuple `rows`, ordered `columns` with a `name` and driver `type_code`, "
+"and a boolean `truncated`. Empty results retain the column metadata."
+msgstr ""
+"`DorisConnector.query_result(sql, max_rows=N, params=None)` 执行一条读查询。"
+"`max_rows` 传入正整数，`%s` 占位符使用位置参数。"
+"结果包含元组行 `rows`、按投影顺序排列的列 `columns` 和布尔值 `truncated`。"
+"每列包含 `name` 和驱动报告的 `type_code`，零行结果也保留列元数据。"
+
+msgid ""
+"`truncated` is true when the SDK reads an additional row beyond the returned prefix. "
+"The cap applies to rows delivered by the SDK. Doris executes the supplied SQL and determines "
+"how much work the query performs. Use `ORDER BY` when the order of the returned rows matters. "
+"A truncated or failed read discards the borrowed connection and releases its pool slot."
+msgstr ""
+"SDK 读到返回前缀之外的额外一行时，`truncated` 为真。行数上限适用于 SDK 交付的结果。"
+"Doris 执行传入的 SQL 并决定查询的工作量。返回顺序有要求时使用 `ORDER BY`。"
+"截断或读取失败时，SDK 丢弃借用的连接并释放池槽。"
+
 msgid "Doris sessions"
 msgstr "Doris 会话"
 
