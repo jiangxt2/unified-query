@@ -171,7 +171,7 @@ class TestDorisSession:
         assert next_borrow["id"] != initial["id"]
         assert (next_borrow["tz"], next_borrow["db"]) == (initial["tz"], initial["db"])
 
-    def test_session_setting_enables_delete_without_partition(self, single_slot_doris_connector, doris_conn):
+    def test_session_set_then_delete_without_partition(self, single_slot_doris_connector, doris_conn):
         connector = single_slot_doris_connector
         table = f"test.it_session_delete_{time.time_ns():x}"
         create = f"""
@@ -196,15 +196,18 @@ class TestDorisSession:
             doris_conn.execute_update(f"INSERT INTO {table} VALUES (1, 1), (1, 2), (11, 1), (11, 2)", "test")
             assert connector.query_first(setting) == {"enabled": 0}
 
-            with connector.session() as session:
-                session.execute("SET delete_without_partition = false")
-                with pytest.raises(mysql.connector.DatabaseError, match="delete_without_partition"):
-                    session.execute(delete, params=(1,))
+            # Doris 4.0.6 selects partitions in Nereids without applying this legacy flag check.
+            if doris_component(os.getenv("UQ_DORIS_IT_COMPONENT")) == "doris":
+                with connector.session() as session:
+                    session.execute("SET delete_without_partition = false")
+                    with pytest.raises(mysql.connector.DatabaseError, match="delete_without_partition"):
+                        session.execute(delete, params=(1,))
             rows, _, _ = doris_conn.execute_query(select)
             assert rows == seeded
 
             with connector.session() as session:
                 session.execute("SET delete_without_partition = true")
+                assert session.execute(setting).rows == [{"enabled": 1}]
                 session.execute(delete, params=(1,))
 
                 deadline = time.monotonic() + 10
