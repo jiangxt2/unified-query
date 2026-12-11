@@ -9,6 +9,7 @@ from functools import partial
 import mysql.connector
 import pytest
 
+from unified_query import QueryTimeoutError
 from unified_query.connectors.doris import DorisConnector
 from unified_query.core.config import DorisConfig
 from unified_query.core.connection_pools import ConnectionPools
@@ -63,6 +64,39 @@ def single_slot_doris_connector(doris_endpoint, monkeypatch, request):
     config = DorisConfig(**asdict(doris_endpoint))
     with ConnectionPools(min_size=1, max_size=1, pool_timeout=1) as pools:
         yield DorisConnector(config, pools)
+
+
+@pytest.mark.integration
+class TestDorisQueryTimeout:
+    def test_statement_timeout_and_next_borrow(self, single_slot_doris_connector):
+        connector = single_slot_doris_connector
+        session_state = "SELECT CONNECTION_ID() AS id, @@query_timeout AS timeout_seconds"
+        baseline = connector.query_first(session_state)
+
+        rows, columns, _ = connector.execute_query(session_state, timeout_seconds=20)
+        assert columns == ["id", "timeout_seconds"]
+        assert rows == [{"id": baseline["id"], "timeout_seconds": 20}]
+
+        after_success = connector.query_first(session_state)
+        assert after_success["id"] != baseline["id"]
+        assert after_success["timeout_seconds"] == baseline["timeout_seconds"]
+
+        with pytest.raises(QueryTimeoutError) as caught:
+            connector.execute_query("SELECT SLEEP(%s)", params=(3,), timeout_seconds=1)
+        assert isinstance(caught.value.__cause__, mysql.connector.Error)
+
+        after_timeout = connector.query_first(session_state)
+        assert after_timeout["id"] != after_success["id"]
+        assert after_timeout["timeout_seconds"] == baseline["timeout_seconds"]
+
+    def test_sql_hint_overrides_sdk_timeout(self, single_slot_doris_connector):
+        rows, columns, _ = single_slot_doris_connector.execute_query(
+            "SELECT /*+ SET_VAR(query_timeout=10) */ SLEEP(%s) AS finished",
+            params=(2,),
+            timeout_seconds=1,
+        )
+        assert columns == ["finished"]
+        assert len(rows) == 1
 
 
 @pytest.mark.integration

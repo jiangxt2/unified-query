@@ -456,6 +456,20 @@ class BaseConnector:
         Returns:
             (rows, column names, elapsed time in milliseconds)
         """
+        return self._run_query(
+            sql,
+            database,
+            lambda conn: self._execute_query_on_connection(conn, sql, database, params=params),
+            self.return_connection,
+        )
+
+    def _run_query(
+        self,
+        sql: str,
+        database: Optional[str],
+        execute: Callable[[Any], Tuple[List[Dict[str, Any]], List[str], float]],
+        release: Callable[[Any], None],
+    ) -> Tuple[List[Dict[str, Any]], List[str], float]:
         event_base = self._build_event_base("before", sql, database)
         self._fire_event(event_base)
 
@@ -464,22 +478,7 @@ class BaseConnector:
         wait_ms = (time.time() - t_wait) * 1000
 
         try:
-            results, columns, duration_ms = ProtocolHandler.execute_query(
-                conn,
-                sql,
-                database,
-                params,
-                self._is_http,
-                self._is_native,
-                **(
-                    {
-                        "dbapi_dialect": self._dbapi_dialect,
-                        **({"query_timeout": self.config.query_timeout} if self._dbapi_dialect == "hive" else {}),
-                    }
-                    if self._dbapi_dialect in ("postgresql", "hive")
-                    else {}
-                ),
-            )
+            results, columns, duration_ms = execute(conn)
             self._fire_event(
                 QueryEvent(
                     type="after",
@@ -517,7 +516,7 @@ class BaseConnector:
             )
             raise
         finally:
-            self.return_connection(conn)
+            release(conn)
 
     def query_first(
         self, sql: str, database: str = None, *, params: Optional[Sequence[Any]] = None

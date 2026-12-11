@@ -19,6 +19,9 @@ sql = (
 
 with ConnectionPools() as pools:
     connector = DorisConnector(config, pool_manager=pools)
+    rows, columns, duration_ms = connector.execute_query(sql, params=("click",), timeout_seconds=10)
+    print(columns, rows, duration_ms)
+
     with connector.session() as session:
         session.execute("SET time_zone = %s", params=("+08:00",))
         with session.query_iterator(sql, params=("click",)) as rows:

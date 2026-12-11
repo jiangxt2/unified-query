@@ -33,6 +33,10 @@ class QueryExecutionError(UnifiedQueryError):
         return " ".join(parts)
 
 
+class QueryTimeoutError(QueryExecutionError):
+    """The database reported that its query execution timeout expired."""
+
+
 class ConnectionPoolExhaustedError(UnifiedQueryError):
     """The pool is exhausted and the wait timed out.
 
