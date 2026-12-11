@@ -211,6 +211,57 @@ class TestDorisSession:
         assert next_borrow["id"] != initial["id"]
         assert (next_borrow["tz"], next_borrow["db"]) == (initial["tz"], initial["db"])
 
+    def test_session_set_then_delete_without_partition(self, single_slot_doris_connector, doris_conn):
+        connector = single_slot_doris_connector
+        table = f"test.it_session_delete_{time.time_ns():x}"
+        create = f"""
+            CREATE TABLE {table} (partition_id INT NOT NULL, id INT NOT NULL)
+            ENGINE=OLAP DUPLICATE KEY(partition_id, id)
+            PARTITION BY RANGE(partition_id) (
+                PARTITION p_low VALUES LESS THAN ("10"),
+                PARTITION p_high VALUES LESS THAN ("20")
+            )
+            DISTRIBUTED BY HASH(partition_id) BUCKETS 1
+            PROPERTIES ("replication_num" = "1")
+        """
+        setting = "SELECT CAST(@@session.delete_without_partition AS INT) AS enabled"
+        # This key predicate cannot determine the partition.
+        delete = f"DELETE FROM {table} WHERE id = %s"
+        select = f"SELECT partition_id, id FROM {table} ORDER BY partition_id, id"
+        seeded = [{"partition_id": partition_id, "id": row_id} for partition_id in (1, 11) for row_id in (1, 2)]
+        remaining = [{"partition_id": 1, "id": 2}, {"partition_id": 11, "id": 2}]
+
+        try:
+            doris_conn.execute_update(create, "test")
+            doris_conn.execute_update(f"INSERT INTO {table} VALUES (1, 1), (1, 2), (11, 1), (11, 2)", "test")
+            assert connector.query_first(setting) == {"enabled": 0}
+
+            # Doris 4.0.6 selects partitions in Nereids without applying this legacy flag check.
+            if doris_component(os.getenv("UQ_DORIS_IT_COMPONENT")) == "doris":
+                with connector.session() as session:
+                    session.execute("SET delete_without_partition = false")
+                    with pytest.raises(mysql.connector.DatabaseError, match="delete_without_partition"):
+                        session.execute(delete, params=(1,))
+            rows, _, _ = doris_conn.execute_query(select)
+            assert rows == seeded
+
+            with connector.session() as session:
+                session.execute("SET delete_without_partition = true")
+                assert session.execute(setting).rows == [{"enabled": 1}]
+                session.execute(delete, params=(1,))
+
+                deadline = time.monotonic() + 10
+                while True:
+                    rows, _, _ = doris_conn.execute_query(select)
+                    if rows == remaining or time.monotonic() >= deadline:
+                        break
+                    time.sleep(0.2)
+                assert rows == remaining
+
+            assert connector.query_first(setting) == {"enabled": 0}
+        finally:
+            doris_conn.execute_update(f"DROP TABLE IF EXISTS {table}", "test")
+
     def test_stream_exhaustion_keeps_session_and_early_close_releases_slot(self, single_slot_doris_connector):
         connector = single_slot_doris_connector
         sql = "SELECT 1 AS n UNION ALL SELECT 2 AS n ORDER BY n"
