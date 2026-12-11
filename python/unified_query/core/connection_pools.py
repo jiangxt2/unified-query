@@ -561,7 +561,6 @@ class ConnectionPools:
             database=config.database,
             min_size=self._min_size,
             max_size=self._max_size,
-            restore_database_on_return=True,
             _doris_endpoints=parse_doris_endpoints(config.host, config.port),
         )
 

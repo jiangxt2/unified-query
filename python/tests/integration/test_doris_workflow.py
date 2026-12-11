@@ -2,7 +2,9 @@
 Doris workflow integration tests corresponding to Scala WorkflowIT.
 """
 
+import os
 import time
+import uuid
 from dataclasses import asdict
 from functools import partial
 
@@ -12,6 +14,8 @@ import pytest
 from unified_query.connectors.doris import DorisConnector
 from unified_query.core.config import DorisConfig
 from unified_query.core.connection_pools import ConnectionPools
+
+from .it_versions import doris_component
 
 
 @pytest.mark.integration
@@ -69,6 +73,7 @@ def single_slot_doris_connector(doris_endpoint, monkeypatch, request):
 class TestDorisQueryResult:
     def test_bounded_query_preserves_metadata_and_reclaims_slot(self, single_slot_doris_connector):
         connector = single_slot_doris_connector
+        reuse = doris_component(os.getenv("UQ_DORIS_IT_COMPONENT")) == "doris_4_1"
         sql = (
             "SELECT n AS value, n + 10 AS value "
             "FROM (SELECT 1 AS n UNION ALL SELECT 2 AS n UNION ALL SELECT 3 AS n) AS source "
@@ -86,13 +91,14 @@ class TestDorisQueryResult:
         assert exact.rows == [(2, 12), (3, 13)]
         assert exact.columns == empty.columns
         assert exact.truncated is False
-        assert connector.query_first(connection_id) == initial
+        after_exact = connector.query_first(connection_id)
+        assert (after_exact == initial) is reuse
 
         truncated = connector.query_result(sql, max_rows=1, params=(1,))
         assert truncated.rows == [(1, 11)]
         assert truncated.columns == exact.columns
         assert truncated.truncated is True
-        assert connector.query_first(connection_id)["id"] != initial["id"]
+        assert connector.query_first(connection_id)["id"] != after_exact["id"]
 
     def test_query_error_releases_slot(self, single_slot_doris_connector):
         connector = single_slot_doris_connector
@@ -104,7 +110,91 @@ class TestDorisQueryResult:
 
 
 @pytest.mark.integration
+class TestDorisPoolReturn:
+    def test_return_isolates_session_state(self, single_slot_doris_connector, doris_conn):
+        connector = single_slot_doris_connector
+        reuse = doris_component(os.getenv("UQ_DORIS_IT_COMPONENT")) == "doris_4_1"
+        catalog = f"uq_reset_{uuid.uuid4().hex}"
+        sql = (
+            "SELECT CONNECTION_ID() AS id, @@session.time_zone AS tz, "
+            "CURRENT_CATALOG() AS catalog, DATABASE() AS db"
+        )
+        if reuse:
+            # Switching catalogs does not require loading remote tables.
+            doris_conn.execute_update(
+                f"CREATE CATALOG {catalog} PROPERTIES ("
+                "'type'='iceberg', 'iceberg.catalog.type'='rest', 'uri'='http://127.0.0.1:1')"
+            )
+        try:
+            connection = connector.get_connection()
+            try:
+                with connection.cursor(dictionary=True) as cursor:
+                    cursor.execute(sql)
+                    initial = cursor.fetchone()
+                    time_zone = "+00:00" if initial["tz"] == "+08:00" else "+08:00"
+                    cursor.execute("SET SESSION time_zone = %s", (time_zone,))
+                    cursor.execute("USE information_schema")
+                    if reuse:
+                        cursor.execute(f"SWITCH {catalog}")
+                    cursor.execute(sql)
+                    changed = cursor.fetchone()
+                    assert changed["id"] == initial["id"]
+                    assert changed["tz"] == time_zone
+                    assert changed["db"] != initial["db"]
+                    assert changed["catalog"] == (catalog if reuse else initial["catalog"])
+            finally:
+                connector.return_connection(connection)
+
+            for _ in range(2):
+                restored = connector.query_first(sql)
+                assert (restored["tz"], restored["catalog"], restored["db"]) == (
+                    initial["tz"], initial["catalog"], initial["db"]
+                )
+                assert (restored["id"] == initial["id"]) is reuse
+        finally:
+            if reuse:
+                doris_conn.execute_update(f"DROP CATALOG IF EXISTS {catalog}")
+
+
+@pytest.mark.integration
 class TestDorisSession:
+    def test_transaction_commits_and_rolls_back_on_one_connection(self, single_slot_doris_connector, doris_conn):
+        connector = single_slot_doris_connector
+        table_name = f"it_session_tx_{time.time_ns():x}"
+        insert = f"INSERT INTO test.{table_name} VALUES (%s)"
+        select = f"SELECT id FROM test.{table_name} ORDER BY id"
+        connection_id = "SELECT CONNECTION_ID() AS id"
+        committed = [{"id": 1}, {"id": 2}]
+
+        doris_conn.create_table("test", table_name, [{"name": "id", "type": "INT"}])
+        try:
+            with connector.session() as session:
+                initial = session.execute(connection_id).rows
+                with session.transaction():
+                    session.execute(insert, params=(1,))
+                    session.execute(insert, params=(2,))
+
+                deadline = time.monotonic() + 10
+                while True:
+                    rows, _, _ = doris_conn.execute_query(select)
+                    if rows == committed or time.monotonic() >= deadline:
+                        break
+                    time.sleep(0.2)
+                assert rows == committed
+
+                with pytest.raises(ValueError, match="abort the transaction"):
+                    with session.transaction():
+                        session.execute(insert, params=(3,))
+                        session.execute(insert, params=(4,))
+                        raise ValueError("abort the transaction")
+
+                # Keep the writer open so its teardown cannot hide a missing rollback.
+                assert session.execute(connection_id).rows == initial
+                rows, _, _ = doris_conn.execute_query(select)
+                assert rows == committed
+        finally:
+            doris_conn.execute_update(f"DROP TABLE IF EXISTS test.{table_name}", "test")
+
     def test_session_state_stays_on_one_connection_and_does_not_leak(self, single_slot_doris_connector):
         connector = single_slot_doris_connector
         sql = "SELECT CONNECTION_ID() AS id, @@time_zone AS tz, DATABASE() AS db"

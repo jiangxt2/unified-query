@@ -9,7 +9,7 @@ def test_repository_manifest_contains_exact_required_versions():
     assert {
         component: IT_VERSIONS.version(component)
         for component in (
-            "gravitino", "doris", "doris_4_0", "clickhouse", "clickhouse_legacy",
+            "gravitino", "doris", "doris_4_0", "doris_4_1", "clickhouse", "clickhouse_legacy",
             "clickhouse_24_8", "clickhouse_estimates", "clickhouse_26_8",
             "mysql", "postgresql", "hive", "ldap",
         )
@@ -17,6 +17,7 @@ def test_repository_manifest_contains_exact_required_versions():
         "gravitino": "1.3.1",
         "doris": "3.0.6.2",
         "doris_4_0": "4.0.6",
+        "doris_4_1": "4.1.5",
         "clickhouse": "23.3.22.3",
         "clickhouse_legacy": "23.3.22.3",
         "clickhouse_24_8": "24.8.14.39",
@@ -29,7 +30,7 @@ def test_repository_manifest_contains_exact_required_versions():
     }
 
 
-@pytest.mark.parametrize(("component", "version"), [("doris", "3.0.6.2"), ("doris_4_0", "4.0.6")])
+@pytest.mark.parametrize(("component", "version"), [("doris", "3.0.6.2"), ("doris_4_0", "4.0.6"), ("doris_4_1", "4.1.5")])
 def test_doris_images_match_pinned_version(component, version):
     assert doris_component(component) == component
     assert IT_VERSIONS.image(component, "fe") == f"apache/doris:fe-{version}"

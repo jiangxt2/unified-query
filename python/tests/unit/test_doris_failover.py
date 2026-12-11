@@ -85,6 +85,10 @@ def test_server_errors_do_not_try_another_fe(driver, errno, sqlstate, min_size):
 def test_dead_connection_rebuilds_through_the_fe_list(driver, pools, monkeypatch, wait_for_return):
     stale, replacement = MagicMock(), MagicMock()
     stale.ping.side_effect = unavailable()
+    stale.cursor.return_value.__enter__.return_value.fetchone.return_value = (
+        "doris version doris-4.1.5-abc123", "internal", "test"
+    )
+    stale.cmd_reset_connection.return_value = True
     driver.side_effect = [stale, unavailable(), replacement]
     config = DorisConfig(host="fe-a,fe-b")
     connector = DorisConnector(config, pools)
