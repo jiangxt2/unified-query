@@ -305,7 +305,7 @@ def _looks_like_quoted_literal_terminator(text: str, index: int) -> bool:
     if not remainder or remainder[0] in ",;)":
         return True
     return re.match(
-        r"(?i)^(?:ENGINE|DISTRIBUTED|PROPERTIES|SETTINGS|PARTITION|BUCKETS|COMMENT|"
+        r"(?i)^(?:ENGINE|DISTRIBUTED|PROPERTIES|SETTINGS|PARTITION|BUCKETS|AUTO|COMMENT|"
         r"UNIQUE|DUPLICATE|AGGREGATE|ROLLUP|PRIMARY|AS)\b",
         remainder,
     ) is not None

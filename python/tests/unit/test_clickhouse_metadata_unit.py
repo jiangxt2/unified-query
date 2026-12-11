@@ -274,6 +274,12 @@ class TestColumnDetail:
         ("CREATE TABLE t (x String) ENGINE=MergeTree ORDER BY x COMMENT 'it''s real' SETTINGS x=1", "it's real"),
         ("CREATE TABLE t (x String) ENGINE=MergeTree ORDER BY x COMMENT 'a\\'b'", "a'b"),
         ("CREATE TABLE t (x String) ENGINE=OLAP DUPLICATE KEY(x) COMMENT '\u4e1a\u52a1 '\u8868' \u6ce8\u91ca' PROPERTIES ('replication_num'='1')", "\u4e1a\u52a1 '\u8868' \u6ce8\u91ca"),
+        (
+            "CREATE TABLE t (x String) ENGINE=OLAP DUPLICATE KEY(x) COMMENT 'Daily events'\n"
+            "AUTO PARTITION BY RANGE (date_trunc(x, 'day'))\n(\n)\n"
+            "DISTRIBUTED BY HASH(x) BUCKETS 1",
+            "Daily events",
+        ),
         ("CREATE TABLE t (x String) ENGINE=MergeTree ORDER BY x COMMENTED 'not a token'", None),
     ],
 )
