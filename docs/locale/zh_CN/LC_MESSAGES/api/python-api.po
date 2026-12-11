@@ -203,11 +203,11 @@ msgstr ""
 "`%(name)s` 字典参数。ClickHouse native 的字典使用 `%(name)s`，列表或元组使用 `%s`。参数化 SQL 中的字面百分号应写为 "
 "`%%`，未转义的 `%` 抛出 `ValueError`。无占位符的 INSERT/REPLACE 接受批量行或生成器，带 `%s` 的标量元组绑定单行。"
 
-msgid "Before reusing a Python Doris connection, the pool resets session variables and restores the catalog and database selected when the connection was opened. The pool uses this path for recognized Apache Doris builds in the 4.0 series starting at 4.0.7 and the 4.1 series starting at 4.1.2. For older or unrecognized builds, or if cleanup fails, the pool closes the connection and releases its slot."
-msgstr "复用 Python Doris 连接前，连接池会重置会话变量，并恢复建连时选定的 catalog 和数据库。连接池对可识别的 Apache Doris 4.0 系列 4.0.7 及以上版本、4.1 系列 4.1.2 及以上版本使用这条路径。遇到更早或无法识别的构建，或者清理失败时，连接池会关闭连接并释放池槽。"
+msgid "Before reusing a Python Doris connection, the pool resets session variables set through SQL and restores the catalog and database selected when the connection was opened. The pool uses this path for recognized Apache Doris builds in the 4.0 series starting at 4.0.7 and the 4.1 series starting at 4.1.2. For older or unrecognized builds, or if cleanup fails, the pool closes the connection and releases its slot."
+msgstr "复用 Python Doris 连接前，连接池会重置通过 SQL 设置的会话变量，并恢复建连时选定的 catalog 和数据库。连接池对可识别的 Apache Doris 4.0 系列 4.0.7 及以上版本、4.1 系列 4.1.2 及以上版本使用这条路径。遇到更早或无法识别的构建，或者清理失败时，连接池会关闭连接并释放池槽。"
 
-msgid "Doris can retain the last database selected in each catalog across a reset. Specify both the catalog and database explicitly when switching catalogs. Raw callers can use `DorisConnector.discard_connection(connection)` to discard a connection whose state is uncertain."
-msgstr "Doris 重置后可能保留每个 catalog 上次选用的数据库。切换 catalog 时请显式指定 catalog 和数据库。直接借用原始连接的调用方可以用 `DorisConnector.discard_connection(connection)` 丢弃状态不确定的连接。"
+msgid "Doris can retain the last database selected in each catalog across a reset. Specify both the catalog and database explicitly when switching catalogs. Callers who change connection settings through the raw Connector/Python API must call `DorisConnector.discard_connection(connection)`. Connector/Python can reapply driver-side settings such as `connection.time_zone` after reset. Use the same method if the raw connection's state is uncertain."
+msgstr "Doris 重置后可能保留每个 catalog 上次选用的数据库。切换 catalog 时请显式指定 catalog 和数据库。通过原始 Connector/Python API 修改连接配置后，调用方必须调用 `DorisConnector.discard_connection(connection)`。Connector/Python 可能在重置后重新应用 `connection.time_zone` 等驱动侧配置。原始连接状态不确定时，也应调用该方法。"
 
 msgid "Doris sessions"
 msgstr "Doris 会话"

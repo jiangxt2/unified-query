@@ -113,9 +113,9 @@ Estimate models are frozen dataclasses with snake_case fields. ClickHouse and Do
 
 MySQL, PostgreSQL, Hive, and ClickHouse MySQL wire use DB-API binding with `%s`; Quick API uses `%(name)s` dict parameters. ClickHouse native uses `%(name)s` for dicts and `%s` for list/tuple values. Escape literal percent signs as `%%` in parameterized SQL; unescaped `%` raises `ValueError`. INSERT/REPLACE without placeholders accepts batch rows or a generator; scalar tuples with `%s` bind one row.
 
-Before reusing a Python Doris connection, the pool resets session variables and restores the catalog and database selected when the connection was opened. The pool uses this path for recognized Apache Doris builds in the 4.0 series starting at 4.0.7 and the 4.1 series starting at 4.1.2. For older or unrecognized builds, or if cleanup fails, the pool closes the connection and releases its slot.
+Before reusing a Python Doris connection, the pool resets session variables set through SQL and restores the catalog and database selected when the connection was opened. The pool uses this path for recognized Apache Doris builds in the 4.0 series starting at 4.0.7 and the 4.1 series starting at 4.1.2. For older or unrecognized builds, or if cleanup fails, the pool closes the connection and releases its slot.
 
-Doris can retain the last database selected in each catalog across a reset. Specify both the catalog and database explicitly when switching catalogs. Raw callers can use `DorisConnector.discard_connection(connection)` to discard a connection whose state is uncertain.
+Doris can retain the last database selected in each catalog across a reset. Specify both the catalog and database explicitly when switching catalogs. Callers who change connection settings through the raw Connector/Python API must call `DorisConnector.discard_connection(connection)`. Connector/Python can reapply driver-side settings such as `connection.time_zone` after reset. Use the same method if the raw connection's state is uncertain.
 
 ### Doris sessions
 
