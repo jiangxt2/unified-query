@@ -113,6 +113,21 @@ Estimate models are frozen dataclasses with snake_case fields. ClickHouse and Do
 
 MySQL, PostgreSQL, Hive, and ClickHouse MySQL wire use DB-API binding with `%s`; Quick API uses `%(name)s` dict parameters. ClickHouse native uses `%(name)s` for dicts and `%s` for list/tuple values. Escape literal percent signs as `%%` in parameterized SQL; unescaped `%` raises `ValueError`. INSERT/REPLACE without placeholders accepts batch rows or a generator; scalar tuples with `%s` bind one row.
 
+### Doris result row limit
+
+`DorisConnector.query_result(sql, max_rows=N, params=None)` runs one read query. Pass a positive integer for `max_rows` and positional values for any `%s` placeholders. The result contains tuple `rows`, ordered `columns` with a `name` and driver `type_code`, and a boolean `truncated`. Empty results retain the column metadata.
+
+`truncated` is true when the SDK reads an additional row beyond the returned prefix. The cap applies to rows delivered by the SDK. Doris executes the supplied SQL and determines how much work the query performs. Use `ORDER BY` when the order of the returned rows matters. A truncated or failed read discards the borrowed connection and releases its pool slot.
+
+```python
+result = connector.query_result(
+    "SELECT id FROM events WHERE event_type = %s ORDER BY id",
+    max_rows=100,
+    params=("click",),
+)
+print(result.rows, result.truncated)
+```
+
 ### Doris sessions
 
 `DorisConnector.session()` borrows one connection for sequential statements inside a `with` block. The session starts with the borrowed connection's state. On exit, the SDK discards the physical connection and releases its pool slot to keep session changes from reaching the next borrower.
