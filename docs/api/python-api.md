@@ -93,7 +93,7 @@ with ConnectionPools() as pools:
 execute_query(sql, database=None, *, params=None)
 query_first(sql, database=None, *, params=None)
 query_page(sql, offset, limit, database=None, *, params=None)
-query_iterator(sql, database=None, *, params=None, fetch_size=1000)
+query_iterator(sql, database=None, *, params=None, fetch_size=1000, row_mode="dict")
 query_consume(sql, database=None, *, params=None, consume_row=callback)
 explain_query(sql, database=None, *, params=None)
 estimate_query(sql, database=None, *, params=None)
@@ -101,6 +101,8 @@ execute_update(sql, database=None, *, params=None)
 ```
 
 `execute_query` and `query_page` return `(rows, columns, duration_ms)`; `query_first` returns a dict or None; `query_iterator` returns a closeable iterator; `query_consume` returns None; `explain_query` returns a string; `estimate_query` returns `QueryResourceEstimate`; `execute_update` returns `(affected_rows, duration_ms)`. Iterators hold a connection and cursor or stream until exhausted or closed. Python PostgreSQL uses a regular DB-API cursor, not a server-side cursor. Hive pagination uses a bounded prefix and client slicing.
+
+By default `query_iterator` yields dict rows, so duplicate column names collapse. Pass `row_mode="tuple"` to yield positional tuple rows that preserve projection order and duplicate column names (for example, `SELECT 1 AS id, 2 AS id` yields `(1, 2)` with two `id` columns). The returned iterator also exposes `columns: list[ColumnInfo]`, where each `ColumnInfo` has a `name` and a driver-provided `type` (or `None` when the driver does not provide one). Column metadata is available after execution and before the first row, including zero-row results; reading `.columns` triggers execution if the iterator has not started, and raises `RuntimeError` if the iterator was closed or failed before a successful execution. A successfully executed iterator keeps its cached metadata readable after close. Tuple mode is supported for Doris, MySQL, Hive, and ClickHouse; `row_mode="tuple"` is not supported for PostgreSQL.
 
 ```python
 estimate = connector.estimate_query(

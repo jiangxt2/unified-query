@@ -10,6 +10,7 @@ __all__ = [
     "ClickHouseMetadataClient",
     "GravitinoClient",
     "CatalogPrivilegeClient",
+    "ColumnInfo",
 ]
 
 if TYPE_CHECKING:
@@ -61,4 +62,8 @@ def __getattr__(name: str):
         from .catalog_privilege_client import CatalogPrivilegeClient
 
         return CatalogPrivilegeClient
+    if name == "ColumnInfo":
+        from .base import ColumnInfo
+
+        return ColumnInfo
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

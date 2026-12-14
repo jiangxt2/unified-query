@@ -500,3 +500,38 @@ def _run_admin_statements(connector, *statements):
         if cursor is not None:
             cursor.close()
         connector.return_connection(connection)
+
+
+def test_real_hiveserver2_query_iterator_tuple_rows(hive_database, hive_endpoint):
+    pool = ConnectionPools(min_size=0, max_size=2, pool_timeout=2)
+    connector = HiveConnector(
+        HiveConfig(
+            host=hive_endpoint.host,
+            port=hive_endpoint.hs2_port,
+            username="root",
+            password="hive",
+            database=hive_database,
+            auth_mechanism="PLAIN",
+            query_timeout=30,
+        ),
+        pool,
+    )
+    try:
+        with connector.query_iterator(
+            "SELECT id, name FROM items_2026 ORDER BY id LIMIT 1", row_mode="tuple"
+        ) as iterator:
+            columns = iterator.columns
+            rows = list(iterator)
+        assert [column.name for column in columns] == ["id", "name"]
+        assert rows == [(1, "alpha")]
+        assert isinstance(rows[0], tuple)
+
+        with connector.query_iterator(
+            "SELECT id, name FROM items_2026 WHERE 1 = 0", row_mode="tuple"
+        ) as iterator:
+            columns = iterator.columns
+            rows = list(iterator)
+        assert [column.name for column in columns] == ["id", "name"]
+        assert rows == []
+    finally:
+        pool.close_all_pools()

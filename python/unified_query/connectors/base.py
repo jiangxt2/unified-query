@@ -7,7 +7,8 @@ Provide database operations and generate SQL for each engine.
 import logging
 import time
 from contextlib import contextmanager
-from typing import Any, Callable, Dict, Iterator, List, Optional, Sequence, Tuple
+from dataclasses import dataclass
+from typing import Any, Callable, Dict, List, Literal, Optional, Protocol, Sequence, Tuple, TypeVar, overload
 
 from ..core.connection_pools import ConnectionPools, EngineType, get_global_pools
 from ..core.events import (
@@ -36,6 +37,47 @@ logger = logging.getLogger(__name__)
 # ==================== Internal query iterator ====================
 
 
+@dataclass(frozen=True)
+class ColumnInfo:
+    """A result column name and its driver-provided type (opaque; None if unavailable)."""
+
+    name: str
+    type: Any = None
+
+
+_RowT = TypeVar("_RowT")
+
+
+class QueryIterator(Protocol[_RowT]):
+    """Typed streaming result exposing column metadata and cleanup over dict or tuple rows."""
+
+    @property
+    def columns(self) -> List[ColumnInfo]: ...
+
+    def __iter__(self) -> "QueryIterator[_RowT]": ...
+
+    def __next__(self) -> _RowT: ...
+
+    def close(self) -> None: ...
+
+    def __enter__(self) -> "QueryIterator[_RowT]": ...
+
+    def __exit__(self, exc_type, exc_val, exc_tb) -> None: ...
+
+
+def _column_infos(description) -> List[ColumnInfo]:
+    infos: List[ColumnInfo] = []
+    for column in description or []:
+        name = getattr(column, "name", None)
+        if name is None:
+            name = column[0]
+        type_code = getattr(column, "type_code", None)
+        if type_code is None and len(column) > 1:
+            type_code = column[1]
+        infos.append(ColumnInfo(name, type_code))
+    return infos
+
+
 class _QueryIterator:
     """
     Internal query result iterator.
@@ -44,12 +86,21 @@ class _QueryIterator:
     The connection and cursor remain open until exhausted or explicitly closed.
     """
 
-    def __init__(self, connector, sql: str, database: Optional[str], params: Optional[Sequence[Any]], fetch_size: int):
+    def __init__(
+        self,
+        connector,
+        sql: str,
+        database: Optional[str],
+        params: Optional[Sequence[Any]],
+        fetch_size: int,
+        row_mode: str = "dict",
+    ):
         self.connector = connector
         self.sql = sql
         self.database = database
         self.params = params
         self.fetch_size = fetch_size
+        self.row_mode = row_mode
         self._is_http = connector._is_http
         self._is_native = connector._is_native
         self._dbapi_dialect = connector._dbapi_dialect
@@ -59,6 +110,7 @@ class _QueryIterator:
         self._stream = None
         self._stream_context = None
         self._columns = []
+        self._column_info: List[ColumnInfo] = []
         self._started = False
         self._closed = False
         self._row_count = 0
@@ -104,13 +156,22 @@ class _QueryIterator:
                 self._stream = self.conn.query_rows_stream(self.sql, parameters=self.params)
                 self._stream_context = self._stream.__enter__()
                 self._columns = list(self._stream.source.column_names)
+                source_types = getattr(self._stream.source, "column_types", None)
+                self._column_info = [
+                    ColumnInfo(
+                        name,
+                        source_types[i] if source_types is not None and i < len(source_types) else None,
+                    )
+                    for i, name in enumerate(self._columns)
+                ]
             elif self._is_native:
                 # Native streaming with with_column_types=True yields column metadata first.
                 # Convert positional %s parameters to named parameters so the driver does not treat them as INSERT data.
                 self.sql, self.params = ProtocolHandler._native_bind_params(self.sql, self.params)
                 self._stream = self.conn.execute_iter(self.sql, params=self.params, with_column_types=True)
                 first = next(self._stream)
-                self._columns = [c[0] for c in first]
+                self._column_info = [ColumnInfo(column[0], column[1]) for column in first]
+                self._columns = [column.name for column in self._column_info]
             else:
                 if self._dbapi_dialect in ("postgresql", "hive"):
                     self.cursor = self.conn.cursor()
@@ -121,7 +182,9 @@ class _QueryIterator:
                         else:
                             self.cursor.execute(f"USE `{safe_database}`")
                 else:
-                    self.cursor = self.conn.cursor(dictionary=True)
+                    self.cursor = (
+                        self.conn.cursor(dictionary=True) if self.row_mode == "dict" else self.conn.cursor()
+                    )
                 self.cursor.arraysize = self.fetch_size
 
                 if self._dbapi_dialect == "hive":
@@ -133,8 +196,12 @@ class _QueryIterator:
                     self.cursor.execute(self.sql, self.params)
                 else:
                     self.cursor.execute(self.sql)
+                self._column_info = _column_infos(self.cursor.description)
+                self._columns = [column.name for column in self._column_info]
                 if self._dbapi_dialect == "hive":
-                    self._columns = [description[0].split(".")[-1] for description in (self.cursor.description or [])]
+                    # Keep the existing dict key behavior (strip a db.table. prefix) while the
+                    # column metadata keeps the driver name so dots inside aliases are preserved.
+                    self._columns = [name.split(".")[-1] for name in self._columns]
 
             self._started = True
             self._start_time = time.time()
@@ -148,7 +215,25 @@ class _QueryIterator:
     def __iter__(self):
         return self
 
-    def __next__(self) -> Dict[str, Any]:
+    @property
+    def columns(self) -> List[ColumnInfo]:
+        """Column name/type metadata.
+
+        Triggers execution for a fresh iterator so it is available before the first row and for
+        zero-row results. A successfully executed iterator keeps its cached metadata readable after
+        close. Reading columns on an iterator that was closed or failed before a successful
+        execution raises ``RuntimeError`` instead of starting a new query.
+        """
+        if self._started:
+            return list(self._column_info)
+        if self._closed:
+            raise RuntimeError(
+                "Query iterator has no column metadata: it was closed or failed before execution"
+            )
+        self._start()
+        return list(self._column_info)
+
+    def __next__(self) -> Any:
         if self._closed:
             raise StopIteration
 
@@ -165,7 +250,10 @@ class _QueryIterator:
                     logger.debug(f"QueryIterator exhausted: processed {self._row_count} rows")
                     self.close()
                     raise StopIteration
-                row = dict(zip(self._columns, row_tuple))
+                if self.row_mode == "tuple":
+                    row = row_tuple
+                else:
+                    row = dict(zip(self._columns, row_tuple))
             else:
                 row = self.cursor.fetchone()
 
@@ -176,7 +264,7 @@ class _QueryIterator:
                     self.close()
                     raise StopIteration
 
-                if self._dbapi_dialect == "hive" and not isinstance(row, dict):
+                if self.row_mode != "tuple" and self._dbapi_dialect == "hive" and not isinstance(row, dict):
                     row = dict(zip(self._columns, row))
 
             self._row_count += 1
@@ -560,9 +648,37 @@ class BaseConnector:
         logger.debug(f"Paginated query: offset={offset}, limit={limit}")
         return self.execute_query(paginated_sql, database, params=params)
 
+    @overload
     def query_iterator(
-        self, sql: str, database: str = None, *, params: Optional[Sequence[Any]] = None, fetch_size: int = 1000
-    ) -> Iterator[Dict[str, Any]]:
+        self,
+        sql: str,
+        database: str = None,
+        *,
+        params: Optional[Sequence[Any]] = None,
+        fetch_size: int = 1000,
+        row_mode: Literal["dict"] = "dict",
+    ) -> "QueryIterator[Dict[str, Any]]": ...
+
+    @overload
+    def query_iterator(
+        self,
+        sql: str,
+        database: str = None,
+        *,
+        params: Optional[Sequence[Any]] = None,
+        fetch_size: int = 1000,
+        row_mode: Literal["tuple"],
+    ) -> "QueryIterator[Tuple[Any, ...]]": ...
+
+    def query_iterator(
+        self,
+        sql: str,
+        database: str = None,
+        *,
+        params: Optional[Sequence[Any]] = None,
+        fetch_size: int = 1000,
+        row_mode: str = "dict",
+    ) -> "QueryIterator[Any]":
         """
         Return an iterator for row-by-row processing.
 
@@ -571,11 +687,20 @@ class BaseConnector:
             database: Database name (optional)
             params: Query parameters (optional)
             fetch_size: Rows fetched from the database per batch (default 1000)
+            row_mode: "dict" (default) yields dict rows; "tuple" yields positional tuple rows
+                so duplicate column names and projection order are preserved. Read the returned
+                iterator's ``columns`` for names/types (available before the first row, including
+                zero-row results).
 
         Returns:
-            Iterator[Dict[str, Any]]: Iterable query results
+            QueryIterator: dict rows by default, tuple rows when row_mode="tuple"; the iterator
+            also exposes ``columns`` and supports ``close()``/context-manager usage.
         """
-        return _QueryIterator(self, sql, database, params, fetch_size)
+        if row_mode not in ("dict", "tuple"):
+            raise ValueError("row_mode must be 'dict' or 'tuple'")
+        if row_mode == "tuple" and self._dbapi_dialect == "postgresql":
+            raise ValueError("row_mode='tuple' is not supported for PostgreSQL")
+        return _QueryIterator(self, sql, database, params, fetch_size, row_mode)
 
     def query_consume(
         self,

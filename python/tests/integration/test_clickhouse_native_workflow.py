@@ -123,3 +123,25 @@ class TestClickHouseNativeWorkflow:
             distinct, _, _ = native_conn.execute_query(
                 f"SELECT COUNT(DISTINCT id) AS cnt FROM default.{table_name}")
             assert distinct[0]["cnt"] == 500, "Batch insert should not duplicate ids"
+
+
+@pytest.mark.integration
+def test_query_iterator_tuple_mode_returns_positional_rows(native_conn):
+    with native_conn.query_iterator("SELECT 1 AS a, 2 AS b", row_mode="tuple") as iterator:
+        columns = iterator.columns
+        rows = list(iterator)
+    assert [column.name for column in columns] == ["a", "b"]
+    assert all(column.type is not None for column in columns)
+    assert rows == [(1, 2)]
+    assert isinstance(rows[0], tuple)
+
+
+@pytest.mark.integration
+def test_query_iterator_tuple_mode_exposes_columns_for_zero_rows(native_conn):
+    with native_conn.query_iterator(
+        "SELECT number AS a, number + 1 AS b FROM numbers(0)", row_mode="tuple"
+    ) as iterator:
+        columns = iterator.columns
+        rows = list(iterator)
+    assert [column.name for column in columns] == ["a", "b"]
+    assert rows == []
