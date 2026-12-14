@@ -35,7 +35,7 @@ From the project directory, save the program as `src/main/java/QueryDoris.java`.
 ```
 
 ```bash
-mvn -Duq.version=2.1.0 compile exec:java -Dexec.mainClass=QueryDoris
+mvn -Duq.version=2.2.0 compile exec:java -Dexec.mainClass=QueryDoris
 ```
 
 The query prints the matching event IDs as JSON.
