@@ -158,8 +158,8 @@ msgstr "使用 Go SDK [连接 Gravitino](go-user-guide.md#gravitino-metadata)。
 msgid "This is the development documentation for the `master` branch. Build the SDK from source to try unreleased features."
 msgstr "这是 `master` 分支的开发文档。从源码构建 SDK 即可试用尚未发布的功能。"
 
-msgid "[Get started](quickstart.md) [Compatibility](compatibility-matrix.md) [SDK 2.1.0 documentation](https://unified-query.readthedocs.io/en/releases-2.1.0/)"
-msgstr "[开始使用](quickstart.md) [兼容性](compatibility-matrix.md) [SDK 2.1.0 正式文档](https://unified-query.readthedocs.io/en/releases-2.1.0/zh/)"
+msgid "[Get started](quickstart.md) [Compatibility](compatibility-matrix.md) [SDK 2.2.0 documentation](https://unified-query.readthedocs.io/en/releases-2.2.0/)"
+msgstr "[开始使用](quickstart.md) [兼容性](compatibility-matrix.md) [SDK 2.2.0 正式文档](https://unified-query.readthedocs.io/en/releases-2.2.0/zh/)"
 
 msgid "In development"
 msgstr "开发中的功能"

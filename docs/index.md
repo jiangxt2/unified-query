@@ -17,7 +17,7 @@ This is the development documentation for the `master` branch. Build the SDK fro
 ```{container} uq-actions
 [Get started](quickstart.md)
 [Compatibility](compatibility-matrix.md)
-[SDK 2.1.0 documentation](https://unified-query.readthedocs.io/en/releases-2.1.0/)
+[SDK 2.2.0 documentation](https://unified-query.readthedocs.io/en/releases-2.2.0/)
 ```
 :::
 

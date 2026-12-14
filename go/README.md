@@ -12,7 +12,7 @@ The Go SDK provides fixed, read-only Gravitino, JDBC, and HiveServer2 metadata A
 The module path is `github.com/jiangxt2/unified-query/go/v2`. After the corresponding version is published, install it from a consumer module, for example:
 
 ```bash
-go get github.com/jiangxt2/unified-query/go/v2@v2.1.0
+go get github.com/jiangxt2/unified-query/go/v2@v2.2.0
 ```
 
 From a full source checkout, run `go test ./...` in `go/`. Some repository tests use fixtures outside the module directory.

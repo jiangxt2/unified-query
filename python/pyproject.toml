@@ -1,6 +1,6 @@
 [project]
 name = "unified-query"
-version = "2.1.0"
+version = "2.2.0"
 description = "Python SDK for querying Doris, ClickHouse, MySQL, PostgreSQL and Hive"
 license = {text = "Apache-2.0"}
 readme = "README.md"

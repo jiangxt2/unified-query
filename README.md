@@ -32,7 +32,7 @@ Add the Unified Query dependency to your Maven project.
 <dependency>
   <groupId>io.github.jiangxt2</groupId>
   <artifactId>unified-query</artifactId>
-  <version>2.1.0</version>
+  <version>2.2.0</version>
 </dependency>
 ```
 

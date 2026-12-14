@@ -6,6 +6,7 @@
         data-current-version="{{ 'latest' if development else 'releases-' ~ release }}">
   <option value="">{{ 'latest' if development else release }}</option>
   {% if development %}
+  <option value="https://unified-query.readthedocs.io/en/releases-2.2.0/{{ suffix }}">2.2.0</option>
   <option value="https://unified-query.readthedocs.io/en/releases-2.1.0/{{ suffix }}">2.1.0</option>
   {% else %}
   <option value="https://unified-query.readthedocs.io/en/latest/{{ suffix }}">latest</option>

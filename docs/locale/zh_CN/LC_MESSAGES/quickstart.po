@@ -52,8 +52,8 @@ msgstr "使用 Go 1.21 或更高版本。在新目录中初始化模块并安装
 msgid "[Read table columns with Go](go-user-guide.md#read-table-columns)"
 msgstr "[使用 Go 读取表的列](go-user-guide.md#read-table-columns)"
 
-msgid "Use the published SDK 2.1.0 for the Doris examples below. To try unreleased features, [build the SDK from source](#build-from-source)."
-msgstr "下面的 Doris 示例使用已发布的 SDK 2.1.0。要试用尚未发布的功能，请[从源码构建 SDK](#build-from-source)。"
+msgid "Use the published SDK 2.2.0 for the Doris examples below. To try unreleased features, [build the SDK from source](#build-from-source)."
+msgstr "下面的 Doris 示例使用已发布的 SDK 2.2.0。要试用尚未发布的功能，请[从源码构建 SDK](#build-from-source)。"
 
 msgid "Build from source"
 msgstr "从源码构建"
@@ -70,8 +70,8 @@ msgstr "源码构建方式"
 msgid "JVM"
 msgstr "JVM"
 
-msgid "Use an isolated local Maven repository to keep the development artifact separate from SDK 2.1.0. Pass the same `-Dmaven.repo.local` option and the version in the source `pom.xml` when running the Java example."
-msgstr "使用独立的 Maven 本地仓库，避免开发版制品覆盖 SDK 2.1.0。运行 Java 示例时传入相同的 `-Dmaven.repo.local` 参数，并使用源码 `pom.xml` 中的版本。"
+msgid "Use an isolated local Maven repository to keep the development artifact separate from SDK 2.2.0. Pass the same `-Dmaven.repo.local` option and the version in the source `pom.xml` when running the Java example."
+msgstr "使用独立的 Maven 本地仓库，避免开发版制品覆盖 SDK 2.2.0。运行 Java 示例时传入相同的 `-Dmaven.repo.local` 参数，并使用源码 `pom.xml` 中的版本。"
 
 msgid "Install the source package inside a Python 3.12+ virtual environment."
 msgstr "在 Python 3.12 或更高版本的虚拟环境中安装源码包。"
