@@ -39,7 +39,7 @@
         <scala.version>2.13.12</scala.version>
         <scala.binary.version>2.13</scala.binary.version>
         <arrow.version>17.0.0</arrow.version>
-        <log4j.version>2.25.4</log4j.version>
+        <log4j.version>2.25.5</log4j.version>
         <mysql.version>8.4.0</mysql.version>
         <HikariCP.version>5.1.0</HikariCP.version>
         <roaringbitmap.version>0.8.13</roaringbitmap.version>
