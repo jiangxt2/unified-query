@@ -6,7 +6,7 @@
 
     <groupId>io.github.jiangxt2</groupId>
     <artifactId>unified-query</artifactId>
-    <version>2.1.0</version>
+    <version>2.2.0</version>
     <name>Unified Query</name>
     <description>Unified query and metadata clients for Doris, ClickHouse, MySQL, PostgreSQL, and HiveServer2.</description>
     <url>https://github.com/jiangxt2/unified-query</url>
