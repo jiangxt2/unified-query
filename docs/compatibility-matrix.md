@@ -14,7 +14,7 @@
 | --- | --- | --- |
 | Doris | 3.0.6.2, 4.0.6 | JVM/Python queries, writes, estimates, and three-language metadata |
 | ClickHouse | 23.3.22.3 | Default integration baseline and direct metadata |
-| ClickHouse | 26.8.1.2041 | Direct metadata across the three SDKs |
+| ClickHouse | 26.8.1.2041 | Three-language direct metadata and JVM/Python plan-level resource estimates (JVM HTTP with compression disabled) |
 | MySQL | 8.4.10 | JVM/Python queries and three-language metadata |
 | PostgreSQL | 16.14 | JVM/Python queries and three-language metadata |
 | HiveServer2 | 4.2.0 | JVM/Python queries and three-language metadata |

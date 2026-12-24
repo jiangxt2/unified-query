@@ -1,13 +1,177 @@
 package com.portofino.unifiedquery.operations
 
-import com.portofino.unifiedquery.{BaseIT, DorisCompatibility}
-import com.portofino.unifiedquery.connector.DorisEngine
-import com.portofino.unifiedquery.utils.EngineUtils
-import org.scalatest.Tag
+import com.portofino.unifiedquery.{BaseIT, DorisCompatibility, ITVersions}
+import com.portofino.unifiedquery.config.ClickHouseConfig
+import com.portofino.unifiedquery.connector.{ClickHouseEngine, DorisEngine}
+import com.portofino.unifiedquery.utils.{EngineUtils, EngineUtilsJava}
+import org.scalatest.{BeforeAndAfterAll, Tag}
+import org.scalatest.funsuite.AnyFunSuite
+import org.testcontainers.containers.GenericContainer
+import org.testcontainers.containers.wait.strategy.Wait
+import org.testcontainers.utility.{DockerImageName, MountableFile}
+
+import java.time.Duration
 
 import scala.concurrent.Await
 import scala.concurrent.duration._
 import scala.util.control.NonFatal
+
+class ClickHouseQueryResourceEstimateIT extends AnyFunSuite with BeforeAndAfterAll {
+
+  private class EstimateContainer(image: DockerImageName)
+    extends GenericContainer[EstimateContainer](image)
+
+  private var clickhouse: EstimateContainer = _
+
+  override def beforeAll(): Unit = {
+    super.beforeAll()
+    clickhouse = new EstimateContainer(DockerImageName.parse(ITVersions.getInstance().image("clickhouse_26_8")))
+      .withExposedPorts(8123, 9000)
+      .withEnv("CLICKHOUSE_USER", "default")
+      .withEnv("CLICKHOUSE_PASSWORD", "clickhouse")
+      .withEnv("CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT", "1")
+      .withCopyFileToContainer(MountableFile.forClasspathResource("clickhouse/cluster.xml"),
+        "/etc/clickhouse-server/config.d/uq-test-cluster.xml")
+      .waitingFor(Wait.forHttp("/ping").forPort(8123).forStatusCode(200))
+      .withStartupTimeout(Duration.ofSeconds(60))
+    try {
+      clickhouse.start()
+      val config = new ClickHouseConfig(
+        host = clickhouse.getHost, port = clickhouse.getMappedPort(8123).toString,
+        username = "default", password = "clickhouse", protocol = "clickhouse") {
+        // The pinned HTTP JDBC driver cannot decode compressed responses from ClickHouse 26.8.
+        override def dataSourceProperties: Map[String, String] = Map("compress" -> "false")
+      }
+      EngineUtils.registerEngine(ClickHouseEngine, config)
+    } catch {
+      case error: Throwable =>
+        clickhouse.stop()
+        throw error
+    }
+  }
+
+  override def afterAll(): Unit = {
+    try EngineUtils.closePool(ClickHouseEngine)
+    finally {
+      if (clickhouse != null) clickhouse.stop()
+      super.afterAll()
+    }
+  }
+
+  import QueryResourceEstimate._
+
+  implicit val executionContext: scala.concurrent.ExecutionContext =
+    scala.concurrent.ExecutionContext.global
+
+  test("ClickHouse structured estimates preserve safety and scan correlation",
+    Tag("integration")) {
+    val suffix = System.currentTimeMillis()
+    val local = "it_resource_ch_" + suffix
+    val distributed = local + "_all"
+    try {
+      Await.result(EngineUtils.executeUpdateAsync(
+        ClickHouseEngine,
+        "CREATE TABLE default." + local +
+          " (id UInt32, part UInt32, payload String, " +
+          "INDEX payload_idx payload TYPE bloom_filter GRANULARITY 1) " +
+          "ENGINE=MergeTree PARTITION BY part ORDER BY id " +
+          "SETTINGS index_granularity=256"), 30.seconds)
+      val rows = (0 until 10000).iterator.map(index =>
+        Seq[Any](index, index / 1000, "payload-" + index % 100))
+      val inserted = Await.result(EngineUtils.insertBatchAsync(
+        ClickHouseEngine, "default", local, Seq("id", "part", "payload"), rows,
+        batchSize = 1000, parallelism = 1), 60.seconds)
+      assert(inserted == 10000L)
+
+      val single = Await.result(EngineUtils.estimateQueryAsync(
+        ClickHouseEngine,
+        "SELECT count() FROM default." + local + " WHERE id = ?",
+        Seq(2)), 30.seconds)
+      assert(single.scans.size == 1)
+      assert(single.scans.head.estimatedReadRows.nonEmpty)
+      assert(single.scans.head.pruning.exists(item =>
+        item.name.contains("PrimaryKey") && item.after < item.before))
+
+      val full = Await.result(EngineUtils.estimateQueryAsync(
+        ClickHouseEngine,
+        "SELECT sum(id) FROM default." + local), 30.seconds)
+      val partitioned = Await.result(EngineUtils.estimateQueryAsync(
+        ClickHouseEngine,
+        "SELECT sum(id) FROM default." + local + " WHERE part = 1"),
+        30.seconds)
+      assert(full.scans.head.estimatedReadRows.nonEmpty)
+      assert(partitioned.scans.head.estimatedReadRows.nonEmpty)
+      assert(partitioned.scans.head.estimatedReadRows.get <
+        full.scans.head.estimatedReadRows.get)
+
+      val skipped = Await.result(EngineUtils.estimateQueryAsync(
+        ClickHouseEngine,
+        "SELECT count() FROM default." + local +
+          " WHERE payload = 'definitely-missing'"), 30.seconds)
+      assert(skipped.scans.head.pruning.exists(item =>
+        item.name.contains("payload_idx") && item.after < item.before))
+
+      val repeatedCte = Await.result(EngineUtils.estimateQueryAsync(
+        ClickHouseEngine,
+        "WITH c AS (SELECT id FROM default." + local +
+          " WHERE id < 3) SELECT count() FROM c a JOIN c b ON a.id = b.id"),
+        30.seconds)
+      assert(repeatedCte.scans.size == 2)
+      assert(repeatedCte.scans.forall(_.estimatedReadRows.isEmpty))
+      assert(repeatedCte.scans.forall(
+        _.limitations.contains(ScanCorrelationUnavailable)))
+
+      val started = System.nanoTime()
+      val unsafe = Await.result(EngineUtils.estimateQueryAsync(
+        ClickHouseEngine,
+        "SELECT count() FROM default." + local +
+          " WHERE id IN (SELECT number FROM numbers(3) " +
+          "WHERE sleepEachRow(2) = 0)"), 30.seconds)
+      val elapsed = (System.nanoTime() - started).nanos
+      assert(unsafe.limitations.contains(ExecutableSubquerySkipped))
+      assert(elapsed < 2.seconds)
+
+      val scalarWithStarted = System.nanoTime()
+      val scalarWith = Await.result(EngineUtils.estimateQueryAsync(
+        ClickHouseEngine,
+        "WITH (SELECT max(number) + sleepEachRow(2) FROM numbers(3)) AS target " +
+          "SELECT count() FROM default." + local + " WHERE id = target"), 30.seconds)
+      val scalarWithElapsed = (System.nanoTime() - scalarWithStarted).nanos
+      assert(scalarWith.limitations.contains(ExecutableSubquerySkipped))
+      assert(scalarWithElapsed < 2.seconds)
+
+      Await.result(EngineUtils.executeUpdateAsync(
+        ClickHouseEngine,
+        "CREATE TABLE default." + distributed +
+          " AS default." + local +
+          " ENGINE=Distributed('uq_test_cluster', 'default', '" + local + "', rand())"),
+        30.seconds)
+      val distributedResult = Await.result(EngineUtils.estimateQueryAsync(
+        ClickHouseEngine,
+        "SELECT count() FROM default." + distributed + " WHERE id = 2"),
+        30.seconds)
+      // The repository fixture has one local shard, so there is no remote
+      // branch and the complete local estimate must not be marked partial.
+      assert(distributedResult.scans.nonEmpty)
+      assert(!distributedResult.limitations.contains(DistributedEstimatePartial))
+
+      val javaJson = EngineUtilsJava.estimateQuery(
+        ClickHouseEngine,
+        "SELECT count() FROM default." + local + " WHERE id = ?",
+        Array[Any](2))
+      assert(javaJson.contains("\"scans\""))
+      assert(javaJson.contains("\"estimatedReadRows\""))
+      assert(!javaJson.contains("code"))
+    } finally {
+      Await.result(EngineUtils.executeUpdateAsync(
+        ClickHouseEngine,
+        "DROP TABLE IF EXISTS default." + distributed), 30.seconds)
+      Await.result(EngineUtils.executeUpdateAsync(
+        ClickHouseEngine,
+        "DROP TABLE IF EXISTS default." + local), 30.seconds)
+    }
+  }
+}
 
 class DorisQueryResourceEstimateIT extends BaseIT {
 
