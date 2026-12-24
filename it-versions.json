@@ -32,14 +32,6 @@
     "version": "23.3.22.3",
     "image": "clickhouse/clickhouse-server:23.3.22.3"
   },
-  "clickhouse_24_8": {
-    "version": "24.8.14.39",
-    "image": "clickhouse/clickhouse-server:24.8.14.39"
-  },
-  "clickhouse_estimates": {
-    "version": "25.3.2.39",
-    "image": "clickhouse/clickhouse-server:25.3.2.39"
-  },
   "clickhouse_26_8": {
     "version": "26.8.1.2041",
     "image": "clickhouse/clickhouse-server:26.8.1.2041"

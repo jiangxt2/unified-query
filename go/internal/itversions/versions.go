@@ -83,8 +83,8 @@ func (m *Manifest) RoleImage(name, role string) (string, error) {
 
 func (m *Manifest) Validate() error {
 	for _, name := range []string{
-		"gravitino", "doris", "doris_4_0", "clickhouse", "clickhouse_legacy", "clickhouse_24_8",
-		"clickhouse_estimates", "clickhouse_26_8", "mysql", "postgresql", "hive", "ldap",
+		"gravitino", "doris", "doris_4_0", "clickhouse", "clickhouse_legacy",
+		"clickhouse_26_8", "mysql", "postgresql", "hive", "ldap",
 	} {
 		version, err := m.Version(name)
 		if err != nil {

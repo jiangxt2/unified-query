@@ -103,7 +103,6 @@ def test_wrong_version_creates_nothing(fixture_script, monkeypatch):
     ("component", "version"),
     [
         ("clickhouse_legacy", "23.3.22.3"),
-        ("clickhouse_24_8", "24.8.14.39"),
         ("clickhouse", "23.3.22.3"),
         ("clickhouse_26_8", "26.8.1.2041"),
     ],
@@ -164,7 +163,7 @@ def test_cleanup_continues_after_one_drop_fails_and_can_retry(fixture_script, mo
 )
 @pytest.mark.parametrize(
     ("component", "expected_legacy"),
-    [("clickhouse_legacy", "1"), ("clickhouse_24_8", "1"), ("clickhouse", "1"), ("clickhouse_26_8", "0")],
+    [("clickhouse_legacy", "1"), ("clickhouse", "1"), ("clickhouse_26_8", "0")],
 )
 def test_ci_entry_runs_cleanup_on_success_and_failure(
     tmp_path, failed_step, expected_status, expected_steps, component, expected_legacy,

@@ -12,7 +12,7 @@ def _settings():
     if os.environ.get("UQ_CLICKHOUSE_COMPAT_ISOLATED") != "1":
         raise RuntimeError("UQ_CLICKHOUSE_COMPAT_ISOLATED=1 is required for the dedicated test service")
     component = os.environ["UQ_CLICKHOUSE_COMPAT_COMPONENT"]
-    if component not in {"clickhouse", "clickhouse_legacy", "clickhouse_24_8", "clickhouse_26_8"}:
+    if component not in {"clickhouse", "clickhouse_legacy", "clickhouse_26_8"}:
         raise ValueError("UQ_CLICKHOUSE_COMPAT_COMPONENT must select a configured ClickHouse version")
     manifest = json.loads((Path(__file__).resolve().parents[1] / "it-versions.json").read_text())
     expected = manifest[component]["version"]

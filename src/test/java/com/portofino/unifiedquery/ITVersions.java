@@ -107,8 +107,7 @@ public final class ITVersions {
 
   private void validate() {
     for (String component : new String[]{
-        "gravitino", "doris", "doris_4_0", "clickhouse", "clickhouse_legacy", "clickhouse_24_8",
-        "clickhouse_estimates", "clickhouse_26_8",
+        "gravitino", "doris", "doris_4_0", "clickhouse", "clickhouse_legacy", "clickhouse_26_8",
         "mysql", "postgresql", "hive", "kyuubi", "ldap"}) {
       String version = version(component);
       if (!version.matches("[0-9]+(?:\\.[0-9]+){1,3}")) {
