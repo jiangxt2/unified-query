@@ -11,8 +11,7 @@ from typing import Any
 _MANIFEST = "it-versions.json"
 _DORIS_COMPONENTS = ("doris", "doris_4_0", "doris_4_1")
 _COMPONENTS = (
-    "gravitino", *_DORIS_COMPONENTS, "clickhouse", "clickhouse_legacy",
-    "clickhouse_24_8", "clickhouse_estimates", "clickhouse_26_8",
+    "gravitino", *_DORIS_COMPONENTS, "clickhouse", "clickhouse_legacy", "clickhouse_26_8",
     "mysql", "postgresql", "hive", "kyuubi", "ldap",
 )
 _EXACT_VERSION = re.compile(r"^[0-9]+(?:\.[0-9]+){1,3}$")

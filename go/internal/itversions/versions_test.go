@@ -10,8 +10,8 @@ func TestRepositoryManifestContainsExactRequiredVersions(t *testing.T) {
 	want := map[string]string{
 		"gravitino": "1.3.1", "doris": "3.0.6.2", "doris_4_0": "4.0.6",
 		"clickhouse": "23.3.22.3", "clickhouse_legacy": "23.3.22.3",
-		"clickhouse_24_8": "24.8.14.39", "clickhouse_estimates": "25.3.2.39", "clickhouse_26_8": "26.8.1.2041",
-		"mysql": "8.4.10", "postgresql": "16.14", "hive": "4.2.0", "ldap": "2.4.57",
+		"clickhouse_26_8": "26.8.1.2041",
+		"mysql":           "8.4.10", "postgresql": "16.14", "hive": "4.2.0", "ldap": "2.4.57",
 	}
 	for component, expected := range want {
 		actual, versionErr := manifest.Version(component)
@@ -28,7 +28,7 @@ func TestRepositoryManifestContainsExactRequiredVersions(t *testing.T) {
 			}
 		}
 	}
-	for _, component := range []string{"clickhouse", "clickhouse_legacy", "clickhouse_24_8", "clickhouse_estimates", "clickhouse_26_8"} {
+	for _, component := range []string{"clickhouse", "clickhouse_legacy", "clickhouse_26_8"} {
 		image, imageErr := manifest.Image(component)
 		if imageErr != nil || image != "clickhouse/clickhouse-server:"+want[component] {
 			t.Fatalf("%s image = %q, want exact version %q (error %v)", component, image, want[component], imageErr)

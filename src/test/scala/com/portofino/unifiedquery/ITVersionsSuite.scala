@@ -14,8 +14,6 @@ class ITVersionsSuite extends AnyFunSuite {
       "doris_4_0" -> versions.version("doris_4_0"),
       "clickhouse" -> versions.version("clickhouse"),
       "clickhouse_legacy" -> versions.version("clickhouse_legacy"),
-      "clickhouse_24_8" -> versions.version("clickhouse_24_8"),
-      "clickhouse_estimates" -> versions.version("clickhouse_estimates"),
       "clickhouse_26_8" -> versions.version("clickhouse_26_8"),
       "mysql" -> versions.version("mysql"),
       "postgresql" -> versions.version("postgresql"),
@@ -27,14 +25,12 @@ class ITVersionsSuite extends AnyFunSuite {
       "doris_4_0" -> "4.0.6",
       "clickhouse" -> "23.3.22.3",
       "clickhouse_legacy" -> "23.3.22.3",
-      "clickhouse_24_8" -> "24.8.14.39",
-      "clickhouse_estimates" -> "25.3.2.39",
       "clickhouse_26_8" -> "26.8.1.2041",
       "mysql" -> "8.4.10",
       "postgresql" -> "16.14",
       "hive" -> "4.2.0",
       "ldap" -> "2.4.57"))
-    Seq("clickhouse", "clickhouse_legacy", "clickhouse_24_8", "clickhouse_estimates", "clickhouse_26_8").foreach { component =>
+    Seq("clickhouse", "clickhouse_legacy", "clickhouse_26_8").foreach { component =>
       assert(versions.image(component) == s"clickhouse/clickhouse-server:${versions.version(component)}")
     }
     for (component <- Seq("doris", "doris_4_0"); role <- Seq("fe", "be")) {

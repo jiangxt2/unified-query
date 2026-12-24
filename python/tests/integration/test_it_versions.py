@@ -10,7 +10,7 @@ def test_repository_manifest_contains_exact_required_versions():
         component: IT_VERSIONS.version(component)
         for component in (
             "gravitino", "doris", "doris_4_0", "doris_4_1", "clickhouse", "clickhouse_legacy",
-            "clickhouse_24_8", "clickhouse_estimates", "clickhouse_26_8",
+            "clickhouse_26_8",
             "mysql", "postgresql", "hive", "ldap",
         )
     } == {
@@ -20,8 +20,6 @@ def test_repository_manifest_contains_exact_required_versions():
         "doris_4_1": "4.1.5",
         "clickhouse": "23.3.22.3",
         "clickhouse_legacy": "23.3.22.3",
-        "clickhouse_24_8": "24.8.14.39",
-        "clickhouse_estimates": "25.3.2.39",
         "clickhouse_26_8": "26.8.1.2041",
         "mysql": "8.4.10",
         "postgresql": "16.14",
@@ -66,8 +64,6 @@ def test_manifest_validation_fails_fast_for_missing_or_floating_values():
     ("component", "version"),
     [
         ("clickhouse_legacy", "23.3.22.3"),
-        ("clickhouse_24_8", "24.8.14.39"),
-        ("clickhouse_estimates", "25.3.2.39"),
         ("clickhouse", "23.3.22.3"),
         ("clickhouse_26_8", "26.8.1.2041"),
     ],

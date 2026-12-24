@@ -10,8 +10,7 @@ import org.scalatest.{DoNotDiscover, Suites}
  * Integration test aggregation entry point.
  * Run the aggregate suite with mvn test -Pintegration.
  *
- * Most IT classes reuse the Testcontainers services managed by UQContainers;
- * ClickHouse resource estimates use their own pinned version.
+ * Most IT classes reuse the Testcontainers services managed by UQContainers.
  *
  * Register new IT classes in Suites below to prevent silent omission.
  */

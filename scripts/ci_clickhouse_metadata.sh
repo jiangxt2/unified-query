@@ -31,7 +31,7 @@ trap cleanup EXIT
 "$python_bin" "$repo_root/scripts/ci_prepare_clickhouse_metadata.py"
 export UQ_CLICKHOUSE_COMPAT_USER=uq_metadata_compat_show
 export UQ_CLICKHOUSE_COMPAT_PASSWORD=''
-if [[ "$UQ_CLICKHOUSE_COMPAT_COMPONENT" == clickhouse || "$UQ_CLICKHOUSE_COMPAT_COMPONENT" == clickhouse_legacy || "$UQ_CLICKHOUSE_COMPAT_COMPONENT" == clickhouse_24_8 ]]; then
+if [[ "$UQ_CLICKHOUSE_COMPAT_COMPONENT" == clickhouse || "$UQ_CLICKHOUSE_COMPAT_COMPONENT" == clickhouse_legacy ]]; then
   export UQ_CLICKHOUSE_COMPAT_LEGACY=1
 else
   export UQ_CLICKHOUSE_COMPAT_LEGACY=0

@@ -22,8 +22,8 @@ from unified_query.core.resource_estimate import (
 @pytest.fixture(scope="module")
 def estimate_clickhouse_endpoint():
     environment = NativeClickHouseEnvironment(
-        image=IT_VERSIONS.image("clickhouse_estimates"),
-        expected_version=IT_VERSIONS.version("clickhouse_estimates"),
+        image=IT_VERSIONS.image("clickhouse_26_8"),
+        expected_version=IT_VERSIONS.version("clickhouse_26_8"),
     )
     try:
         yield environment.start()

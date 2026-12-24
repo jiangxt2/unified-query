@@ -64,10 +64,10 @@ class TestNativeClickHouseEnvironment:
     @patch("tests.integration.native_container.clickhouse_driver.Client")
     def test_readiness_accepts_explicit_version(self, client_factory):
         client = client_factory.return_value
-        client.execute.return_value = [("25.3.2.39",)]
+        client.execute.return_value = [("26.8.1.2041",)]
         endpoint = NativeClickHouseEndpoint(host="localhost", port=9000)
 
-        wait_for_native_endpoint(endpoint, expected_version="25.3.2.39")
+        wait_for_native_endpoint(endpoint, expected_version="26.8.1.2041")
 
         client.execute.assert_called_once_with("SELECT version()")
         client.disconnect.assert_called_once_with()

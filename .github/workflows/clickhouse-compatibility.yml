@@ -36,7 +36,7 @@ jobs:
           from pathlib import Path
 
           versions = json.loads(Path('it-versions.json').read_text())
-          components = ('clickhouse_legacy', 'clickhouse_24_8', 'clickhouse_26_8')
+          components = ('clickhouse_legacy', 'clickhouse_26_8')
           matrix = {'include': [{'component': name, 'image': versions[name]['image'],
                                  'version': versions[name]['version']} for name in components]}
           print('matrix=' + json.dumps(matrix, separators=(',', ':')))
@@ -49,7 +49,6 @@ jobs:
     timeout-minutes: 30
     outputs:
       clickhouse_legacy: ${{ steps.verify.outputs.clickhouse_legacy }}
-      clickhouse_24_8: ${{ steps.verify.outputs.clickhouse_24_8 }}
       clickhouse_26_8: ${{ steps.verify.outputs.clickhouse_26_8 }}
     strategy:
       fail-fast: false

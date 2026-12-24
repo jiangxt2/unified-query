@@ -67,17 +67,11 @@ msgstr "23.3.22.3"
 msgid "Default integration baseline and direct metadata"
 msgstr "默认集成基线和直连元数据"
 
-msgid "24.8.14.39, 26.8.1.2041"
-msgstr "24.8.14.39、26.8.1.2041"
+msgid "26.8.1.2041"
+msgstr "26.8.1.2041"
 
-msgid "Direct metadata across the three SDKs"
-msgstr "三端 SDK 直连元数据"
-
-msgid "25.3.2.39"
-msgstr "25.3.2.39"
-
-msgid "JVM/Python plan-level resource estimates"
-msgstr "JVM/Python 计划级资源估算"
+msgid "Three-language direct metadata and JVM/Python plan-level resource estimates (JVM HTTP with compression disabled)"
+msgstr "三端 SDK 直连元数据和 JVM/Python 计划级资源估算（JVM HTTP 禁用压缩）"
 
 msgid "MySQL"
 msgstr "MySQL"

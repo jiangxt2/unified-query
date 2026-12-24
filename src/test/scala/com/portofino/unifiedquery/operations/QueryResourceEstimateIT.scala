@@ -25,7 +25,7 @@ class ClickHouseQueryResourceEstimateIT extends AnyFunSuite with BeforeAndAfterA
 
   override def beforeAll(): Unit = {
     super.beforeAll()
-    clickhouse = new EstimateContainer(DockerImageName.parse(ITVersions.getInstance().image("clickhouse_estimates")))
+    clickhouse = new EstimateContainer(DockerImageName.parse(ITVersions.getInstance().image("clickhouse_26_8")))
       .withExposedPorts(8123, 9000)
       .withEnv("CLICKHOUSE_USER", "default")
       .withEnv("CLICKHOUSE_PASSWORD", "clickhouse")
@@ -36,9 +36,13 @@ class ClickHouseQueryResourceEstimateIT extends AnyFunSuite with BeforeAndAfterA
       .withStartupTimeout(Duration.ofSeconds(60))
     try {
       clickhouse.start()
-      EngineUtils.registerEngine(ClickHouseEngine, ClickHouseConfig(
+      val config = new ClickHouseConfig(
         host = clickhouse.getHost, port = clickhouse.getMappedPort(8123).toString,
-        username = "default", password = "clickhouse", protocol = "clickhouse"))
+        username = "default", password = "clickhouse", protocol = "clickhouse") {
+        // The pinned HTTP JDBC driver cannot decode compressed responses from ClickHouse 26.8.
+        override def dataSourceProperties: Map[String, String] = Map("compress" -> "false")
+      }
+      EngineUtils.registerEngine(ClickHouseEngine, config)
     } catch {
       case error: Throwable =>
         clickhouse.stop()
