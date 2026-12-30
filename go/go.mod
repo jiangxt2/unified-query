@@ -1,6 +1,6 @@
 module github.com/jiangxt2/unified-query/go/v2
 
-go 1.21
+go 1.22
 
 require (
 	github.com/ClickHouse/clickhouse-go/v2 v2.23.2
@@ -12,7 +12,7 @@ require (
 
 require (
 	github.com/ClickHouse/ch-go v0.61.5 // indirect
-	github.com/andybalholm/brotli v1.1.0 // indirect
+	github.com/andybalholm/brotli v1.2.7 // indirect
 	github.com/beltran/gosasl v0.0.0-20240109120436-e08f7517fc34 // indirect
 	github.com/beltran/gssapi v0.0.0-20200324152954-d86554db4bab // indirect
 	github.com/go-faster/city v1.0.1 // indirect
